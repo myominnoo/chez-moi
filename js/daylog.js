@@ -4,6 +4,7 @@ import { $, el } from '../core/dom.js';
 import { CATALOG, options } from '../core/catalog.js';
 import { day, span, step } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
+import { FULL, setsOf } from './exercise.js';
 import { change, clock, length, minutes, of, all, readingOf, slept } from './days.js';
 import { home } from './home.js';
 const ROW = 56, LANE = 20, LEFT = 14, REST = 'Rest', NS = 'http://www.w3.org/2000/svg';
@@ -89,6 +90,7 @@ export function events(k) {
   out.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
   // The app knows only the total for these, so they have no time on the line.
   for (const e of r.exercise || []) if (!e.at) out.push({ area: 'Health', what: e.type, total: e.min * 60 });
+  if (setsOf(r)) out.push({ area: 'Health', what: 'Kettlebell', note: `${setsOf(r)} of ${FULL} sets` });
   if (readingOf(k)) out.push({ area: 'Reading', what: 'Books in the Library', total: readingOf(k) });
   return out;
 }
@@ -113,24 +115,29 @@ function graph(list) {
   svg.append(...marks);
   return svg;
 }
+const seconds = e => e.note ? 0 : e.total ?? length(e) * 60;
+// The time of each area, the longest first.
+export function sums(list) {
+  const by = new Map(), box = el('p', 'sums');
+  for (const e of list) if (!e.main && seconds(e)) by.set(e.area, (by.get(e.area) || 0) + seconds(e));
+  box.append(...[...by].sort((a, b) => b[1] - a[1]).map(([area, s]) => { const t = el('span', '', `${area} ${span(s)}`); t.style.setProperty('--h', hue(area)); return t; }));
+  return box;
+}
 function drawGraph() {
-  const list = events(shown), box = $('#graph'), rows = el('ol'), sums = new Map();
+  const list = events(shown), box = $('#graph'), rows = el('ol');
   if (!list.length) return void box.replaceChildren(el('p', 'note', 'This day has no time blocks. Start the timer, or add a block.'));
   for (const e of list) {
-    const li = el('li'), b = el(e.edit ? 'button' : 'div', 'event'), s = e.total ?? length(e) * 60, text = el('span', 'say', e.main ? e.what : e.what || e.area);
-    if (!e.main) sums.set(e.area, (sums.get(e.area) || 0) + s);
+    const li = el('li'), b = el(e.edit ? 'button' : 'div', 'event'), s = seconds(e), text = el('span', 'say', e.main ? e.what : e.what || e.area);
     b.style.setProperty('--h', hue(e.area || ''));
-    text.append(el('small', '', e.main ? `Sleep: ${span(s)}` : `${e.what ? `${e.area}, ` : ''}${e.open ? 'the timer is on' : span(s)}`));
+    text.append(el('small', '', e.main ? `Sleep: ${span(s)}` : `${e.what ? `${e.area}, ` : ''}${e.note || (e.open ? 'the timer is on' : span(s))}`));
     b.append(el('time', '', !e.from ? 'Total' : e.main ? e.from : `${e.from}\n${e.open ? 'now' : e.to}`), text);
     if (e.edit) { b.type = 'button'; b.dataset.block = e.edit; b.title = 'Change this block'; b.onclick = () => edit(e.edit); b.append(icon('pencil')); }
     li.append(b);
     rows.append(li);
   }
-  const total = el('p', 'sums');
-  total.append(...[...sums].sort((a, b) => b[1] - a[1]).map(([area, s]) => { const t = el('span', '', `${area} ${span(s)}`); t.style.setProperty('--h', hue(area)); return t; }));
   const tree = el('div', 'tree');
   tree.append(graph(list), rows);
-  box.replaceChildren(total, tree);
+  box.replaceChildren(sums(list), tree);
 }
 
 /* The window for one block */

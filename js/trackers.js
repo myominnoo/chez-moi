@@ -1,17 +1,18 @@
-// The trackers on Home, for one day: reading, the four cards, the calendar, and the day manager. The arrows select a different day.
+// Home for one day: the habit grid, the reading tracker, and the day manager. The grid selects the day.
 import { $, el } from '../core/dom.js';
 import { goals, onGoals, setGoals } from '../core/goals.js';
-import { date, day, step } from '../core/streak.js';
+import { day } from '../core/streak.js';
 import { todayCard } from '../core/today.js';
 import { button } from '../core/ui.js';
 import { load, onDays, setReading } from './days.js';
 import { drawDay, startDay } from './daylog.js';
-import { again, drawHabits, onPick, toggleCalendar } from './habits.js';
+import { drawHabits, startHabits } from './habits.js';
+import { drawReview, startReview } from './review.js';
 let read = {}, openGoals = () => {}, shown = day(), today = day();
 function reading() {
   if (goals.on) {
     const { card, set } = todayCard(read, goals, openGoals, shown);
-    // On Home, this button is beside the name of the tracker.
+    // On Home, this button is beside the name of the grid.
     set.remove();
     return $('#reading-today').replaceChildren(card);
   }
@@ -21,11 +22,10 @@ function reading() {
   $('#reading-today').replaceChildren(off);
 }
 function draw() {
-  $('#day-now').textContent = shown === day() ? 'Today' : date(shown).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
-  $('#day-next').disabled = shown >= day();
   reading();
   drawHabits(shown);
   drawDay(shown);
+  drawReview();
 }
 const go = k => { shown = k > day() ? day() : k; draw(); };
 // The reading time by day, from the files of the Library.
@@ -38,16 +38,12 @@ export function drawTrackers(seconds) {
 export async function loadTrackers() {
   await load();
   draw();
-  again();
 }
 export function startTrackers(open, trouble) {
   openGoals = open;
   $('#open-goals').onclick = open;
-  $('#day-back').onclick = () => go(step(shown, -1));
-  $('#day-next').onclick = () => go(step(shown, 1));
-  $('#day-now').onclick = () => go(day());
-  $('#open-calendar').onclick = () => toggleCalendar();
-  onPick(go);
+  startHabits(go);
+  startReview(go);
   onDays(draw, trouble);
   onGoals(draw);
   startDay();

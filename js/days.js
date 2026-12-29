@@ -2,7 +2,8 @@
 // The app also writes each day to a note in the Journal, so Obsidian shows it.
 import { dirAt, find, join, readJSON, write } from '../core/disk.js';
 import { goals } from '../core/goals.js';
-import { day, met, span, step } from '../core/streak.js';
+import { day, met, rule, span, step } from '../core/streak.js';
+import { FULL, MOVES, REPEATS, setsOf } from './exercise.js';
 import { home } from './home.js';
 const DIR = '.chez-moi/days', START = '<!-- chez-moi:start', END = '<!-- chez-moi:end -->';
 let months = new Map(), reading = {}, timers = new Map(), changed = () => {}, failed = console.error;
@@ -46,31 +47,49 @@ export const slept = r => r.sleep?.from && r.sleep?.to ? (minutes(r.sleep.to) - 
 export const moved = r => (r.exercise || []).reduce((n, e) => n + e.min, 0);
 const words = r => Object.values(r.journal || {}).filter(Boolean).length;
 const goal = (r, name) => (r.goals || goals)[name] ?? goals[name];
+// Meals. An old day has only the number of meals.
+export const meals = r => (r.meals || []).length + (r.diet?.meals || 0);
+// The energy of some items as [low, high], or null when no item has a number.
+export function energy(items) {
+  const known = items.filter(i => i.high != null);
+  return known.length ? [known.reduce((n, i) => n + i.low, 0), known.reduce((n, i) => n + i.high, 0)] : null;
+}
+export const kcal = e => !e ? '' : `${e[0] === e[1] ? '' : `${e[0].toLocaleString()} to `}${e[1].toLocaleString()} kcal`;
+export const eaten = r => energy((r.meals || []).flatMap(m => m.items));
+const FULL_DAY = 3;
+const share = (n, whole) => whole ? n / whole : n ? 1 : 0;
+// part: 1 or more is the goal. say: the day in some words.
 export const TRACKERS = {
-  reading: { name: 'Reading', some: (r, k) => readingOf(k) > 0, met: (r, k) => met(goals, k, readingOf(k)) },
-  sleep: { name: 'Sleep', some: r => slept(r) > 0, met: r => slept(r) > 0 && slept(r) >= goal(r, 'sleep') * 60 },
-  exercise: { name: 'Exercise', some: r => moved(r) > 0, met: r => moved(r) > 0 && moved(r) >= goal(r, 'move') },
-  diet: { name: 'Diet', some: r => Object.values(r.diet || {}).some(Boolean), met: r => Object.values(r.diet || {}).some(Boolean) && (r.diet.plants || 0) >= goal(r, 'plants') && (r.diet.water || 0) >= goal(r, 'water') },
-  journal: { name: 'Journal', some: r => words(r) > 0, met: r => words(r) > 0 },
+  reading: { name: 'Reading', sign: 'book-open', part: (r, k) => met(goals, k, readingOf(k)) ? 1 : Math.min(.99, share(readingOf(k), rule(goals, k).minutes * 60)), say: (r, k) => readingOf(k) ? span(readingOf(k)) : '' },
+  sleep: { name: 'Sleep', sign: 'moon', part: r => share(slept(r), goal(r, 'sleep') * 60), say: r => slept(r) ? `${span(slept(r) * 60)}, ${r.sleep.from} to ${r.sleep.to}` : '' },
+  exercise: { name: 'Exercise', sign: 'dumbbell', part: r => Math.max(share(moved(r), goal(r, 'move')), setsOf(r) / FULL), say: r => [setsOf(r) && `Kettlebell, ${setsOf(r)} of ${FULL} sets`, moved(r) && `${[...new Set(r.exercise.map(e => e.type))].join(', ')}, ${moved(r)} min`].filter(Boolean).join('. ') },
+  diet: { name: 'Food', sign: 'apple', part: r => Math.max(meals(r) / FULL_DAY, meals(r) || r.diet?.plants || r.diet?.water ? .1 : 0), say: r => [meals(r) && `${meals(r)} meal${meals(r) === 1 ? '' : 's'}`, kcal(eaten(r)), !meals(r) && r.diet?.plants && `${r.diet.plants} fruit and vegetables`, !meals(r) && r.diet?.water && `${r.diet.water} water`].filter(Boolean).join(', ') },
+  journal: { name: 'Journal', sign: 'notebook-pen', part: r => words(r) / 3, say: r => words(r) ? `${words(r)} of 3 answers` : '' },
 };
+export const some = (id, k) => TRACKERS[id].part(of(k), k) > 0;
+// 0: no entry. 3: the goal. One journal answer is sufficient for a streak.
+export const reached = (id, k) => { const p = TRACKERS[id].part(of(k), k); return id === 'journal' ? p > 0 : p >= 1; };
+export const level = (id, k) => { const p = TRACKERS[id].part(of(k), k); return p >= 1 ? 3 : p >= .5 ? 2 : p > 0 ? 1 : 0; };
 // The days in a row. Today counts when its goal is met, and it does not end the row before that.
 export function row(id) {
-  const t = TRACKERS[id], today = day();
+  const today = day();
   let n = 0;
-  for (let k = t.met(of(today), today) ? today : step(today, -1); t.met(of(k), k); k = step(k, -1)) n++;
+  for (let k = reached(id, today) ? today : step(today, -1); reached(id, k); k = step(k, -1)) n++;
   return n;
 }
 
 /* The note */
 const line = text => String(text).replace(/<!--|-->/g, '').replace(/\s+/g, ' ').trim();
-const empty = r => !['sleep', 'exercise', 'diet', 'journal'].some(id => TRACKERS[id].some(r)) && !r.blocks?.length;
+const empty = r => !['sleep', 'exercise', 'diet', 'journal'].some(id => TRACKERS[id].part(r) > 0) && !r.blocks?.length;
 function text(k) {
   const r = of(k), d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));
   if (slept(r)) out.push(`- Sleep: ${r.sleep.from} to ${r.sleep.to}, ${span(slept(r) * 60)}`);
   if (moved(r)) out.push(`- Exercise: ${span(moved(r) * 60)} (${r.exercise.map(e => `${line(e.type)} ${e.min} min`).join(', ')})`);
-  if (TRACKERS.diet.some(r)) out.push(`- Food: ${d.meals || 0} meals, ${d.plants || 0} fruit and vegetables, ${d.water || 0} glasses of water`);
+  if (setsOf(r)) out.push(`- Kettlebell: ${MOVES.filter(([id]) => r.sets[id]).map(([id, name]) => `${name} ${r.sets[id]} × ${REPEATS}`).join(', ')}`);
+  if (TRACKERS.diet.part(r)) out.push(`- Food: ${meals(r)} meals, ${d.plants || 0} fruit and vegetables, ${d.water || 0} glasses of water${eaten(r) ? `, an estimate of ${kcal(eaten(r))}` : ''}`);
   if (readingOf(k)) out.push(`- Reading: ${span(readingOf(k))}`);
   if (blocks.length) out.push('', '### Time', '', ...blocks.map(b => `- ${b.from} to ${b.to} ${line(b.area)}${b.what ? `: ${line(b.what)}` : ''}`));
+  if (r.meals?.length) out.push('', '### Food', '', ...r.meals.map(m => `- ${m.at ? `${m.at} ` : ''}${m.items.map(i => line(`${i.name}${i.portion ? ` (${i.portion})` : ''}`)).join(', ') || 'Meal'}${energy(m.items) ? `: ${kcal(energy(m.items))}` : ''}`));
   if (words(r)) out.push('', '### Journal', '', ...[['Grateful for', j.grateful], ['Meaningful moment', j.moment], ['Lesson learned', j.lesson]].filter(([, v]) => v).map(([name, v]) => `- ${name}: ${line(v)}`));
   return out.join('\n');
 }

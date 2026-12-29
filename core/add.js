@@ -185,10 +185,12 @@ export function adder({ ready, books, place, keep, library = false }) {
   addEventListener('dragover', e => { if (carries(e)) e.preventDefault(); });
   addEventListener('drop', e => {
     if (!carries(e)) return;
+    // A part of the page, such as the food in the review, can take the files.
+    const taken = e.defaultPrevented;
     e.preventDefault();
     over = 0;
     $('#drop').hidden = true;
-    add(dropped(e.dataTransfer));
+    if (!taken) add(dropped(e.dataTransfer));
   });
   $('#add').onclick = open;
   draw();

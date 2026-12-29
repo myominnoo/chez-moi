@@ -26,6 +26,8 @@ async function models([url, port]) {
       server,
       base: url,
       id: m.id,
+      // llama.cpp also says if a model accepts photos.
+      photos: !!m.architecture?.input_modalities?.includes('image'),
       ready: !m.status || m.status.value === 'loaded',
       loaded: m.status?.value === 'loaded',
       size: m.memory?.min?.devices?.reduce((n, d) => n + (d.model || 0) + (d.context || 0) + (d.compute || 0), 0)
@@ -87,6 +89,7 @@ export const pick = (all, now) => {
 export const best = list => list.find(m => m.loaded) || smallest(list);
 // The company that gets the data, or undefined for a local model.
 export const owner = m => m.cloud ? cloud.SERVICES[m.cloud].company : COMPANY[Object.keys(COMPANY).find(id => m.base.includes(`/${id}/`))] || m.agent;
+export const sees = m => !!(m.cloud || m.photos);
 export const label = m => m.name || m.id;
 export function choose(m) {
   conf.model = m.id;

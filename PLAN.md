@@ -38,7 +38,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Home, Folders, and the + button
 
-Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. Two small buttons open the items to sort and Obsidian. Cards for sleep, exercise, diet, and the journal are below them, and then the day manager. The arrows and the calendar select a different day.
+Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. Two small buttons open the items to sort and Obsidian. The habit grid is above them, and the day manager is below them. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
 
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
@@ -62,12 +62,30 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 ## Trackers and the day manager
 
 - One file for each month has the days: `.chez-moi/days/YYYY-MM.json` in the home folder. All windows and the two addresses of the app use it.
-- **Sleep** has two times. **Exercise** has buttons for 10, 20, and 30 minutes. **Diet** counts meals, fruit and vegetables, and water. The **journal** has three questions.
+- The **habit grid** has one row for each habit and one column for each day, for a week or a month. The color shows how near the goal is. A strip below it shows one day in words. The pointer shows a different day, and a click selects it.
+- The **review** is one window for one day. It has sleep, exercise, food, the journal, and the time of the day. Each change is saved immediately.
+- **Sleep** has a dial of 24 hours with two handles, buttons for 5 to 9 hours, and two time fields. A button keeps the time of getting up.
+- **Exercise** starts with nine kettlebell exercises, 4 sets of 10 repeats each. All 36 sets reach the goal. Other types use minutes. The list is in `js/exercise.js`.
+- **Food** has meals. A meal has up to 3 photos, words, or both. Three meals fill the cell of the day. There is no goal for energy.
+- The **journal** has three questions. One answer continues the streak.
 - The person sets the goals in Settings. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
 - A streak counts the days in a row with the goal. Today does not end a streak.
 - The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
 - The graph is like a Git tree. The day is the main line, each area is a branch, and each block is a commit. Sleep, exercise, and reading are also on it. Reading has only a total, because the Library does not save the time of day.
 - About one second after a change, the app writes the day to `YYYY-MM-DD.md` in the Journal. It writes only between its two marks. All other text in the note stays. If a person writes between the marks, that text moves below them.
+
+## Food and AI
+
+1. The person adds photos or words. The app keeps a smaller JPEG copy in `.chez-moi/photos/`, without the place and the camera data. The original photo does not change.
+2. The AI lists each food with a portion and a range in kcal. It can ask one short question for each item. A photo does not show the size, the oil, or the sauce well, so one exact number would be false.
+3. The person corrects the list. After a new name or portion, the app offers a new estimate, and the AI uses the corrected list and not the photo.
+4. The last meals are buttons, so the person can add them again without AI.
+
+- A local model gets a photo only if the server says that the model accepts photos. Claude and ChatGPT with an API key also get photos. Claude Code and Codex get only the words.
+- An online AI gets food data only after a yes, and the app asks again when the model changes.
+- The app examines each value from the AI. A person can also write all numbers without AI.
+- If the person removes a meal, the app removes its own copies of the photos. Undo gives them back.
+- Test with a drawing of two eggs and toast (2026-12-29): LFM3 Omni 2B answered in 2 seconds, but it found only one egg. A larger model is better for photos.
 
 ## Files in Mac apps
 
@@ -130,7 +148,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | Folder | Content |
 |---|---|
 | `core/` | Code that all parts share: files, storage, home folder, AI, bridge, the + dialog, the Settings window, dates |
-| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files, `edit.js` changes one file, `days.js` saves the days and writes the notes, `habits.js` has the cards and the calendar, `daylog.js` has the timer and the graph |
+| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files, `edit.js` changes one file, `days.js` saves the days and writes the notes, `habits.js` has the grid, `review.js` has the review window, `exercise.js` has the exercises, `food.js` has the meals, `daylog.js` has the timer and the graph |
 | `library/` | Book library and reader |
 | `lib/` | `shared-ui` and the PDF viewer |
 | `tools/bridge.py` | The local server: the app, the AI, and MCP for AI tools |
@@ -165,10 +183,13 @@ In this test, the 2B model was better with names than with numbers in the catalo
 
 ## Part 2: Life trackers
 
+- [x] Habit grid for a week or a month, and a review window for one day
+- [x] Food with photos, and an estimate of the energy from AI
+- [ ] Test the estimates with photos of real meals
 - [x] Daily entry for diet, sleep, and exercise
 - [x] Reading: the time of today, the goal, the streak, and the week, on Home
 - [x] One thing I am grateful for, one meaningful moment, one lesson learned
-- [x] Calendar and streaks
+- [x] Streaks, and a view of each month
 - [x] Write each day to an Obsidian note in `02 Areas/20 Journal`
 
 ## Part 3: Day manager

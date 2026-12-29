@@ -21,6 +21,8 @@ function split(messages) {
   while (rest[0]?.role === 'assistant') rest.shift();
   return { system: system.content, rest };
 }
+// A message with photos is a list of { type: 'text', text } and { type: 'image_url', image_url: { url } }. Each service has a different shape for it.
+const shaped = (rest, text, photo) => rest.map(m => Array.isArray(m.content) ? { ...m, content: m.content.map(p => p.type === 'text' ? text(p.text) : photo(p.image_url.url)) } : m);
 // These models can decline a question; the service then tries another model by itself.
 const FALLBACK = /^claude-(fable-5(-[12])?|opus-5(-[56])?|sonnet-5-[56])$/;
 
@@ -46,7 +48,7 @@ export const SERVICES = {
           model: m.id,
           max_tokens: Math.min(16000, m.max || 16000),
           system,
-          messages: rest,
+          messages: shaped(rest, text => ({ type: 'text', text }), url => ({ type: 'image', source: { type: 'base64', media_type: url.slice(5, url.indexOf(';')), data: url.slice(url.indexOf(',') + 1) } })),
           stream: true,
           ...again && { fallbacks: 'default' }
         }
@@ -93,7 +95,7 @@ export const SERVICES = {
       return {
         path: '/responses',
         headers: {},
-        body: { model: m.id, instructions: system, input: rest, stream: true, store: false }
+        body: { model: m.id, instructions: system, input: shaped(rest, text => ({ type: 'input_text', text }), url => ({ type: 'input_image', image_url: url })), stream: true, store: false }
       };
     },
     event(d) {
