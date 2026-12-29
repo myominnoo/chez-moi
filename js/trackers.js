@@ -1,13 +1,13 @@
-// Home for one day: the habit grid, the reading tracker, and the day manager. The grid selects the day.
+// Home for one day: the habit grid and the reading tracker. The review has the day manager. The grid selects the day.
 import { $, el } from '../core/dom.js';
 import { goals, onGoals, setGoals } from '../core/goals.js';
 import { day } from '../core/streak.js';
 import { todayCard } from '../core/today.js';
 import { button } from '../core/ui.js';
 import { load, onDays, setReading } from './days.js';
-import { drawDay, startDay } from './daylog.js';
+import { drawTimer, startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
-import { drawReview, startReview } from './review.js';
+import { drawReview, openReview, showPart, startReview } from './review.js';
 let read = {}, openGoals = () => {}, shown = day(), today = day();
 function reading() {
   if (goals.on) {
@@ -24,7 +24,7 @@ function reading() {
 function draw() {
   reading();
   drawHabits(shown);
-  drawDay(shown);
+  drawTimer();
   drawReview();
 }
 const go = k => { shown = k > day() ? day() : k; draw(); };
@@ -46,7 +46,7 @@ export function startTrackers(open, trouble) {
   startReview(go);
   onDays(draw, trouble);
   onGoals(draw);
-  startDay();
+  startDay(() => openReview(day(), 'day'), () => showPart('sleep'));
   draw();
   // After midnight, the page shows the new day.
   setInterval(() => { if (today !== day()) { if (shown === today) shown = day(); today = day(); draw(); } }, 30000);

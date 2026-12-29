@@ -21,7 +21,7 @@ function open(k, id) {
   const next = step(k, 1);
   openReview(id === 'sleep' && next <= day() ? next : k, id);
 }
-// One day in words, in five small parts. A click opens that part of the review, or shows the reading tracker.
+// One day in words, in small parts. A click opens that part of the review, or shows the reading tracker.
 // The parts stay on the page, so the highlight can move from one to the other.
 const parts = new Map();
 let told = shown;
@@ -127,7 +127,7 @@ export function startHabits(go) {
   $('#grid-back').onclick = () => turn(-1);
   $('#grid-next').onclick = () => turn(1);
   $('#grid-now').onclick = () => pick(day());
-  $('#review-day').onclick = () => openReview(shown);
+  $('#review-day').onclick = () => openReview(shown, 'day');
   $$('#grid-size button').forEach(b => { b.onclick = () => { size = localStorage.chezMoiGrid = b.value; draw(); }; });
   const box = $('#cells'), at = e => e.target.closest('.cell:not(:disabled)'), id = b => b.closest('.habit').dataset.tracker;
   box.onclick = e => { const b = at(e); if (b) { mark = id(b); pick(b.dataset.day); } };

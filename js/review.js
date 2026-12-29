@@ -1,21 +1,23 @@
-// The review of one day: sleep, exercise, food, and the journal in one window, with the time of the day beside them. Each change is saved immediately.
-import { icon } from '../lib/shared-ui/js/index.js';
+// The review of one day in five tabs: the day, sleep, exercise, food, and the journal. Each change is saved immediately.
+import { glide, icon } from '../lib/shared-ui/js/index.js';
 import { $, $$, el } from '../core/dom.js';
 import { goals } from '../core/goals.js';
 import { date, day, span, step } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
 import { all, change, clock, minutes, moved, of, slept, some, TRACKERS } from './days.js';
-import { events, sums } from './daylog.js';
+import { dayBox, drawDay } from './daylog.js';
 import { FIRST, FULL, KINDS, MOVES, picture, REPEATS, SETS, setsOf, TIMES } from './exercise.js';
 import { food } from './food.js';
 const ASK = [['grateful', 'One thing I am grateful for'], ['moment', 'One meaningful moment'], ['lesson', 'One lesson learned']], HOURS = [5, 6, 7, 8, 9], R = 78, SNAP = 5, DAY = 1440;
 const u = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const TABS = ['day', 'sleep', 'exercise', 'diet', 'journal'].map(id => [id, TRACKERS[id].name, TRACKERS[id].sign]);
 document.body.insertAdjacentHTML('beforeend', `<dialog id="review" class="dialog" aria-labelledby="review-title">
   <header><h2 id="review-title" tabindex="-1" autofocus></h2><small id="review-count" role="status"></small>
     <button id="review-back" aria-label="The day before" title="The day before">${u('chevron-left')}</button><button id="review-next" aria-label="The next day" title="The next day">${u('chevron-right')}</button><button id="review-close" aria-label="Close" title="Close">${u('x')}</button></header>
-  <div id="review-body"></div></dialog>`);
+  <div class="tabs" id="review-tabs" role="tablist" aria-label="Parts of the review">${TABS.map(([id, name, sign]) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="review-body">${u(sign)}<span>${name}</span><i></i></button>`).join('')}</div>
+  <div id="review-body" role="tabpanel"></div></dialog>`);
 const win = $('#review');
-let shown = day(), update = [], pick = () => {};
+let shown = day(), update = [], tab = 'day', pick = () => {};
 const save = fn => change(shown, fn).catch(trouble);
 
 function part(id, name, sign) {
@@ -167,50 +169,53 @@ function journal() {
   return box;
 }
 
-/* The time of the day, to help the person remember */
-function time() {
-  const box = part('time', 'Your day', 'clock'), list = el('ol', 'short'), head = el('div');
-  box.append(head, list);
-  update.push(() => {
-    const all = events(shown).filter(e => e.area !== 'Reading');
-    head.replaceChildren(sums(all));
-    list.replaceChildren(...all.map(e => { const li = el('li'); li.append(el('time', '', e.from || '·'), e.what || e.area); return li; }));
-    if (!all.length) list.replaceChildren(el('li', 'soft', 'This day has no time blocks.'));
-  });
-  return box;
-}
-
 function draw() {
   update.forEach(f => f());
+  drawDay(shown);
   // The sleep in this review is the night before this day.
-  const done = Object.keys(TRACKERS).filter(id => id !== 'reading' && some(id, id === 'sleep' ? step(shown, -1) : shown)).length;
-  $('#review-count').textContent = `${done} of 4 habits have an entry`;
+  const has = TABS.map(([id]) => id).filter(id => some(id, id === 'sleep' ? step(shown, -1) : shown));
+  $$('#review-tabs button').forEach(b => { const is = has.includes(b.dataset.tab); b.classList.toggle('has', is); b.querySelector('i').title = is ? 'This part has an entry' : ''; });
+  $('#review-count').textContent = `${has.length} of ${TABS.length} parts have an entry`;
+}
+function show(id, focus) {
+  tab = id;
+  $$('#review-tabs button').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+  $$('#review .part').forEach(p => { p.hidden = p.dataset.habit !== id; });
+  $('#review-body').setAttribute('aria-labelledby', `tab-${id}`);
+  $('#review-body').scrollTop = 0;
 }
 // Builds the parts for a different day. For the same day, only the numbers change, so the text of the person stays.
 function build() {
-  const left = el('div'), right = el('div'), meal = part('diet', TRACKERS.diet.name, 'apple');
+  const meal = part('diet', TRACKERS.diet.name, 'apple');
   update = [];
   $('#review-title').textContent = `Review ${shown === day() ? 'today' : date(shown).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`;
   $('#review-next').disabled = shown >= day();
-  left.append(sleep(), meal);
-  right.append(exercise(), journal(), time());
+  const parts = [dayBox, sleep(), exercise(), meal, journal()];
   update.push(food(meal, shown));
-  $('#review-body').replaceChildren(left, right);
+  $('#review-body').replaceChildren(...parts);
+  show(tab);
   draw();
 }
-export function openReview(k, id) {
+export function openReview(k, id = 'day') {
   shown = k;
+  tab = id;
   build();
   if (!win.open) win.showModal();
-  const box = id && $(`#review [data-habit=${id}]`);
-  $('#review-body').scrollTop = 0;
-  box?.scrollIntoView({ block: 'nearest' });
-  $$('#review .part').forEach(p => p.classList.toggle('now', p === box));
 }
 export const drawReview = () => { if (win.open) draw(); };
+export const showPart = id => show(id, true);
 export function startReview(go) {
   pick = go;
   const turn = n => { document.activeElement?.blur(); shown = step(shown, n); build(); pick(shown); };
+  const tabs = $('#review-tabs');
+  glide(tabs, '[aria-selected=true]');
+  tabs.onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.tab); };
+  tabs.onkeydown = e => {
+    const ids = TABS.map(([id]) => id), n = ids.length, i = { ArrowRight: ids.indexOf(tab) + 1, ArrowLeft: ids.indexOf(tab) - 1, Home: 0, End: n - 1 }[e.key];
+    if (i == null) return;
+    e.preventDefault();
+    show(ids[(i + n) % n], true);
+  };
   $('#review-back').onclick = () => turn(-1);
   $('#review-next').onclick = () => turn(1);
   $('#review-close').onclick = () => win.close();

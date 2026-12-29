@@ -57,6 +57,28 @@ export function energy(items) {
 export const kcal = e => !e ? '' : `${e[0] === e[1] ? '' : `${e[0].toLocaleString()} to `}${e[1].toLocaleString()} kcal`;
 export const eaten = r => energy((r.meals || []).flatMap(m => m.items));
 const FULL_DAY = 3;
+/* The hours of one day, in minutes from midnight */
+// Overlapping times become one time.
+function joined(list) {
+  const out = [];
+  for (const [a, b] of list.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0])) { const last = out.at(-1); if (last && a <= last[1]) last[1] = Math.max(last[1], b); else out.push([a, b]); }
+  return out;
+}
+const size = list => list.reduce((n, [a, b]) => n + b - a, 0);
+// asleep: the sleep on this day. free: the times without a block, until now. awake and tracked: the totals until now.
+export function hours(k) {
+  const r = of(k), next = of(step(k, 1)), now = new Date(), end = k === day() ? now.getHours() * 60 + now.getMinutes() : 1440, sleep = [], cut = list => joined(list.map(([a, b]) => [Math.max(0, a), Math.min(end, b)]));
+  if (slept(r)) { const a = minutes(r.sleep.from), b = minutes(r.sleep.to); sleep.push(a < b ? [a, b] : [0, b]); }
+  // The night after this day is in the next record. It is on this day only when it starts before midnight.
+  if (slept(next) && next.sleep.from > next.sleep.to) sleep.push([minutes(next.sleep.from), 1440]);
+  const busy = [...(r.blocks || []).map(b => [minutes(b.from), b.to ? minutes(b.to) : end]), ...(r.exercise || []).filter(e => e.at).map(e => [minutes(e.at) - e.min, minutes(e.at)])];
+  const asleep = joined(sleep), night = cut(sleep), all = cut([...sleep, ...busy]), free = [];
+  let at = 0;
+  for (const [a, b] of [...all, [end, end]]) { if (a > at) free.push([at, a]); at = Math.max(at, b); }
+  return { end, asleep, free, awake: end - size(night), tracked: size(all) - size(night), whole: 1440 - size(asleep) - (slept(r) ? 0 : (goals.sleep || 8) * 60) };
+}
+// A person does not write each minute. Thus this part of the awake time gives the full color.
+const MOST = .75;
 const share = (n, whole) => whole ? n / whole : n ? 1 : 0;
 // A night belongs to the day on which it starts. The file keeps it in the next day, on which the person writes it.
 const night = k => of(step(k, 1));
@@ -68,6 +90,7 @@ export const TRACKERS = {
   exercise: { name: 'Exercise', sign: 'dumbbell', part: r => Math.max(share(moved(r), goal(r, 'move')), setsOf(r) / FULL), say: r => [setsOf(r) && `Kettlebell, ${setsOf(r)} of ${FULL} sets`, moved(r) && `${[...new Set(r.exercise.map(e => e.type))].join(', ')}, ${moved(r)} min`].filter(Boolean).join('. ') },
   diet: { name: 'Food', sign: 'apple', part: r => Math.max(meals(r) / FULL_DAY, meals(r) || r.diet?.plants || r.diet?.water ? .1 : 0), say: r => [meals(r) && `${meals(r)} meal${meals(r) === 1 ? '' : 's'}`, kcal(eaten(r)), !meals(r) && r.diet?.plants && `${r.diet.plants} fruit and vegetables`, !meals(r) && r.diet?.water && `${r.diet.water} water`].filter(Boolean).join(', ') },
   journal: { name: 'Journal', sign: 'notebook-pen', part: r => words(r) / 3, say: r => words(r) ? `${words(r)} of 3 answers` : '' },
+  day: { name: 'Day', sign: 'clock', part: (r, k) => { if (!r.blocks?.length) return 0; const h = hours(k); return h.tracked / Math.max(1, h.whole) / MOST; }, say: (r, k) => { if (!r.blocks?.length) return ''; const h = hours(k); return `${span(h.tracked * 60)} of ${span(h.awake * 60)} awake`; } },
 };
 export const some = (id, k) => TRACKERS[id].part(of(k), k) > 0;
 // 0: no entry. 3: the goal. One journal answer is sufficient for a streak.

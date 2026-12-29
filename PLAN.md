@@ -38,7 +38,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Home, Folders, and the + button
 
-Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. Two small buttons open the items to sort and Obsidian. The habit grid is above them, and the day manager is below them. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
+Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. Two small buttons open the items to sort and Obsidian. The habit grid is above them. The day manager is in the review window. While a timer is on, Home shows a small copy of it. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
 
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
@@ -63,9 +63,11 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 
 - One file for each month has the days: `.chez-moi/days/YYYY-MM.json` in the home folder. All windows and the two addresses of the app use it.
 - The **habit grid** has one row for each habit and one column for each day, for a week or a month. The color shows how near the goal is. A strip below it shows one day in words. The pointer shows a different day, and a click selects it.
-- The **review** is one window for one day. It has sleep, exercise, food, the journal, and the time of the day. Each change is saved immediately.
+- The **review** is one window for one day, with five tabs: Day, Sleep, Exercise, Food, and Journal. A dot on a tab shows that it has an entry. Each change is saved immediately.
+- The **Day tab** has a ring of 24 hours. Sleep is locked, and each block has the color of its area. A person selects a free time in the ring or in the graph, selects a length from 5 minutes to all of the free time, and writes a description. The description is necessary. A block stops where the next one starts, and then the next free time is ready.
+- The **Day row** of the grid shows the part of the awake time that has blocks. 75% gives the full color, because a person does not write each minute.
 - A night belongs to the day on which it starts. The review of today thus has the last night, and its color is in the column of yesterday. The file keeps the night in the day of getting up.
-- Reading is not in the review, because the Library counts it. A click on Reading shows the reading tracker.
+- Reading has no tab in the review, because the Library counts it. The graph of the day shows its total. A click on Reading shows the reading tracker.
 - **Sleep** has a dial of 24 hours with two handles, buttons for 5 to 9 hours, and two time fields. A button keeps the time of getting up.
 - **Exercise** starts with nine kettlebell exercises, 4 sets of 10 repeats each. All 36 sets reach the goal. Other types use minutes. The list is in `js/exercise.js`, and the pictures are in `art/exercises/` with their license.
 - **Food** has meals. A meal has up to 3 photos, words, or both. Three meals fill the cell of the day. There is no goal for energy.
@@ -201,6 +203,8 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] Add and change a time block
 - [x] Day graph like a Git tree: the day is the main line, each area is a branch, each time block is a commit
 - [x] Show habits and reading on the graph
+- [x] Fill the day in a ring, with lengths, a necessary description, and free times on the graph
+- [x] Show the tracked time as a row of the habit grid
 
 ## Part 4: Library and Obsidian
 
