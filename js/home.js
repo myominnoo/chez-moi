@@ -4,7 +4,7 @@ import { dirAt, find, fold, free, join, move, nameOf, readJSON, taken, write } f
 import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
-import { clean, rename } from './para.js';
+import { clean, rename } from './naming.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;

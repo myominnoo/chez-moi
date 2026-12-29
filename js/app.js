@@ -16,10 +16,11 @@ import { adder, handed } from '../core/add.js';
 import { canOpen } from '../core/mac.js';
 import { browser } from './browse.js';
 import { editor } from './edit.js';
-import { past, results } from './find.js';
+import { drawPast, openPast, results } from './find.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
+import { watch } from './watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, once, trouble } from '../core/ui.js';
 
@@ -152,6 +153,7 @@ async function rescan(found) {
   current().catch(console.warn);
   if (place === 'folders' && !query) browse.refresh().catch(trouble);
   parcel();
+  follow();
 }
 let linked;
 // Items that the + dialog of the Library sent to this page.
@@ -178,12 +180,7 @@ const reopen = once(async () => {
 });
 const preset = once(async () => { await disk.create(); await rescan(); toast('The folders are ready.'); });
 $('#rescan').onclick = once(() => rescan());
-$('#open-past').onclick = () => {
-  const open = $('#open-past').getAttribute('aria-expanded') !== 'true';
-  $('#open-past').setAttribute('aria-expanded', open);
-  draw();
-  if (open) enter($('#past'));
-};
+$('#open-past').onclick = () => openPast(sort.undo).catch(trouble);
 // Moves or renames one item for the columns and the Edit window.
 const shiftTo = once(async (path, dir, name) => {
   const r = await disk.relocate(path, dir, name);
@@ -192,6 +189,17 @@ const shiftTo = once(async (path, dir, name) => {
   await rescan();
   toast(`The new place is ${r.to.split('/').join(' › ')}.`, { label: 'Undo', run: () => sort.undo([r.id]) });
 });
+// The columns follow each change in the folder at once. A new, moved, or removed file also starts a scan.
+let watched = null;
+function follow() {
+  if (watched === home.handle) return;
+  watched = home.handle;
+  watch(home.handle, {
+    near: () => { if (home.open && place === 'folders' && !query) browse.refresh().catch(trouble); },
+    far: () => { if (home.open) rescan().catch(trouble); },
+    busy: () => browse.busy() || !!sort.working(),
+  });
+}
 /* Drawing */
 function draw() {
   const on = ready();
@@ -205,10 +213,9 @@ function draw() {
   arriveHome();
   if (on) sort.draw();
   else $('#sort').replaceChildren(el('p', 'note', 'Open your home folder first.'));
+  drawPast().catch(trouble);
   if ($('#folders').hidden) return;
   $('#open-past').hidden = !on;
-  $('#past').hidden = !on || $('#open-past').getAttribute('aria-expanded') !== 'true';
-  if (!$('#past').hidden) past($('#past'), sort.undo).catch(trouble);
   $('#folders').classList.toggle('wide', !query);
   if (!on) {
     const card = el('div', 'card empty'), b = button('Go to Home', 'house', 'solid');

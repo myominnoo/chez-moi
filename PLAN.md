@@ -50,8 +50,9 @@ The **+** button is on all pages. It opens a dialog for files and folders. A dro
 The line "To sort" in the side menu opens the list of the new items, the files and folders in the Inbox, and loose files. It shows the first 5 items, and a button shows all. "Select all" selects each item that has a place. Each item shows the full path. The label "Copy" is for new items, and "Move" is for items that are already in the home folder.
 Folders has two parts:
 
-- **Columns**, as in Finder. A person can drag a file to a different folder. "Edit" changes the name and the folder, and "Suggest with AI" completes the two fields. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
-- **History**: a short list of all copies and moves, with undo. A button opens it.
+- **Columns**, as in Finder. A person can drag a file to a different folder. A person can drag the line between two columns, and the app keeps the width. "Edit" changes the name and the folder, and "Suggest with AI" completes the two fields. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
+- **Changes from other apps** show in the columns immediately (`js/watch.js`). Chrome reports them. Without this function in the browser, the app looks again when the person comes back to the window.
+- **History**: a list of all copies and moves, with undo. A button opens it in its own window, which is as large as the settings.
 
 The AI gets the name, the description, and up to 1,200 characters from the first pages of a text file, a PDF, or an EPUB. A setting stops this. A scan has no text, so the app tells the person to write a description.
 
@@ -137,8 +138,12 @@ The catalog is in `core/catalog.js`. Areas have the numbers 20 to 29, and Resour
 
 1. The AI selects a folder name from the catalog, or a project. It also gives a short title. A local model can write only names that are in the list.
 2. The app adds the number and makes the path. It makes a folder when the first file goes there.
-3. The app makes the file name: date, then title, for example `2024-03-15 Bank statement.pdf`. It uses only a date that is in the old name.
-4. The old words stay if the title loses or invents a number, or loses a word with a capital letter.
+3. The app makes the file name: date, then title, for example `2024-03-15 Bank statement.pdf`. It uses only a date that is in the old name or in the description.
+4. `js/naming.js` has the rule for names. Each AI gets the same text, and the app applies the rule again to each answer:
+   - The title has at most 8 words. Only the first word and names have a capital letter.
+   - A code from a computer, such as `2ca15c7e-en`, is not a name. Then the title comes from the text of the file or from the description.
+   - A number of the old name that the title does not have goes to its end.
+   - The old words stay if the title invents a number, or loses a word with a capital letter.
 5. Notes, files that notes link to, and books keep their names.
 6. When a clear word in the name does not agree with the AI, the app does not select the file.
 7. AI never puts a file in Archive. Only the user does that.

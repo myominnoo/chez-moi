@@ -9,7 +9,7 @@ import { pickFolder } from '../library/js/picker.js';
 import { ai } from './ai.js';
 import * as disk from './home.js';
 import { home } from './home.js';
-import { clean, rename } from './para.js';
+import { clean, rename } from './naming.js';
 document.body.insertAdjacentHTML('beforeend', `<dialog id="edit" class="dialog" aria-labelledby="edit-title"><form id="edit-form">
   <div class="head"><h2 id="edit-title">Edit file</h2><button type="button" id="edit-close" aria-label="Close" title="Close">${u('x')}</button></div>
   <label class="field">Name <input id="edit-name" autocomplete="off" spellcheck="false"></label>

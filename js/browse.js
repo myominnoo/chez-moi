@@ -17,7 +17,7 @@ const KINDS = [
 const kindOf = name => KINDS.find(([, test]) => test.test(name))?.[0] || '';
 const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(2)} GB`;
 
-const TYPE = 'text/x-chez-moi', WAIT = 800;
+const TYPE = 'text/x-chez-moi', WAIT = 800, WIDE = 250, LEAST = 140, WIDEST = 720, STEP = 20;
 
 // tools: { noteLink(path): a link to Obsidian, or '', move(path, dir), edit(path, now), undo(ids) }
 export function browser({ noteLink, move, edit, undo }) {
@@ -27,15 +27,52 @@ export function browser({ noteLink, move, edit, undo }) {
   box.append(crumbs, strip);
   // at: the open folder. file: the selected file, or ''.
   let at = '', file = '', job = 0, url = '';
-  const signs = () => new Map([[home.dirs.inbox, 'inbox'], ...PARTS.map(p => [home.dirs[p.id], partOf(p.id).icon])]);
+  // The width of each column, by its place from the left.
+  let widths = [];
+  try { widths = JSON.parse(localStorage.chezMoiColumns || '[]'); } catch {}
+  const columns = () => [...strip.querySelectorAll('.column')], signs = () => new Map([[home.dirs.inbox, 'inbox'], ...PARTS.map(p => [home.dirs[p.id], partOf(p.id).icon])]);
 
   async function entries(path) {
     const out = [];
     for await (const e of (await dirAt(home.handle, path)).values()) if (!hidden(e.name)) out.push({ name: e.name, path: join(path, e.name), folder: e.kind === 'directory' && !isBundle(e.name), bundle: e.kind === 'directory' && isBundle(e.name) });
     return out.sort((a, b) => b.folder - a.folder || a.name.localeCompare(b.name, 'en', { numeric: true }));
   }
+  const namesOf = list => list.map(e => `${e.folder ? '/' : ''}${e.name}`).join('\n');
+  // The line after a column. A drag changes the width, the arrow keys also change it, and a double click fits the longest name.
+  function grip(col, i) {
+    const g = el('div', 'grip'), put = (w, keep = true) => {
+      w = Math.round(Math.max(LEAST, Math.min(WIDEST, w)));
+      col.style.setProperty('--wide', `${w}px`);
+      g.setAttribute('aria-valuenow', w);
+      widths[i] = w;
+      if (keep) localStorage.chezMoiColumns = JSON.stringify(widths);
+    };
+    for (const [k, v] of Object.entries({ role: 'separator', 'aria-orientation': 'vertical', 'aria-label': `Width of the column ${col.getAttribute('aria-label')}`, 'aria-valuemin': LEAST, 'aria-valuemax': WIDEST })) g.setAttribute(k, v);
+    g.tabIndex = 0;
+    g.title = 'Drag to change the width. Double-click to fit the names';
+    put(widths[i] || WIDE, false);
+    g.onpointerdown = e => {
+      if (e.button) return;
+      e.preventDefault();
+      const x = e.clientX, was = col.offsetWidth;
+      g.setPointerCapture(e.pointerId);
+      strip.classList.add('sizing');
+      g.onpointermove = m => put(was + m.clientX - x, false);
+      g.onpointerup = g.onpointercancel = () => { g.onpointermove = g.onpointerup = g.onpointercancel = null; strip.classList.remove('sizing'); put(col.offsetWidth); };
+    };
+    g.ondblclick = () => put(col.offsetWidth + fit(col));
+    g.onkeydown = e => { const by = { ArrowLeft: -STEP, ArrowRight: STEP }[e.key]; if (by) { e.preventDefault(); e.stopPropagation(); put(col.offsetWidth + by); } };
+    return g;
+  }
+  // The change of the width that gives the longest name its exact space.
+  function fit(col) {
+    const r = document.createRange(), room = [...col.querySelectorAll('.entry span')].map(s => { r.selectNodeContents(s); return s.clientWidth - r.getBoundingClientRect().width; });
+    return room.length ? -Math.floor(Math.min(...room)) + 2 : 0;
+  }
+  const row = cols => cols.flatMap((c, i) => [c, grip(c, i)]);
   function column(path, list) {
     const col = el('div', 'column'), sign = signs();
+    col.names = namesOf(list);
     col.dataset.path = path;
     col.setAttribute('role', 'group');
     col.setAttribute('aria-label', path ? nameOf(path) : home.name);
@@ -79,12 +116,12 @@ export function browser({ noteLink, move, edit, undo }) {
       if (mine !== job) return;
       cols.push(column(p, list));
     }
-    const had = [...strip.children].map(c => c.dataset.path);
+    const old = columns(), had = old.map(c => c.dataset.path);
     at = path;
     file = '';
     free();
-    const spots = [...strip.children].map(c => c.scrollTop);
-    strip.replaceChildren(...cols);
+    const spots = old.map(c => c.scrollTop);
+    strip.replaceChildren(...row(cols));
     cols.forEach((c, i) => { if (had[i] === c.dataset.path) c.scrollTop = spots[i]; });
     mark();
     enter(...cols.filter((c, i) => had[i] !== c.dataset.path));
@@ -99,6 +136,7 @@ export function browser({ noteLink, move, edit, undo }) {
     free();
     file = path;
     side.dataset.path = path;
+    side.changed = f && `${f.size} ${f.lastModified}`;
     const kind = f ? kindOf(name) : '', view = el('div', 'view'), acts = el('div', 'row');
     if (kind === 'text') {
       const text = await f.slice(0, TEXT).text();
@@ -172,6 +210,32 @@ export function browser({ noteLink, move, edit, undo }) {
     enter(side);
     last();
   }
+  // Draws only the columns that changed, so the scroll, the focus, and the preview stay. Gives true when the place is different,
+  // and then the columns must open again.
+  async function same() {
+    const cols = columns(), side = cols.at(-1)?.matches('.preview') ? cols.pop() : null, chain = at.split('/').filter(Boolean).reduce((all, name) => [...all, join(all.at(-1), name)], ['']);
+    if (!cols.length || cols.map(c => c.dataset.path).join('\n') !== chain.join('\n') || (side?.dataset.path || '') !== file) return true;
+    const mine = job, lists = [];
+    for (const p of chain) lists.push(await entries(p));
+    const now = file && side.changed ? await (await fileAt(home.handle, file)).getFile() : null;
+    if (mine !== job) return false;
+    if (file && !lists.at(-1).some(e => e.path === file)) return true;
+    const fresh = [];
+    cols.forEach((c, i) => {
+      if (c.names === namesOf(lists[i])) return;
+      const next = column(c.dataset.path, lists[i]), top = c.scrollTop, on = c.contains(document.activeElement) && document.activeElement.dataset.path, had = new Set(c.names.split('\n'));
+      next.style.setProperty('--wide', c.style.getPropertyValue('--wide'));
+      c.nextElementSibling.replaceWith(grip(next, i));
+      c.replaceWith(next);
+      next.scrollTop = top;
+      if (on) [...next.querySelectorAll('.entry')].find(b => b.dataset.path === on)?.focus({ preventScroll: true });
+      fresh.push(...[...next.querySelectorAll('.entry')].filter(b => !had.has(`${b.dataset.folder ? '/' : ''}${b.title}`)));
+    });
+    if (lists.some((l, i) => cols[i] && !cols[i].isConnected)) mark();
+    enter(...fresh.slice(0, 12));
+    if (now && side.changed !== `${now.size} ${now.lastModified}`) await show(file);
+    return false;
+  }
   /* Drag and drop. The Edit window does the same work without a mouse. */
   let held = '', over = null, timer = 0;
   // The folder below the pointer: a folder in a column, or the folder of the column.
@@ -218,13 +282,13 @@ export function browser({ noteLink, move, edit, undo }) {
   strip.onkeydown = e => {
     const b = e.target.closest('.entry');
     if (!b || e.metaKey || e.ctrlKey || e.altKey) return;
-    const col = b.parentElement, all = [...col.querySelectorAll('.entry')], i = all.indexOf(b);
-    const to = { ArrowDown: all[i + 1], ArrowUp: all[i - 1], Home: all[0], End: all.at(-1), ArrowLeft: col.previousElementSibling?.querySelector('.on') }[e.key];
+    const line = columns(), col = b.parentElement, all = [...col.querySelectorAll('.entry')], i = all.indexOf(b);
+    const to = { ArrowDown: all[i + 1], ArrowUp: all[i - 1], Home: all[0], End: all.at(-1), ArrowLeft: line[line.indexOf(col) - 1]?.querySelector('.on') }[e.key];
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      const into = () => col.nextElementSibling?.querySelector('.entry')?.focus();
+      const into = () => line[line.indexOf(col) + 1]?.querySelector('.entry')?.focus();
       if (b.classList.contains('on')) into();
-      else if (b.lastChild.matches?.('svg')) open(b.dataset.path).then(() => [...strip.children].at(-1).querySelector('.entry')?.focus()).catch(trouble);
+      else if (b.lastChild.matches?.('svg')) open(b.dataset.path).then(() => columns().at(-1).querySelector('.entry')?.focus()).catch(trouble);
     } else if (to) {
       e.preventDefault();
       to.focus();
@@ -234,9 +298,12 @@ export function browser({ noteLink, move, edit, undo }) {
     box,
     open,
     show,
-    // After a scan, the same place opens again. If it is not there now, the nearest folder above it opens.
+    // True while the person drags an item or a line, so the columns must stay.
+    busy: () => !!held || strip.classList.contains('sizing'),
+    // After a change, the same place stays open. If it is not there now, the nearest folder above it opens.
     async refresh() {
       const gone = e => { if (e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e; return true; };
+      if (!await same().catch(gone)) return;
       let folder = at;
       if (file && !await show(file).catch(gone)) return;
       while (await open(folder).catch(gone) && folder) folder = folder.split('/').slice(0, -1).join('/');

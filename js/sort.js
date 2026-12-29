@@ -12,7 +12,8 @@ import { ai, suggest } from './ai.js';
 import { names } from '../core/catalog.js';
 import * as disk from './home.js';
 import { home } from './home.js';
-import { clean, guess, rename } from './para.js';
+import { clean, rename } from './naming.js';
+import { guess } from './para.js';
 import { button, once, trouble } from '../core/ui.js';
 const FEW = 5, MANY = 200;
 
@@ -32,7 +33,7 @@ export async function sorter({ settings, save, rescan }) {
     Promise.all([store.set('plans', mine(plans)), store.set('abouts', mine(abouts))]).catch(console.warn);
   };
   function simple(i) {
-    const g = guess(i.name, home.subs, { folder: i.folder, about: abouts.get(i.path) });
+    const g = guess(i.name, home.subs, { folder: i.folder, about: abouts.get(i.path), fresh: i.fresh });
     if (g) plans.set(i.path, { ...g, pick: false });
     else plans.delete(i.path);
   }

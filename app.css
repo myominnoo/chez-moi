@@ -85,12 +85,22 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 
 /* The columns of the Folders page. They fill the window, and each column scrolls. */
 #folders.wide { max-width: none; }
+#folders.wide:not([hidden]) { display: flex; flex-direction: column; height: calc(100% + 36px); margin-bottom: -36px; }
+#folders.wide>#body { flex: 1; min-height: 0; }
+#browse { display: flex; flex-direction: column; height: 100%; }
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 0 10px -10px; font-size: 14px; }
 .crumbs button { min-height: 36px; padding: 0 10px; border-radius: 12px; color: var(--soft); }
 .crumbs button:last-child { color: var(--ink); font-weight: 600; }
 .crumbs svg { width: 15px; height: 15px; color: var(--soft); }
-.columns { display: flex; height: calc(100dvh - 260px); min-height: 320px; overflow: auto hidden; border-radius: var(--r-panel); background: var(--card); box-shadow: 0 0 0 .5px var(--line); overscroll-behavior-x: contain; }
-.column { flex: none; width: 250px; padding: 8px; overflow: hidden auto; border-right: .5px solid var(--line); overscroll-behavior: contain; }
+.columns { flex: 1; display: flex; min-height: 320px; overflow: auto hidden; border-radius: var(--r-panel); background: var(--card); box-shadow: 0 0 0 .5px var(--line); overscroll-behavior-x: contain; }
+.column { flex: none; width: var(--wide,250px); padding: 8px; overflow: hidden auto; overscroll-behavior: contain; }
+/* The line between two columns. The area for the pointer is wider than the line. */
+.grip { position: relative; z-index: 1; flex: none; width: 11px; margin: 0 -5px; cursor: col-resize; touch-action: none; }
+.grip::after { content: ""; position: absolute; inset: 0 5px; width: 1px; background: var(--line); transition: background .2s, box-shadow .2s; }
+.grip:is(:hover,:focus-visible)::after, .sizing .grip:active::after { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.grip:focus-visible { outline: none; }
+.sizing { cursor: col-resize; -webkit-user-select: none; user-select: none; }
+.sizing iframe { pointer-events: none; }
 .column>.note { margin: 8px 12px; }
 .entry { width: 100%; min-height: 38px; padding: 0 10px; justify-content: flex-start; border-radius: 10px; text-align: left; font-size: 14px; }
 .entry span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -99,7 +109,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .entry[aria-current=true] { background: var(--accent); color: var(--on); }
 .entry[aria-current=true] svg { color: inherit; }
 .entry:focus-visible { outline-offset: -2px; }
-.preview { flex: 1 0 380px; padding: 18px; border: 0; display: flex; flex-direction: column; gap: 10px; }
+.preview { flex: 1 0 320px; padding: 18px; border: 0; display: flex; flex-direction: column; gap: 10px; }
 .preview h2 { font: 600 19px/1.3 var(--serif); overflow-wrap: anywhere; margin: 0; }
 .preview .note { margin: 0; }
 .view { flex: 1 1 260px; min-height: 160px; display: grid; place-items: center; overflow: hidden; border-radius: var(--r-field); background: var(--fill); }
@@ -111,9 +121,9 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .view pre { place-self: stretch; margin: 0; padding: 14px; overflow: auto; font: 13px/1.5 ui-monospace,Menlo,monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 899px) {
   /* One column at a time. The path above goes back. */
-  .columns { height: calc(100dvh - 240px); }
-  .column { width: 100%; border: 0; }
-  .column:not(:last-child) { display: none; }
+  #folders.wide:not([hidden]) { height: calc(100% + 28px); margin-bottom: -28px; }
+  .column { width: 100%; }
+  .column:has(~ .column), .grip { display: none; }
   .preview { flex: 1 0 100%; }
 }
 
@@ -121,8 +131,16 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .top h1 { margin: 0; }
 .actions .check { margin: 0 0 0 12px; }
 
-/* The history above the columns. */
-#past { max-height: 40dvh; overflow: auto; margin-bottom: 14px; padding: 2px; }
+.top:has(#open-past) { flex: none; }
+
+/* The history, in a window as large as the settings. */
+#history { --w: var(--wide-w); height: var(--wide-h); min-height: var(--wide-least); max-height: calc(100% - 32px); overflow: hidden; }
+#history[open] { display: flex; flex-direction: column; }
+#history>.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 14px 6px 24px; }
+#history>.bar h2 { margin: 0; outline: none; }
+#past { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px 24px 24px; }
+#past>button { margin-top: 12px; }
+#past .past>button { min-width: 118px; }
 .folds.small { gap: 6px; margin: 0; }
 .folds.small .past { align-items: center; }
 .folds.small .past>details { border-radius: var(--r-tile); box-shadow: inset 0 0 0 1px var(--line); background: var(--card); min-width: 0; }
@@ -130,7 +148,6 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .folds.small summary span { overflow-wrap: anywhere; }
 .folds.small [open]>summary>svg:last-child { rotate: 180deg; }
 .folds.small details>div { padding: 0 16px 14px; font-size: 14px; overflow-wrap: anywhere; }
-#open-past[aria-expanded=true] { background: var(--fill); }
 
 /* A drag between the columns. */
 .entry[draggable=true] { -webkit-user-drag: element; }

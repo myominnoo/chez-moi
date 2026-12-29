@@ -12,7 +12,7 @@ import { ai } from './ai.js';
 import { all, energy, kcal, of } from './days.js';
 import { home, relocate } from './home.js';
 import { analyse, macros, NAMES, nutrients, permitFood, safe } from './nutrition.js';
-import { clean } from './para.js';
+import { clean } from './naming.js';
 const MOST = 1000;
 let list = [], changed = () => {};
 export const recipes = () => list;
