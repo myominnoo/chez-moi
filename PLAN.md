@@ -38,7 +38,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Home, Folders, and the + button
 
-Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. Two small buttons open the items to sort and Obsidian. The habit grid is above them. The day manager is in the review window. While a timer is on, Home shows a small copy of it. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
+Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. The side menu has a line for the items to sort, only while there are items. The panel at the top has a button for Obsidian. The habit grid is above them. The day manager is in the review window. While a timer is on, Home shows a small copy of it. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
 
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
@@ -47,7 +47,7 @@ The **+** button is on all pages. It opens a dialog for files and folders. A dro
 3. "Find a place" puts the items at the top of the list "To sort". "Keep in Inbox" copies them to the Inbox, and the app keeps the description.
 4. The Library sends items that are not books to the list "To sort".
 
-The button "To sort" on Home opens the list of the new items, the files and folders in the Inbox, and loose files. It shows the first 5 items, and a button shows all. "Select all" selects each item that has a place. Each item shows the full path. The label "Copy" is for new items, and "Move" is for items that are already in the home folder.
+The line "To sort" in the side menu opens the list of the new items, the files and folders in the Inbox, and loose files. It shows the first 5 items, and a button shows all. "Select all" selects each item that has a place. Each item shows the full path. The label "Copy" is for new items, and "Move" is for items that are already in the home folder.
 Folders has two parts:
 
 - **Columns**, as in Finder. A person can drag a file to a different folder. "Edit" changes the name and the folder, and "Suggest with AI" completes the two fields. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
@@ -64,18 +64,18 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - One file for each month has the days: `.chez-moi/days/YYYY-MM.json` in the home folder. All windows and the two addresses of the app use it.
 - The **habit grid** has one row for each habit and one column for each day, for a week or a month. The color shows how near the goal is. A strip below it shows one day in words. The pointer shows a different day, and a click selects it.
 - The **review** is one window for one day, with five tabs: Day, Sleep, Exercise, Food, and Journal. A dot on a tab shows that it has an entry. Each change is saved immediately.
-- The **Day tab** has a ring of 24 hours. Sleep is locked, and each block has the color of its area. A person selects a free time in the ring or in the graph, selects a length from 5 minutes to all of the free time, and writes a description. The description is necessary. A block stops where the next one starts, and then the next free time is ready.
+- The **Day tab** has a ring of 24 hours. Sleep is locked, and each block has the color of its area. A person selects a free time in the ring or in the graph, selects a length from 5 minutes to all of the free time, and writes a description. The description is necessary. The four areas with the most blocks in the last 60 days are in a row, and the others are in a menu. A block stops where the next one starts, and then the next free time is ready.
 - The **Day row** of the grid shows the part of the awake time that has blocks. 75% gives the full color, because a person does not write each minute.
 - A night belongs to the day on which it starts. The review of today thus has the last night, and its color is in the column of yesterday. The file keeps the night in the day of getting up.
-- Reading has no tab in the review, because the Library counts it. The graph of the day shows its total. A click on Reading shows the reading tracker.
+- Reading has no tab in the review, because the Library counts it. A click on Reading shows the reading tracker.
 - **Sleep** has a dial of 24 hours with two handles, buttons for 5 to 9 hours, and two time fields. A button keeps the time of getting up.
-- **Exercise** starts with nine kettlebell exercises, 4 sets of 10 repeats each. All 36 sets reach the goal. Other types use minutes. The list is in `js/exercise.js`, and the pictures are in `art/exercises/` with their license.
+- **Exercise** starts with nine kettlebell exercises. The plan starts with 10 repeats and 4 sets, and a person can change the two numbers. A new day starts with the last plan, and each day keeps its own plan. All sets of the plan reach the goal. Other types use minutes. The list is in `js/exercise.js`, and the pictures are in `art/exercises/` with their license.
 - **Food** has meals. A meal has up to 3 photos, words, or both. Three meals fill the cell of the day. There is no goal for energy.
 - The **journal** has three questions. One answer continues the streak.
 - The person sets the goals in Settings. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
 - A streak counts the days in a row with the goal. Today does not end a streak.
 - The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
-- The graph is like a Git tree. The day is the main line, each area is a branch, and each block is a commit. Sleep, exercise, and reading are also on it. Reading has only a total, because the Library does not save the time of day.
+- The graph is like a Git tree. The day is the main line, each area is a branch, and each block is a commit. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.
 - About one second after a change, the app writes the day to `YYYY-MM-DD.md` in the Journal. It writes only between its two marks. All other text in the note stays. If a person writes between the marks, that text moves below them.
 
 ## Food and AI
@@ -202,7 +202,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] Start and stop a timer
 - [x] Add and change a time block
 - [x] Day graph like a Git tree: the day is the main line, each area is a branch, each time block is a commit
-- [x] Show habits and reading on the graph
+- [x] Show the sleep on the graph
 - [x] Fill the day in a ring, with lengths, a necessary description, and free times on the graph
 - [x] Show the tracked time as a row of the habit grid
 

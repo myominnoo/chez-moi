@@ -255,11 +255,11 @@ export async function sorter({ settings, save, rescan }) {
   }
   function draw() {
     const box = $('#sort'), list = items();
-    $('#badge').hidden = !list.length;
+    // The line in the menu shows only when there is work, or when its page is open.
+    $('#nav-sort').hidden = !list.length && location.hash !== '#sort';
+    $('#nav-sort').title = `${count(list.length, 'item')} without a place`;
     $('#badge').textContent = list.length;
-    $('#sort-line').hidden = !list.length;
-    $('#sort-line').textContent = list.length;
-    $('#open-sort').title = list.length ? `${count(list.length, 'item')} without a place` : 'All files are in a folder';
+    $('#badge').hidden = !list.length;
     // A new drawing keeps the field that the person uses, with its text.
     const now = box.contains(document.activeElement) && document.activeElement.closest('.file') && document.activeElement, path = now && now.closest('.file').dataset.path, index = now ? [...now.closest('.file').querySelectorAll('input,select')].indexOf(now) : -1, text = now?.value;
     if (!list.length) return void box.replaceChildren(el('p', 'note', 'All files are in a folder. Select + to add files.'), ...notes());

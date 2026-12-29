@@ -6,7 +6,7 @@ import { date, day, span, step } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
 import { all, change, clock, minutes, moved, of, slept, some, TRACKERS } from './days.js';
 import { dayBox, drawDay } from './daylog.js';
-import { FIRST, FULL, KINDS, MOVES, picture, REPEATS, SETS, setsOf, TIMES } from './exercise.js';
+import { doneOf, FIRST, fullOf, KINDS, MOST, MOVES, picture, planOf, PLANS, setsOf, TIMES } from './exercise.js';
 import { food } from './food.js';
 const ASK = [['grateful', 'One thing I am grateful for'], ['moment', 'One meaningful moment'], ['lesson', 'One lesson learned']], HOURS = [5, 6, 7, 8, 9], R = 78, SNAP = 5, DAY = 1440;
 const u = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -99,48 +99,79 @@ function sleep() {
 }
 
 /* Exercise */
+// A day without its own plan starts with the last plan before it.
+function planned(k) {
+  const r = of(k), last = r.plan || setsOf(r) ? null : all().filter(d => d < k && of(d).plan).sort().at(-1);
+  return last ? of(last).plan : planOf(r);
+}
 function exercise() {
-  const box = part('exercise', TRACKERS.exercise.name, 'dumbbell'), kind = el('select'), moves = el('div', 'moves'), row = el('div', 'adds'), mins = el('div', 'adds'), chips = el('div', 'chips'), out = el('p', 'soft'), full = button('All sets', 'check'), none = button('Clear', '');
-  kind.setAttribute('aria-label', 'Type of exercise');
-  kind.id = 'review-kind';
-  kind.append(...KINDS.map(k => new Option(k, k)));
+  const box = part('exercise', TRACKERS.exercise.name, 'dumbbell'), kinds = el('div', 'kinds'), plan = el('div', 'plan'), moves = el('div', 'moves'), row = el('div', 'adds'), mins = el('div', 'adds'), chips = el('div', 'chips'), out = el('p', 'soft'), full = button('All sets', 'check'), none = button('Clear', '');
+  const k = shown, last = of(k).exercise?.at(-1)?.type;
   // A day with only a different exercise opens with that one.
-  kind.value = !setsOf(of(shown)) && KINDS.includes(of(shown).exercise?.at(-1)?.type) ? of(shown).exercise.at(-1).type : FIRST;
-  box.querySelector('h3').append(kind);
+  let kind = !setsOf(of(k)) && KINDS.includes(last) ? last : FIRST;
+  kinds.setAttribute('role', 'group');
+  kinds.setAttribute('aria-label', 'Type of exercise');
+  kinds.append(...KINDS.map(name => { const b = el('button', '', name); b.type = 'button'; b.dataset.kind = name; b.append(el('i')); b.onclick = () => { kind = name; view(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; return b; }));
+  // The plan: the repeats and the sets.
+  const put = fn => save(r => { r.plan = { ...planned(k), ...r.plan }; fn?.(r); }), faces = {};
+  for (const [key, name] of [['reps', 'Repeats'], ['sets', 'Sets']]) {
+    const line = el('div', 'counter'), less = button('', 'minus', ''), more = button('', 'plus', ''), n = el('b');
+    for (const [b, by, word] of [[less, -1, 'fewer'], [more, 1, 'more']]) {
+      b.dataset.plan = `${key}${by}`;
+      b.setAttribute('aria-label', `${name}: one ${word}`);
+      b.onclick = () => put(r => { r.plan[key] = Math.max(1, Math.min(MOST[key], r.plan[key] + by)); });
+    }
+    faces[key] = { less, more, n };
+    line.append(el('span', '', name), less, n, more);
+    plan.append(line);
+  }
+  const presets = el('div', 'presets');
+  presets.setAttribute('role', 'group');
+  presets.setAttribute('aria-label', 'Repeats and sets');
+  presets.append(...PLANS.map(p => { const b = el('button', '', `${p.reps} × ${p.sets}`); b.type = 'button'; b.dataset.preset = `${p.reps}x${p.sets}`; b.setAttribute('aria-label', `${p.reps} repeats, ${p.sets} sets`); b.onclick = () => put(r => { r.plan = { ...p }; }); return b; }));
+  plan.prepend(presets);
   moves.append(...MOVES.map(([id, name]) => {
     const b = el('button'), pips = el('span', 'pips'), text = el('span', 'name', name);
     b.type = 'button';
     b.dataset.move = id;
-    pips.append(...Array.from({ length: SETS }, () => el('i')));
     b.append(picture(id), text, pips);
     // One click is one set. A click after the last set starts again.
-    b.onclick = () => save(r => { r.sets = { ...r.sets, [id]: ((r.sets?.[id] || 0) + 1) % (SETS + 1) }; });
+    b.onclick = () => put(r => { r.sets = { ...r.sets, [id]: (doneOf(r, id) + 1) % (r.plan.sets + 1) }; });
     return b;
   }));
-  full.onclick = () => save(r => { r.sets = Object.fromEntries(MOVES.map(([id]) => [id, SETS])); });
+  full.onclick = () => put(r => { r.sets = Object.fromEntries(MOVES.map(([id]) => [id, r.plan.sets])); });
   none.onclick = () => save(r => { delete r.sets; });
   row.append(full, none);
   mins.append(...TIMES.map(n => {
     const b = button(`${n} min`, 'plus');
     b.dataset.add = n;
     b.setAttribute('aria-label', `Add ${n} minutes`);
-    // The time is known only for today. Then the exercise is also on the graph of the day.
-    b.onclick = () => { const type = kind.value, at = shown === day() ? new Date().toTimeString().slice(0, 5) : ''; save(r => { (r.exercise ||= []).push({ type, min: n, ...at && { at } }); }); };
+    // The time is known only for today.
+    b.onclick = () => { const type = kind, at = shown === day() ? new Date().toTimeString().slice(0, 5) : ''; save(r => { (r.exercise ||= []).push({ type, min: n, ...at && { at } }); }); };
     return b;
   }));
-  const show = () => { moves.hidden = row.hidden = kind.value !== FIRST; mins.hidden = kind.value === FIRST; };
-  kind.onchange = show;
-  show();
-  box.append(moves, row, mins, chips, out);
+  function view() {
+    moves.hidden = row.hidden = plan.hidden = kind !== FIRST;
+    mins.hidden = kind === FIRST;
+    kinds.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+  }
+  view();
+  glide(kinds, '[aria-pressed=true]');
+  box.append(kinds, plan, moves, row, mins, chips, out);
   update.push(() => {
-    const r = of(shown), sets = setsOf(r), n = moved(r);
+    const r = { ...of(k), plan: planned(k) }, sets = setsOf(r), n = moved(r), most = fullOf(r);
+    for (const [key, { less, more, n }] of Object.entries(faces)) { n.textContent = r.plan[key]; less.disabled = r.plan[key] <= 1; more.disabled = r.plan[key] >= MOST[key]; }
+    presets.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === `${r.plan.reps}x${r.plan.sets}`));
+    kinds.querySelectorAll('button').forEach(b => b.classList.toggle('has', b.dataset.kind === FIRST ? sets > 0 : !!r.exercise?.some(e => e.type === b.dataset.kind)));
     moves.querySelectorAll('button').forEach(b => {
-      const done = r.sets?.[b.dataset.move] || 0;
-      b.classList.toggle('on', done === SETS);
+      const done = doneOf(r, b.dataset.move), pips = b.querySelector('.pips');
+      while (pips.children.length < r.plan.sets) pips.append(el('i'));
+      while (pips.children.length > r.plan.sets) pips.lastChild.remove();
+      b.classList.toggle('on', done === r.plan.sets);
       b.querySelectorAll('i').forEach((i, x) => i.classList.toggle('met', x < done));
-      b.setAttribute('aria-label', `${b.querySelector('.name').textContent}: ${done} of ${SETS} sets of ${REPEATS}. Add one set`);
+      b.setAttribute('aria-label', `${b.querySelector('.name').textContent}: ${done} of ${r.plan.sets} sets of ${r.plan.reps}. Add one set`);
     });
-    full.disabled = sets === FULL;
+    full.disabled = sets === most;
     none.disabled = !sets;
     chips.replaceChildren(...(r.exercise || []).map((e, i) => {
       const b = button(`${e.type} ${e.min} min`, 'x', 'chip');
@@ -148,7 +179,7 @@ function exercise() {
       b.onclick = () => save(r => { r.exercise.splice(i, 1); });
       return b;
     }));
-    out.textContent = [sets || !n ? `${sets} of ${FULL} sets, ${REPEATS} repeats each` : '', n ? `${n} ${goals.move ? `of ${goals.move} ` : ''}min` : ''].filter(Boolean).join('. ');
+    out.textContent = [sets || !n ? `${sets} of ${most} sets, ${r.plan.reps} repeats each` : '', n ? `${n} ${goals.move ? `of ${goals.move} ` : ''}min` : ''].filter(Boolean).join('. ');
   });
   return box;
 }

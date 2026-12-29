@@ -96,7 +96,6 @@ async function current() {
   $('#now-cover').replaceChildren(coverOf(book.title, book.author, coverUrl));
 }
 $('#later').onclick = () => { sessionStorage.libraryGo = JSON.stringify({ place: 'all', status: 'later' }); };
-$('#open-sort').onclick = () => to('sort');
 $('#sort-back').onclick = () => to('home');
 
 /* Places */
@@ -108,7 +107,7 @@ function go() {
   place = now;
   const change = () => {
     for (const [name, box] of Object.entries(page)) $(box).hidden = name !== now;
-    $$('#side-nav [data-place]').forEach(b => b.setAttribute('aria-current', b.dataset.place === (now === 'folders' ? now : 'home')));
+    $$('#side-nav [data-place]').forEach(b => b.setAttribute('aria-current', b.dataset.place === now));
     draw();
   };
   if (!fresh) return change();
@@ -195,12 +194,12 @@ const shiftTo = once(async (path, dir, name) => {
 /* Drawing */
 function draw() {
   const on = ready();
-  if (!on) $('#badge').hidden = true;
+  if (!on) $('#nav-sort').hidden = true;
   $('#folder-info').textContent = home.open ? count(home.files.length + home.waiting.length, 'file') : home.name;
   $('#folder-info').title = home.name;
   $('#rescan').hidden = !home.open;
   $('#setup').hidden = on;
-  $('#open-sort').hidden = $('#trackers').hidden = !on;
+  $('#trackers').hidden = !on;
   if (!on) $('#setup').replaceChildren(begin());
   if (on) sort.draw();
   else $('#sort').replaceChildren(el('p', 'note', 'Open your home folder first.'));

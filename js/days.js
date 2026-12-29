@@ -3,7 +3,7 @@
 import { dirAt, find, join, readJSON, write } from '../core/disk.js';
 import { goals } from '../core/goals.js';
 import { day, met, rule, span, step } from '../core/streak.js';
-import { FULL, MOVES, REPEATS, setsOf } from './exercise.js';
+import { doneOf, fullOf, MOVES, planOf, setsOf } from './exercise.js';
 import { home } from './home.js';
 const DIR = '.chez-moi/days', START = '<!-- chez-moi:start', END = '<!-- chez-moi:end -->';
 let months = new Map(), reading = {}, timers = new Map(), changed = () => {}, failed = console.error;
@@ -71,7 +71,7 @@ export function hours(k) {
   if (slept(r)) { const a = minutes(r.sleep.from), b = minutes(r.sleep.to); sleep.push(a < b ? [a, b] : [0, b]); }
   // The night after this day is in the next record. It is on this day only when it starts before midnight.
   if (slept(next) && next.sleep.from > next.sleep.to) sleep.push([minutes(next.sleep.from), 1440]);
-  const busy = [...(r.blocks || []).map(b => [minutes(b.from), b.to ? minutes(b.to) : end]), ...(r.exercise || []).filter(e => e.at).map(e => [minutes(e.at) - e.min, minutes(e.at)])];
+  const busy = (r.blocks || []).map(b => [minutes(b.from), b.to ? minutes(b.to) : end]);
   const asleep = joined(sleep), night = cut(sleep), all = cut([...sleep, ...busy]), free = [];
   let at = 0;
   for (const [a, b] of [...all, [end, end]]) { if (a > at) free.push([at, a]); at = Math.max(at, b); }
@@ -87,7 +87,7 @@ const asleep = r => slept(r) ? `${span(slept(r) * 60)}, ${r.sleep.from} to ${r.s
 export const TRACKERS = {
   reading: { name: 'Reading', sign: 'book-open', part: (r, k) => met(goals, k, readingOf(k)) ? 1 : Math.min(.99, share(readingOf(k), rule(goals, k).minutes * 60)), say: (r, k) => readingOf(k) ? span(readingOf(k)) : '' },
   sleep: { name: 'Sleep', sign: 'moon', part: (r, k) => share(slept(night(k)), goal(night(k), 'sleep') * 60), say: (r, k) => asleep(night(k)) },
-  exercise: { name: 'Exercise', sign: 'dumbbell', part: r => Math.max(share(moved(r), goal(r, 'move')), setsOf(r) / FULL), say: r => [setsOf(r) && `Kettlebell, ${setsOf(r)} of ${FULL} sets`, moved(r) && `${[...new Set(r.exercise.map(e => e.type))].join(', ')}, ${moved(r)} min`].filter(Boolean).join('. ') },
+  exercise: { name: 'Exercise', sign: 'dumbbell', part: r => Math.max(share(moved(r), goal(r, 'move')), setsOf(r) / fullOf(r)), say: r => [setsOf(r) && `Kettlebell, ${setsOf(r)} of ${fullOf(r)} sets`, moved(r) && `${[...new Set(r.exercise.map(e => e.type))].join(', ')}, ${moved(r)} min`].filter(Boolean).join('. ') },
   diet: { name: 'Food', sign: 'apple', part: r => Math.max(meals(r) / FULL_DAY, meals(r) || r.diet?.plants || r.diet?.water ? .1 : 0), say: r => [meals(r) && `${meals(r)} meal${meals(r) === 1 ? '' : 's'}`, kcal(eaten(r)), !meals(r) && r.diet?.plants && `${r.diet.plants} fruit and vegetables`, !meals(r) && r.diet?.water && `${r.diet.water} water`].filter(Boolean).join(', ') },
   journal: { name: 'Journal', sign: 'notebook-pen', part: r => words(r) / 3, say: r => words(r) ? `${words(r)} of 3 answers` : '' },
   day: { name: 'Day', sign: 'clock', part: (r, k) => { if (!r.blocks?.length) return 0; const h = hours(k); return h.tracked / Math.max(1, h.whole) / MOST; }, say: (r, k) => { if (!r.blocks?.length) return ''; const h = hours(k); return `${span(h.tracked * 60)} of ${span(h.awake * 60)} awake`; } },
@@ -111,7 +111,7 @@ function text(k) {
   const r = of(k), d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));
   if (slept(r)) out.push(`- Sleep in the night before: ${r.sleep.from} to ${r.sleep.to}, ${span(slept(r) * 60)}`);
   if (moved(r)) out.push(`- Exercise: ${span(moved(r) * 60)} (${r.exercise.map(e => `${line(e.type)} ${e.min} min`).join(', ')})`);
-  if (setsOf(r)) out.push(`- Kettlebell: ${MOVES.filter(([id]) => r.sets[id]).map(([id, name]) => `${name} ${r.sets[id]} × ${REPEATS}`).join(', ')}`);
+  if (setsOf(r)) out.push(`- Kettlebell: ${MOVES.filter(([id]) => r.sets[id]).map(([id, name]) => `${name} ${planOf(r).reps} × ${doneOf(r, id)}`).join(', ')}`);
   if (TRACKERS.diet.part(r)) out.push(`- Food: ${meals(r)} meals, ${d.plants || 0} fruit and vegetables, ${d.water || 0} glasses of water${eaten(r) ? `, an estimate of ${kcal(eaten(r))}` : ''}`);
   if (readingOf(k)) out.push(`- Reading: ${span(readingOf(k))}`);
   if (blocks.length) out.push('', '### Time', '', ...blocks.map(b => `- ${b.from} to ${b.to} ${line(b.area)}${b.what ? `: ${line(b.what)}` : ''}`));

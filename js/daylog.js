@@ -1,12 +1,11 @@
 // The Day tab of the review: a ring of 24 hours that a person fills with time blocks, a timer, and a graph like a Git tree.
 // In the graph, the day is the main line, each area is a branch, and each block is a commit. A free time is a dotted part of the main line.
-import { icon, toast } from '../lib/shared-ui/js/index.js';
+import { icon, menu, toast } from '../lib/shared-ui/js/index.js';
 import { $, el } from '../core/dom.js';
 import { CATALOG, options } from '../core/catalog.js';
 import { day, span, step } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
-import { FULL, setsOf } from './exercise.js';
-import { change, clock, hours, length, minutes, of, all, readingOf, slept } from './days.js';
+import { change, clock, hours, length, minutes, of, all, slept } from './days.js';
 import { home } from './home.js';
 const ROW = 56, LANE = 20, LEFT = 14, REST = 'Rest', NS = 'http://www.w3.org/2000/svg';
 let shown = day();
@@ -84,18 +83,13 @@ function tick() {
 }
 
 /* The graph */
-// All events of one day. Only the blocks can change here. The others come from the trackers.
+// The blocks of one day, and the start and the end of the sleep. The other habits have their own tabs.
 export function events(k) {
   const r = of(k), out = (r.blocks || []).map(b => ({ ...b, open: !b.to, to: b.to || (k === day() ? now() : '24:00'), edit: b.id }));
-  for (const e of r.exercise || []) if (e.at) out.push({ from: clock(Math.max(0, minutes(e.at) - e.min)), to: e.at, area: 'Health', what: e.type });
   if (slept(r)) out.push({ main: true, from: r.sleep.to, to: r.sleep.to, what: 'Got up', total: slept(r) * 60 });
   const next = of(step(k, 1));
   if (slept(next) && next.sleep.from > next.sleep.to) out.push({ main: true, from: next.sleep.from, to: next.sleep.from, what: 'Went to bed', total: slept(next) * 60 });
   out.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
-  // The app knows only the total for these, so they have no time on the line.
-  for (const e of r.exercise || []) if (!e.at) out.push({ area: 'Health', what: e.type, total: e.min * 60 });
-  if (setsOf(r)) out.push({ area: 'Health', what: 'Kettlebell', note: `${setsOf(r)} of ${FULL} sets` });
-  if (readingOf(k)) out.push({ area: 'Reading', what: 'Books in the Library', total: readingOf(k) });
   return out;
 }
 const shape = (name, set) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); return e; };
@@ -109,7 +103,7 @@ function graph(list) {
     if (e.main) return void marks.push(shape('circle', { cx: LEFT, cy: y(i), r: 6, class: 'main' }));
     // The branch continues while other blocks start before its end.
     let last = i;
-    while (e.from && list[last + 1]?.from && list[last + 1].from < e.to) last++;
+    while (list[last + 1] && list[last + 1].from < e.to) last++;
     const cx = x(e), top = y(i) - ROW / 2, end = y(last), g = shape('g', { style: `--h:${hue(e.area)}` });
     g.append(shape('path', { d: `M${LEFT} ${top}C${LEFT} ${top + 18} ${cx} ${top + 8} ${cx} ${y(i)}V${end}${e.open ? '' : `C${cx} ${end + 20} ${LEFT} ${end + 10} ${LEFT} ${end + ROW / 2}`}`, class: 'branch' }));
     marks.push(Object.assign(shape('g', { style: `--h:${hue(e.area)}` })));
@@ -120,7 +114,7 @@ function graph(list) {
   svg.append(...marks);
   return svg;
 }
-const seconds = e => e.note ? 0 : e.total ?? length(e) * 60;
+const seconds = e => e.total ?? length(e) * 60;
 // The time of each area, the longest first.
 export function sums(list) {
   const by = new Map(), box = el('p', 'sums');
@@ -130,12 +124,12 @@ export function sums(list) {
 }
 function drawGraph() {
   const all = events(shown), free = hours(shown).free.filter(([a, b]) => b - a >= LEAST).map(([a, b]) => ({ free: a, from: clock(a), to: clock(b) }));
-  const timed = [...all.filter(e => e.from), ...free].sort((a, b) => a.from.localeCompare(b.from)), list = [...timed, ...all.filter(e => !e.from)], rows = el('ol');
+  const list = [...all, ...free].sort((a, b) => a.from.localeCompare(b.from)), rows = el('ol');
   for (const e of list) {
     const press = e.edit || e.free != null, li = el('li'), b = el(press ? 'button' : 'div', `event${e.free != null ? ' free' : ''}`), s = seconds(e), text = el('span', 'say', e.free != null ? 'Free time' : e.main ? e.what : e.what || e.area);
     b.style.setProperty('--h', hue(e.area || ''));
-    text.append(el('small', '', e.free != null ? span(s) : e.main ? `Sleep: ${span(s)}` : `${e.what ? `${e.area}, ` : ''}${e.note || (e.open ? 'the timer is on' : span(s))}`));
-    b.append(el('time', '', !e.from ? 'Total' : e.main ? e.from : `${e.from}\n${e.open ? 'now' : e.to}`), text);
+    text.append(el('small', '', e.free != null ? span(s) : e.main ? `Sleep: ${span(s)}` : `${e.what ? `${e.area}, ` : ''}${e.open ? 'the timer is on' : span(s)}`));
+    b.append(el('time', '', e.main ? e.from : `${e.from}\n${e.open ? 'now' : e.to}`), text);
     if (press) b.type = 'button';
     if (e.edit) { b.dataset.block = e.edit; b.title = 'Change this block'; b.onclick = () => edit(e.edit); b.append(icon('pencil')); }
     if (e.free != null) { b.dataset.free = e.free; b.title = 'Select this time'; b.onclick = () => take(e.free, true); b.append(icon('plus')); }
@@ -156,13 +150,14 @@ dayBox.innerHTML = `<div class="day-left">
   <form id="slot" novalidate>
     <p id="slot-when" role="status"></p>
     <div id="slot-size" role="group" aria-label="Length of the block">${[...LENGTHS, 0].map(n => `<button type="button" value="${n}"${n ? '' : ' title="All of this free time" aria-label="All of this free time"'}>${!n ? 'All' : n === 60 ? '1 h' : `${n} min`}</button>`).join('')}</div>
-    <label class="field">What did you do? <input id="slot-what" maxlength="120" autocomplete="off" aria-required="true" aria-describedby="slot-say"></label>
+    <div id="slot-areas" role="group" aria-label="Area"></div>
+    <label for="slot-what">What did you do?</label>
+    <div class="slot-end"><input id="slot-what" maxlength="120" autocomplete="off" aria-required="true" aria-describedby="slot-say"><button id="slot-add" class="solid">Add</button></div>
     <p id="slot-say" role="alert"></p>
-    <div class="slot-end"><select id="slot-area" aria-label="Area"></select><button id="slot-add" class="solid">Add</button></div>
     <div class="slot-more"><button type="button" id="slot-timer" class="quiet">Start a timer now</button><button type="button" id="add-block" class="quiet">Write exact times</button></div>
   </form></div>
   <div id="graph"></div>`;
-let at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, parts = new Map();
+let area = localStorage.chezMoiArea || 'Work', at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, parts = new Map();
 const what = inside('#slot-what'), say = inside('#slot-say');
 // The free time that has this minute.
 const freeAt = t => t == null ? null : hours(shown).free.find(([a, b]) => t >= a && t < b && b - t >= 1) || null;
@@ -198,13 +193,13 @@ function drawRing() {
   free.forEach(([a, b], i) => arc(`free${i}`, a, b, 'open'));
   asleep.forEach(([a, b], i) => arc(`sleep${i}`, a, b, 'night'));
   // A small space between two blocks shows where one ends.
-  for (const [i, e] of events(shown).filter(e => e.from && !e.main).entries()) { const a = minutes(e.from), b = minutes(e.to); arc(e.edit || `more${i}`, a, Math.max(a + 2, b - 2), 'block', hue(e.area)); }
+  for (const e of events(shown).filter(e => !e.main)) { const a = minutes(e.from), b = minutes(e.to); arc(e.edit, a, Math.max(a + 2, b - 2), 'block', hue(e.area)); }
   const hover = over != null && freeAt(over) ? startOf(over) : null, from = at == null ? null : startOf(at);
   if (hover != null && hover !== from) arc('hover', hover, until(hover), 'hover');
   if (from != null) arc('pick', from, until(from), 'pick');
   for (const [key, c] of parts) if (!c.dataset.used) { c.remove(); parts.delete(key); }
   for (const key of ['hover', 'pick']) if (parts.has(key) && parts.get(key) !== inside('#ring g').lastChild && !(key === 'hover' && parts.has('pick'))) inside('#ring g').append(parts.get(key));
-  const words = inside('#ring-say'), block = over == null ? null : events(shown).find(e => e.from && !e.main && minutes(e.from) <= over && minutes(e.to) > over);
+  const words = inside('#ring-say'), block = over == null ? null : events(shown).find(e => !e.main && minutes(e.from) <= over && minutes(e.to) > over);
   const [big, small] = block ? [`${block.from} to ${block.to}`, block.what || block.area] : hover != null ? [`${clock(hover)} to ${clock(until(hover))}`, 'Click to select'] : [span(tracked * 60), `of ${span(awake * 60)} awake`];
   words.firstChild.textContent = big;
   words.lastChild.textContent = small;
@@ -213,6 +208,34 @@ function drawRing() {
   inside('#slot-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.value === size));
   inside('#no-sleep').hidden = !!slept(of(shown));
   inside('#slot-timer').hidden = shown !== day() || !!running();
+}
+// The areas that the person used most in the last weeks are in a row. The others are in a menu.
+const ROW_OF = 4, USUAL = ['Work', 'Learning', 'People', 'Health', 'Rest'], WEEKS = 60;
+function drawAreas() {
+  const groups = areas(), every = [...groups.Areas, ...groups.Projects], used = new Map(), since = step(day(), -WEEKS);
+  for (const k of all()) if (k >= since) for (const b of of(k).blocks || []) used.set(b.area, (used.get(b.area) || 0) + 1);
+  // An area without an entry comes after all used areas, and the usual ones come first.
+  const rank = a => (used.get(a) || 0) * 10 + (USUAL.includes(a) ? 1 : 0);
+  if (!every.includes(area)) area = every.includes('Work') ? 'Work' : every[0];
+  // An area from the menu takes the last place, so the row keeps its length.
+  const top = [...every].sort((a, b) => rank(b) - rank(a)).slice(0, ROW_OF);
+  if (!top.includes(area)) top[ROW_OF - 1] = area;
+  const row = every.filter(a => top.includes(a)), rest = every.filter(a => !row.includes(a)), box = inside('#slot-areas'), key = JSON.stringify([row, rest]);
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.replaceChildren(...row.map(a => { const b = el('button'); b.append(el('span', '', a)); b.type = 'button'; b.title = a; b.dataset.area = a; b.style.setProperty('--h', hue(a)); b.onclick = () => { area = a; drawAreas(); }; return b; }));
+    if (rest.length) {
+      const more = button('', 'ellipsis-vertical', '');
+      more.type = 'button';
+      more.id = 'more-areas';
+      more.title = 'More areas';
+      more.setAttribute('aria-label', 'More areas');
+      more.setAttribute('aria-haspopup', 'menu');
+      more.onclick = () => menu(more, { label: 'More areas', options: rest.map(a => ({ value: a, name: a, hint: groups.Projects.includes(a) ? 'Project' : '' })), onPick: a => { area = a; drawAreas(); what.focus(); } });
+      box.append(more);
+    }
+  }
+  box.querySelectorAll('[data-area]').forEach(b => b.setAttribute('aria-pressed', b.dataset.area === area));
 }
 // The minute below the pointer, or null when the pointer is not on the ring.
 function minuteOf(e) {
@@ -237,15 +260,15 @@ function startRing(toSleep) {
   what.oninput = () => { say.textContent = ''; };
   // Each block and each timer must have a description.
   const words = () => { const v = what.value.trim(); if (!v) { say.textContent = 'Write what you did.'; what.focus(); } return v; };
-  const used = () => { localStorage.chezMoiArea = inside('#slot-area').value; what.value = ''; return localStorage.chezMoiArea; };
+  const used = () => { localStorage.chezMoiArea = area; what.value = ''; return area; };
   inside('#slot').onsubmit = e => {
     e.preventDefault();
     if (at == null || !freeAt(at)) return;
     const text = words(), from = startOf(at), to = until(from);
     if (!text) return;
-    const area = used(), k = shown;
+    const mine = used(), k = shown;
     at = to;
-    change(k, r => { (r.blocks ||= []).push({ id: id(), from: clock(from), to: clock(to), area, what: text }); }).catch(x => { what.value = text; trouble(x); });
+    change(k, r => { (r.blocks ||= []).push({ id: id(), from: clock(from), to: clock(to), area: mine, what: text }); }).catch(x => { what.value = text; trouble(x); });
     what.focus({ preventScroll: true });
   };
   inside('#slot-timer').onclick = () => { const text = words(); if (text) start(text, used()).catch(trouble); };
@@ -311,8 +334,7 @@ $('#block-form').onsubmit = e => {
 
 export function drawDay(k) {
   if (k !== shown) { shown = k; at = over = null; say.textContent = ''; }
-  const area = inside('#slot-area');
-  if (document.activeElement !== area) choices(area, area.value || localStorage.chezMoiArea || 'Work');
+  drawAreas();
   drawRing();
   drawGraph();
 }
