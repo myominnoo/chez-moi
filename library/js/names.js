@@ -19,7 +19,7 @@ export const cleanText = t =>
     .replace(/\s+/g, ' ')
     .replace(/[\s,;.–—-]+$/, '')
     .trim();
-export const noEdition = t =>
+const noEdition = t =>
   t.replace(
     /[\s,;:(–-]*\b((\d+(st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|revised|updated|expanded|new|international|global)\s+)?(edition|ed\.)(\s+\d{4})?\)?\s*$/i,
     ''
@@ -43,7 +43,7 @@ export function firstAuthor(t) {
   return blank(one) || one.length > 60 || !/\p{L}{2}/u.test(one) ? '' : one;
 }
 // At least two real words, or one in a script without spaces; not a code such as 2ca15c7e-en or a web address slug.
-export function sensible(t) {
+function sensible(t) {
   t = cleanText(t);
   if (blank(t)) return false;
   if (/^[0-9a-f-]{8,}([\s-]+[a-z]{2})?$/i.test(t.replace(/\s+/g, '')) && /\d/.test(t)) return false;
@@ -64,7 +64,7 @@ const shares = (a, b) => {
   return [...words(a)].some(w => y.has(w));
 };
 // True when an answer can be found in the text it should come from.
-export function grounded(answer, source) {
+function grounded(answer, source) {
   const flat = t => t.normalize('NFC').toLowerCase().replace(/[\s\p{P}]+/gu, ''), a = flat(answer), s = flat(source);
   if (a.length > 3 && s.includes(a)) return true;
   const w = [...words(answer)], y = words(source);
@@ -137,3 +137,14 @@ export function guess(path, inside = {}) {
   return out;
 }
 export const fileName = (author, title, ext) => safe([author, title].filter(Boolean).join(' - ')) + ext;
+// The words that ask an AI for a name. Home and the Library use the same words and the same check, so they give the same names.
+export const NAME_FIELDS = `- title: the book's title as printed, without edition or series.
+- author: the first author only, as printed. Use "" if it is not shown.`;
+// Keeps only a title and an author that the text has.
+export function proven(d, source) {
+  const say = k => String(d?.[k] ?? '').replace(/\s+/g, ' ').trim(), title = noEdition(cleanText(say('title'))), author = firstAuthor(say('author'));
+  return {
+    ...!blank(title) && title.length <= 160 && sensible(title) && grounded(title, source) && { title },
+    ...author && grounded(author, source) && { author }
+  };
+}

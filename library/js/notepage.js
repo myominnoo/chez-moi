@@ -420,11 +420,19 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-fold').onclick = () => { const dirs = [...book.dirs(), BOOKS], some = dirs.some(d => !shut.has(d)); shut.clear(); if (some) dirs.forEach(d => shut.add(d)); keepShut(); draw(); };
   const newDir = () => ask('New folder', '', async d => { await book.addDir(d); unfold(d); draw(); });
   $('#note-newdir').onclick = async () => { if (await folder.ready()) newDir(); };
+  // An empty note with the usual name, in the same folder. The app reads the file, because the list can be old.
+  async function unused(dir) {
+    if (!book.ready()) await book.refresh();
+    const some = book.all().filter(n => n.dir === dir && /^New note( \(\d+\))?$/.test(n.title) && !n.text.trim() && !drafts()[n.path]);
+    for (const n of some.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }))) if ((await book.read(n.path))?.trim() === '') return n.path;
+  }
+  // start: the person starts an empty note, so the app opens an unused one again. A note that has a name or a text is always new.
   async function add(name = 'New note', text = '', start = false, dir = '') {
     if (!await folder.ready()) return;
     await flush();
-    const path = await book.create(name, text, dir);
+    const path = start && await unused(dir) || await book.create(name, text, dir);
     await open(path, { edit: true });
+    if (mode === 'read') look('edit', false);
     if (start) { title.focus(); title.select(); } else area.focus();
     return path;
   }

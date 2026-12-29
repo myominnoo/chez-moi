@@ -18,12 +18,13 @@
     if (u.endsWith('/models')) return json({ data: [{ id: 'sonnet', name: 'Test model' }] });
     const asked = JSON.parse(init.body).messages;
     const said = d => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(d) } }] })}\n\ndata: [DONE]\n\n`);
+    if (asked[0].content.includes('catalogue books')) return said({ title: 'OECD Style Guide', author: 'OECD' });
     if (asked[0].content.includes('exercise diary')) { worked = asked[1].content; return said({ low: 322, high: 204 }); }
     if (asked[0].content.includes('write a journal')) { wrote = asked[1].content; return said({ grateful: ['The long walk, because…', 5, ''], moment: ['<b>When I read'], lesson: 'no list' }); }
     if (asked[0].content.includes('food diary')) { ate = asked[1].content; const text = JSON.stringify({ items: [{ name: 'Rice <b>', portion: '1 bowl, 200 g', low: 262, high: 201, protein: 5, carbs: 45, fat: 2, fiber: 1.4, sodium: 9e9, iron: 'x', question: 'Fried or boiled?' }, { name: 'Curry', portion: '1 cup', low: 280, high: 99999, question: '' }] }); return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`); }
     sent = asked[1].content;
     const rows = sent.split('Files:\n')[1].split('\n').map(JSON.parse).map(f => f.about ? f.folder ? { n: f.n, what: 'Plans for a kitchen', folder: 'New project', title: 'Kitchen renovation', sure: true } : { n: f.n, what: 'A receipt', folder: 'Money', title: 'Washing machine receipt', sure: true } : f.name === 'Town map.pdf' ? { n: f.n, what: 'A map of a town', folder: 'Maps', title: 'Town map', sure: true }
-      : f.name === 'evil.txt' ? { n: f.n, what: '../../out', folder: 'Health', title: '../.evil.sh', sure: true } : f.name === 'same.txt' ? { n: f.n, folder: 'trash', title: 'x' } : { n: f.n, what: 'Not known', folder: 'Articles', title: 'A new title', sure: false });
+      : f.name === 'evil.txt' ? { n: f.n, what: '../../out', folder: 'Health', title: '../.evil.sh', sure: true } : f.name === 'same.txt' ? { n: f.n, folder: 'trash', title: 'x' } : f.name === '2ca15c7e-en.pdf' ? { n: f.n, what: 'An OECD style guide book', folder: 'Library', title: 'OECD style guide', sure: true } : { n: f.n, what: 'Not known', folder: 'Articles', title: 'A new title', sure: false });
     const text = 'Here it is:\n```json\n' + JSON.stringify({ files: rows }) + '\n```', half = text.length >> 1;
     return new Response([text.slice(0, half), text.slice(half)].map(t => `data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`).join('') + 'data: [DONE]\n\n');
   };
@@ -35,13 +36,19 @@
     await w.write(text);
     await w.close();
   };
-  const read = async path => {
+  const read = async (path, tries = 20) => {
     try {
       const parts = path.split('/'), name = parts.pop();
       let d = root;
       for (const p of parts) d = await d.getDirectoryHandle(p);
       return await (await (await d.getFileHandle(name)).getFile()).text();
-    } catch { return null; }
+    } catch (e) {
+      // The app can write the file during the read. Then the test reads it again.
+      if (!tries) return null;
+      await new Promise(r => setTimeout(r, 20));
+      // A file that is not there gives the same error as a file that the app replaces at this moment.
+      return read(path, e.name === 'NotFoundError' ? Math.min(tries, 3) - 1 : tries - 1);
+    }
   };
   window.showDirectoryPicker = async () => root;
   const $ = s => document.querySelector(s), click = s => (typeof s === 'string' ? $(s) : s).click();
@@ -106,6 +113,17 @@
     click('#rescan');
     await until('the vault', () => $('#open-obsidian').getAttribute('href') === 'obsidian://open?vault=Sample');
     check('The guide is complete when Obsidian uses the Inbox', $('#vault-setup').hidden && document.querySelectorAll('#vault-steps .done').length === 3);
+    {
+      const { bookName } = await import('/js/bookname.js'), start = 'OECD Style Guide Third Edition OECD Publishing Paris', ask = d => async () => JSON.stringify(d), name = (f, d) => bookName(f, ask(d));
+      const got = [await name({ name: '2ca15c7e-en.pdf', start }, { title: 'OECD Style Guide, Third Edition', author: 'OECD' }), await name({ name: '2ca15c7e-en.pdf', start }, { title: 'The Secret of the Lamp', author: 'Jane Smith' }),
+        await name({ name: '2ca15c7e-en.pdf' }, { title: 'OECD Style Guide', author: '' }), await name({ name: 'Daniel Kahneman - Thinking Fast and Slow.pdf', start }, { title: 'OECD Style Guide', author: '' }),
+        await name({ name: '2ca15c7e-en.pdf', about: 'the style guide of the OECD' }, { title: 'Style guide', author: 'OECD' })];
+      check('A book gets the name of the Library, only with words from its text', got.join('|') === 'OECD - OECD Style Guide.pdf|2ca15c7e-en.pdf|2ca15c7e-en.pdf|Daniel Kahneman - Thinking Fast and Slow.pdf|OECD - Style guide.pdf' || got);
+      const { ai, suggest } = await import('/js/ai.js'), book = { path: 'x', name: '2ca15c7e-en.pdf', size: 1, changed: 1, start }, before = sent, names = [];
+      for (const linked of [new Set(), new Set([book.name])]) await suggest(ai.model, [book], {}, { signal: new AbortController().signal, linked, found: a => names.push(a.get('x')?.name) });
+      sent = before;
+      check('The suggestion for a book has its new name, but a file with a link keeps its name', names.join('|') === 'OECD - OECD Style Guide.pdf|2ca15c7e-en.pdf' || names);
+    }
     check('Guess for a book', card('novel.epub').querySelector('select').value === 'library');
     check('The Library gives books their subject', card('novel.epub').querySelectorAll('input')[1].disabled);
     check('Nothing is selected at the start', $('#approve').disabled);

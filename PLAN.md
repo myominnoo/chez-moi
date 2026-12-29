@@ -88,6 +88,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - The notes are plain Markdown files in `03 Resources/30 Library/Notes`. The home folder is the vault, so Obsidian shows the same files.
 - The list has the folders as a tree, with one short line for each note, in the order of the titles. There are two views: Edit and Read (`library/js/notepage.js`). There are no filters for tags. The search finds each word of a note, also a #tag.
 - **Edit** (`library/js/live.js`) shows Markdown as Read does. A sign shows only when the cursor touches its part, for example one bold word. The page always has the full text of each line, and CSS hides the signs, so the view never changes the file. The app makes each change itself, so it has its own Undo.
+- **New note** opens an empty “New note” in the same folder again, if there is one. Thus the list does not fill with empty notes.
 - **Clearer text** (`library/js/refine.js`): the AI writes a note, or the selected part, again in ASD-STE100 or Plain English, or it corrects mistakes only. The window tells what each choice does. The app measures the answer with `core/plain.js`. If a part loses a link, a task, or a heading, the app keeps the old part. The person sees the changes first. An online AI gets the text only after a yes.
 - **From books** is the last folder of the list. It has the highlights, with one row for each book. They stay in the file beside each book.
 - `library/js/markdown.js` makes each element itself. HTML in a note does not run, and a picture from the internet stays a link.
@@ -176,7 +177,8 @@ The catalog is in `core/catalog.js`. Areas have the numbers 20 to 29, and Resour
    - A code from a computer, such as `2ca15c7e-en`, is not a name. Then the title comes from the text of the file or from the description.
    - A number of the old name that the title does not have goes to its end.
    - The old words stay if the title invents a number, or loses a word with a capital letter.
-5. Notes, files that notes link to, and books keep their names.
+5. Notes, and files that notes link to, keep their names.
+6. A book gets the name “Author - Title”, as in the Library (`js/bookname.js`). The AI reads the first pages, and the app uses only a title and an author that the text has. If there is none, the old name stays.
 6. When a clear word in the name does not agree with the AI, the app does not select the file.
 7. AI never puts a file in Archive. Only the user does that.
 

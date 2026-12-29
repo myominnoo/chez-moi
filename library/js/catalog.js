@@ -2,18 +2,7 @@
 import { BOOK } from './book.js';
 import { opening } from '../../core/opening.js';
 import { vault, entry, read, edit, update } from './vault.js';
-import {
-  guess,
-  fileName,
-  firstAuthor,
-  alike,
-  words,
-  grounded,
-  blank,
-  cleanText,
-  noEdition,
-  sensible
-} from './names.js';
+import { guess, fileName, firstAuthor, alike, words, cleanText, NAME_FIELDS, proven } from './names.js';
 import { folderFor, real, GENERAL, BURMESE, DIVISIONS, isDewey } from './dewey.js';
 import { nameOf, dirOf, join } from '../../core/disk.js';
 const FILE = 'review.json'; // { lookups, found, declined }
@@ -185,7 +174,7 @@ function question(name, f, text) {
     },
     {
       role: 'user',
-      content: `File name: """${name}"""\nTitle stored in the file: """${f.title}"""\nAuthor stored in the file: """${f.author || 'none'}"""\nFirst pages:\n"""${text || 'No text could be read.'}"""\n\nGive these fields:\n- title: the book's title as printed, without edition or series.\n- author: the first author only, as printed. Use "" if it is not shown.\n- year: the year of publication, four digits, or "".\n- language: the two-letter code of the book's language, such as en or my.\n- dewey: the three-digit Dewey number of the main subject. Choose from: 495 Burmese; 519 Statistics; ${LIST}. Use "000" if you cannot tell.\n- summary: one plain sentence of at most 20 words that says what the book is about.\n- confidence: high, medium or low.`
+      content: `File name: """${name}"""\nTitle stored in the file: """${f.title}"""\nAuthor stored in the file: """${f.author || 'none'}"""\nFirst pages:\n"""${text || 'No text could be read.'}"""\n\nGive these fields:\n${NAME_FIELDS}\n- year: the year of publication, four digits, or "".\n- language: the two-letter code of the book's language, such as en or my.\n- dewey: the three-digit Dewey number of the main subject. Choose from: 495 Burmese; 519 Statistics; ${LIST}. Use "000" if you cannot tell.\n- summary: one plain sentence of at most 20 words that says what the book is about.\n- confidence: high, medium or low.`
     }
   ];
 }
@@ -194,10 +183,7 @@ function check(raw, source) {
   let d;
   try { d = JSON.parse(raw.slice(at, to + 1)); } catch { throw new Error('The answer could not be read.'); }
   const say = k => typeof d[k] === 'string' || typeof d[k] === 'number' ? String(d[k]).replace(/\s+/g, ' ').trim() : '',
-    out = {};
-  const title = noEdition(cleanText(say('title'))), author = firstAuthor(say('author'));
-  if (!blank(title) && title.length <= 160 && sensible(title) && grounded(title, source)) out.title = title;
-  if (author && grounded(author, source)) out.author = author;
+    out = proven(d, source);
   if (/^(1[5-9]|20)\d\d$/.test(say('year')) && source.includes(say('year'))) out.year = say('year');
   if (/^[a-z]{2,3}$/i.test(say('language'))) out.lang = say('language').toLowerCase();
   const n = say('dewey').match(/^\d{3}/)?.[0];

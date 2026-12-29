@@ -229,6 +229,20 @@ async function ownNotes() {
     await until(async () => await body('Plan.md') === 'First words. [[Tea]]', 'the saved link');
     return !(await paths()).includes('Notes/New note.md');
   });
+  await check('New note opens an empty new note again, and never one with text', async () => {
+    const files = async () => (await paths()).filter(p => /^Notes\/New note/.test(p)).sort().join(), fresh = async want => { $('#note-new').click(); await until(() => $('#note-title').value === want && document.activeElement === $('#note-title'), want); }, away = () => seen('Tea');
+    await fresh('New note'); await away();
+    await fresh('New note');
+    const one = await files();
+    input(area, 'Text'); await away();
+    await until(async () => await body('New note.md') === 'Text', 'the text');
+    await fresh('New note (2)');
+    const two = await files(), kept = await body('New note.md');
+    // The other checks start without these notes.
+    for (const p of ['New note.md', 'New note (2).md']) { await seen(p.slice(0, -3)); $('#note-more').click(); await pick('Archive'); await until(async () => await body(p) === null, 'the Archive'); }
+    await seen('Plan');
+    return same([one, two, kept], ['Notes/New note.md', 'Notes/New note (2).md,Notes/New note.md', 'Text']);
+  });
   await check('the subjects and the notes have rows of the same height', async () => {
     const tall = e => getComputedStyle(e).minHeight;
     await until(() => $('#note-list [data-note] button') && $('#folder-scroll button'), 'the rows');

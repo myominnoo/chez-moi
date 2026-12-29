@@ -87,7 +87,7 @@ export function answer(text, files, subs, by, linked = new Set()) {
     // The projects and the folders that the person made are always possible. For the preset folders, a clear word in the name
     // must agree with the AI.
     const word = /^\d/.test(go.code) && byWords(`${f.name} ${f.about || ''}`, [...keys.values()]), agree = !word || word === go;
-    // The Library gives books their names.
+    // js/ai.js asks for the name of a book after this.
     const why = `${clean(r.what, 120) || go.name}.${held ? ' A note links to this file, so its name stays.' : ''}${agree ? '' : ` The name${f.about ? ' or the description' : ''} has a word for ${word.name}.`}${!f.about && !f.start && unclear(f.name, f.folder) ? ' The name is not clear, and the app has no text from the file. Write a description to get a better name.' : ''}`;
     out.set(f.path, { part: go.part, sub: go.sub, name: held || go.part === 'library' ? f.name : nameFor(f.name, r.title, { ...f, what: r.what }), why, sure: agree && r.sure === true, by });
   }
