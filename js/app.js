@@ -20,7 +20,7 @@ import { past, results } from './find.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
-import { drawTrackers, loadTrackers, startTrackers } from './trackers.js';
+import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, once, trouble } from '../core/ui.js';
 
 // Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
@@ -75,8 +75,7 @@ $('#open-obsidian').onclick = e => {
 // The current book and the reading time, from the files of the Library.
 let coverUrl = '';
 async function current() {
-  $('#now').hidden = $('#later').hidden = true;
-  if (!home.open || !home.dirs.library) return;
+  if (!home.open || !home.dirs.library) { $('#now').hidden = $('#later').hidden = true; return; }
   const folder = await partFolder(home.handle, 'library');
   // The settings of the reader are in the Library folder.
   prefs.load(folder).catch(console.warn);
@@ -84,8 +83,8 @@ async function current() {
   drawTrackers(seconds);
   $('#later').hidden = !next.length;
   $('#later small').textContent = `${count(next.length, 'book')}: ${next.slice(0, 3).join(', ')}${next.length > 3 ? ', and more' : ''}`;
-  if (!book) return;
-  $('#now').hidden = false;
+  $('#now').hidden = !book;
+  if (!book) return arriveHome();
   $('#now').href = `library/#${book.id}`;
   $('#now .say b').textContent = book.title;
   $('#now-author').textContent = book.author;
@@ -94,6 +93,7 @@ async function current() {
   if (coverUrl) URL.revokeObjectURL(coverUrl);
   coverUrl = book.cover ? URL.createObjectURL(book.cover) : '';
   $('#now-cover').replaceChildren(coverOf(book.title, book.author, coverUrl));
+  arriveHome();
 }
 $('#later').onclick = () => { sessionStorage.libraryGo = JSON.stringify({ place: 'all', status: 'later' }); };
 $('#sort-back').onclick = () => to('home');
@@ -114,6 +114,7 @@ function go() {
   menu(false);
   tools(() => flip($('#side-nav'), 'app', change));
   $('.scroll').scrollTop = 0;
+  if (now === 'home') return arriveHome(true);
   enter(...now === 'sort' ? [$('#sorting>.top'), ...$('#sort').children] : $(page[now]).children);
 }
 const to = where => { if (at() === where) go(); else location.hash = where === 'home' ? '' : where; };
@@ -201,6 +202,7 @@ function draw() {
   $('#setup').hidden = on;
   $('#trackers').hidden = !on;
   if (!on) $('#setup').replaceChildren(begin());
+  arriveHome();
   if (on) sort.draw();
   else $('#sort').replaceChildren(el('p', 'note', 'Open your home folder first.'));
   if ($('#folders').hidden) return;

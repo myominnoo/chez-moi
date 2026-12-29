@@ -18,6 +18,8 @@ document.body.insertAdjacentHTML('beforeend', `
       <fieldset><legend>Light</legend><div class="seg swatches" data-set="theme"><button value="auto">${u('sun-moon')}Auto</button><button value="light">Day</button><button value="sepia">Sepia</button><button value="dark">Night</button></div></fieldset>
       <div id="auto-light"><fieldset><legend>Change to Night</legend><div class="seg pairs" data-set="when"><button value="both">System or sunset</button><button value="system">System</button><button value="sunset">Sunset</button><button value="times">Set times</button></div></fieldset>
         <div id="auto-times"><label>Night starts <input type="time" data-time="from"></label><label>Night ends <input type="time" data-time="to"></label></div><p id="auto-say" class="soft"></p></div>
+      <fieldset><legend>Animations</legend><div class="seg" data-set="motion"><button value="on">On</button><button value="off">Off</button></div></fieldset>
+      <p class="soft">This is for all pages, and for the pages of a book. If Reduce Motion is on in your computer, the app has no animations.</p>
     </section>
     <section data-page="folders">
       <h3>Home folder</h3>

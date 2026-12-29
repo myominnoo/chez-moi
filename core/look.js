@@ -11,7 +11,7 @@ const FACES = {
   sans: ['Sans', 'system-ui,sans-serif'],
   verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
 };
-export const look = { theme: 'auto', when: 'both', from: '20:00', to: '07:00', view: 'double', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', version: 3 };
+export const look = { theme: 'auto', motion: 'on', when: 'both', from: '20:00', to: '07:00', view: 'double', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', version: 3 };
 // Before there was Auto, every change saved the light as well, chosen or not. One that only matched the computer becomes Auto.
 const auto = v => v && !v.when && v.theme === (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') ? { ...v, theme: 'auto' } : v;
 // Each change saves all values, so an old usual value is not a choice of the person. Before version 2 the size was 19, and before version 3 the view was one page.
@@ -21,6 +21,8 @@ export const full = () => ({ ...look, theme: document.documentElement.dataset.th
 
 let after = drawLook, on = false;
 export function drawLook() {
+  // frame.css and early.js read this.
+  document.documentElement.dataset.motion = look.motion;
   $('#auto-light').hidden = look.theme !== 'auto';
   $('#auto-times').hidden = look.when !== 'times';
   $$('[data-time]').forEach(i => { if (i !== document.activeElement) i.value = look[i.dataset.time]; });

@@ -203,6 +203,8 @@ body { height: 100dvh; overflow: hidden; }
 @media (prefers-reduced-motion:reduce) {
   @view-transition { navigation: none; }
 }
+/* Animations are off in the settings. core/early.js stops the motion of the code. */
+[data-motion=off], [data-motion=off] :is(*,::before,::after,::backdrop,::details-content) { transition: none!important; animation: none!important; }
 
 /* The reading of today, on Home and in the Library. */
 .today {

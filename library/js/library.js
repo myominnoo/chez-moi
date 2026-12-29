@@ -4,7 +4,7 @@ import { coverOf as makeCover } from '../../core/cover.js';
 import * as store from './store.js';
 import { rich } from './text.js';
 import { ask, flip, menu } from '../../lib/shared-ui/js/index.js';
-import { arrive, RISE } from './arrive.js';
+import { arrive, RISE } from '../../core/arrive.js';
 import { enter, tools } from '../../core/frame.js';
 import * as prefs from '../../core/prefs.js';
 import { entry, note } from './vault.js';

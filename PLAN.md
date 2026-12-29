@@ -122,6 +122,8 @@ The time counts while a book is open, the window is in front, and the person use
 - All pages use the same frame: `core/frame.css` for the side menu, the tools, and the space for the content.
 - `core/early.js` sets the light before the first picture. It also gives the content its name for the transition between pages. The glass parts get no name, because they are the same on all pages.
 - Motion changes only the position, the size (`scale`), and the opacity. Reduce Motion stops it.
+- Home and the Library arrive in parts, one after another (`core/arrive.js`).
+- Settings, Appearance has a switch for all animations. `core/early.js` gives the code the same answer as Reduce Motion, and `core/frame.css` stops the motion of the styles.
 - On the web, the offline copy is first, so a page opens without the network. Thus a new number in `core/version.js` is necessary for each release.
 
 ## Folder catalog and names

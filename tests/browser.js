@@ -54,6 +54,11 @@
     $('#ai-model').value = '0'; $('#ai-model').dispatchEvent(new Event('change'));
     check('The model is the same in the Library', JSON.parse(localStorage.chezMoiAI).model === 'sonnet');
     check('The light is the same in the Library', (click('#settings [data-set=theme] [value=sepia]'), JSON.parse(localStorage.library).theme === 'sepia'));
+    const motionSet = v => click(`#settings [data-set=motion] [value=${v}]`), stillOne = matchMedia('(prefers-reduced-motion:reduce)');
+    motionSet('off');
+    check('Animations can be off, for the code and the styles', stillOne.matches && matchMedia('(prefers-reduced-motion: reduce)').matches && getComputedStyle($('#add')).transitionDuration === '0s' && JSON.parse(localStorage.library).motion === 'off');
+    motionSet('on');
+    check('Animations can be on again', !stillOne.matches && getComputedStyle($('#now')).transitionDuration !== '0s');
     click('#open-obsidian');
     check('Without a vault, Obsidian shows the steps', $('#settings').open && $('#vault-steps').offsetHeight > 0 && $('#open-obsidian').getAttribute('href') === '#');
     $('#settings').close();
@@ -544,6 +549,19 @@
     check('The line for the items to sort is the last one, so the other lines keep their places', $('#nav-sort').previousElementSibling.dataset.app === 'library');
     check('The frame is the same as in the Library', look(document).replace(/Home\d*/, 'Home') === look(frame) || [look(document), look(frame)]);
     check('The page is not wider than the window', document.documentElement.scrollWidth <= innerWidth);
+    const motionOf = () => document.getAnimations().filter(a => !(a instanceof CSSTransition) && $('#home').contains(a.effect.target)).map(a => a.effect.target.id || a.effect.target.className), visit = async v => {
+      motionSet(v);
+      location.hash = 'folders'; await until('Folders', () => !$('#folders').hidden);
+      location.hash = ''; await until('Home', () => !$('#home').hidden);
+      return motionOf();
+    };
+    const partsOn = await visit('on');
+    // The parts of the first visit must be complete before the second visit.
+    await until('the end of the motion', () => !motionOf().length);
+    const partsOff = await visit('off');
+    check('Home arrives in parts', ['top', 'habits', 'cells', 'reading-today'].every(i => partsOn.includes(i)) || partsOn);
+    check('With animations off, Home does not move', !partsOff.length || partsOff);
+    motionSet('on');
     await navigator.serviceWorker.ready;
     const cache = await caches.open('chez-moi-' + self.CHEZ_MOI);
     // The PDF viewer has a cache of its own.

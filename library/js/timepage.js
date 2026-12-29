@@ -5,7 +5,7 @@ import { goals, onGoals, setGoals } from '../../core/goals.js';
 import { todayCard } from '../../core/today.js';
 import * as shelf from './shelf.js';
 import { setRange } from '../../lib/shared-ui/js/index.js';
-import { arrive, RISE } from './arrive.js';
+import { arrive, RISE } from '../../core/arrive.js';
 import { day, date, step, weekday, monday, rule, met, streak, logged, span, about } from '../../core/streak.js';
 const days = n => `${n} day${n === 1 ? '' : 's'}`;
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],

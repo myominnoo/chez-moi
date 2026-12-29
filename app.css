@@ -27,7 +27,7 @@ h1 { font: 600 28px/1.2 var(--serif); }
 #now .say b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 600 18px/1.25 var(--serif); overflow-wrap: anywhere; }
 #now-author:empty { display: none; }
 #now .line { height: 5px; margin-top: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
-#now .line i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+#now .line i { display: block; transform-origin: 0 50%; height: 100%; border-radius: inherit; background: var(--accent); }
 .card.app { display: flex; align-items: center; gap: 16px; padding: 20px; color: inherit; text-decoration: none; transition: box-shadow .25s,transform .45s var(--spring),scale .4s var(--spring); }
 .card.app:hover { box-shadow: 0 0 0 1px var(--accent),0 14px 30px -18px var(--drop); transform: translateY(-3px); }
 .card.app:active { scale: .985; }
