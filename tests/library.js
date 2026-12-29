@@ -25,9 +25,9 @@ const press = (key, more = {}) =>
 const saved = () => JSON.parse(localStorage.library || '{}');
 
 /* A books folder that belongs to this browser profile only */
-const { setHome } = await import('../core/folders.js'), { mark } = await import('../core/disk.js');
+const { setHome } = await import('../core/folders.js'), { dirAt, mark } = await import('../core/disk.js');
 const homeAt = async name => (await navigator.storage.getDirectory()).getDirectoryHandle(name, { create: true });
-const home = await homeAt('Home'), books = await home.getDirectoryHandle('05 Library', { create: true });
+const home = await homeAt('Home'), books = await dirAt(home, '03 Resources/30 Library', true);
 async function put(path, data) {
   const parts = path.split('/'), name = parts.pop();
   let dir = books;
@@ -322,7 +322,7 @@ if (!sessionStorage.ready) {
       await check('a different home folder gives a different library', async () => {
         const id = JSON.parse(await read('.chez-moi/library.json')).id, frame = document.createElement('iframe');
         localStorage[`libraryWaiting-${id}`] = JSON.stringify({ '550 Earth/River.pdf': { pct: .9 } });
-        const other = await (await homeAt('Other')).getDirectoryHandle('05 Library', { create: true });
+        const other = await dirAt(await homeAt('Other'), '03 Resources/30 Library', true);
         await setHome(await homeAt('Other'));
         frame.src = './';
         frame.style.cssText = 'width:1200px;height:800px';

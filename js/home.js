@@ -1,14 +1,14 @@
 // The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
 // file moves. Thus the history is correct also when the window closes during the work.
 import { dirAt, extOf, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
-import { able, ALL, allow as permit, allowed, homeFolder, INBOX, isBook, LIBRARY_INBOX, PARTS, place, setHome } from '../core/folders.js';
+import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, PARTS, setHome } from '../core/folders.js';
 import { clean, rename } from './para.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
 const alone = fn => navigator.locks.request('chez-moi-files', fn);
 
-export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false };
+export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false, vault: null };
 export { able };
 
 export async function restore() {
@@ -21,10 +21,7 @@ export async function allow() {
 }
 export async function choose() {
   const h = await showDirectoryPicker({ id: 'chez-moi', mode: 'readwrite' });
-  for await (const [name] of h.entries()) {
-    if (name === '.git') throw new Error('This folder is a code repository. Select a different folder.');
-    if (name === '.obsidian') throw new Error('This folder is an Obsidian vault. Select the folder that contains it, or a different folder.');
-  }
+  for await (const name of h.keys()) if (name === '.git') throw new Error('This folder is a code repository. Select a different folder.');
   // The suggestions are for the paths in one folder only.
   const same = await home.handle?.isSameEntry(h);
   Object.assign(home, { handle: h, name: h.name, open: true });
@@ -32,9 +29,7 @@ export async function choose() {
   return !same;
 }
 export const lacking = () => ALL.filter(p => !home.dirs[p.id]);
-export const create = () => alone(async () => {
-  for (const p of lacking()) await home.handle.getDirectoryHandle(p.dir, { create: true });
-});
+export const create = () => alone(() => createAll(home.handle));
 
 async function list(dir) {
   const out = [];
@@ -45,10 +40,29 @@ const look = async (h, path) => {
   const f = await h.getFile();
   return { path, name: h.name, size: f.size, changed: f.lastModified };
 };
+// The two settings of Obsidian that put new notes and attachments in the Inbox. The app only reads them.
+async function vaultState(inbox) {
+  const conf = await readJSON(home.handle, '.obsidian/app.json').catch(() => null) || {}, same = p => !!inbox && String(p || '').replace(/^\/|\/$/g, '') === inbox;
+  return { notes: conf.newFileLocation === 'folder' && same(conf.newFileFolderPath), attachments: same(conf.attachmentFolderPath) };
+}
+// The names of the files that notes link to. A different name can break these links.
+export async function linked() {
+  const out = new Set(), notes = home.vault ? [...home.files, ...home.waiting].filter(f => isNote(f.name)) : [];
+  const add = text => out.add(nameOf(text.split('#')[0].trim()).normalize('NFC').toLowerCase());
+  for (let i = 0; i < notes.length; i += 20) await Promise.all(notes.slice(i, i + 20).map(async n => {
+    const h = await find(home.handle, n.path).catch(() => null), text = h ? await (await h.getFile()).text() : '';
+    for (const m of text.matchAll(/\[\[([^\]|]+)/g)) add(m[1]);
+    for (const m of text.matchAll(/\]\(<?([^)>]+)/g)) { let t = m[1]; try { t = decodeURIComponent(t); } catch {} add(t); }
+    // A canvas keeps its files as JSON.
+    for (const m of text.matchAll(/"file"\s*:\s*"([^"]+)"/g)) add(m[1]);
+  }));
+  return out;
+}
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
 export async function scan() {
   const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
-  const next = { dirs: place(names), files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false };
+  const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false, vault: null };
+  if (top.some(e => e.name === '.obsidian' && e.kind === 'directory')) next.vault = await vaultState(next.dirs.inbox);
   const known = Object.values(next.dirs);
   next.others = names.filter(n => !known.includes(n));
   const wait = async (e, path) => {
@@ -67,12 +81,12 @@ export async function scan() {
       if (next.files.length >= LIMIT) return void (next.full = true);
       if (SKIP.test(e.name) || e.name === 'node_modules') continue;
       if (e.kind === 'file') next.files.push({ path: join(path, e.name), name: e.name, part });
-      else if (!BUNDLE.test(e.name)) await walk(e, join(path, e.name), part);
+      else if (!BUNDLE.test(e.name)) await walk(e, join(path, e.name), join(path, e.name) === next.dirs.library ? 'library' : part);
     }
   }
-  for (const p of PARTS) if (next.dirs[p.id]) {
+  for (const p of PARTS) if (next.dirs[p.id] && !p.in) {
     const dir = await home.handle.getDirectoryHandle(next.dirs[p.id]);
-    next.subs[p.id] = (await list(dir)).filter(e => e.kind === 'directory' && !SKIP.test(e.name) && !BUNDLE.test(e.name)).map(e => e.name);
+    next.subs[p.id] = (await list(dir)).filter(e => e.kind === 'directory' && !SKIP.test(e.name) && !BUNDLE.test(e.name) && join(next.dirs[p.id], e.name) !== next.dirs.library).map(e => e.name);
     await walk(dir, next.dirs[p.id], p.id);
   }
   Object.assign(home, next);
@@ -97,9 +111,9 @@ export const apply = rows => alone(async () => {
   for (const r of rows) {
     const dir = home.dirs[r.part];
     if (!dir || r.part === INBOX.id) { failed.push({ path: r.path, error: 'It has no folder.' }); continue; }
+    const at = join(dir, clean(r.sub, 60)), book = isBook(nameOf(r.path)) && (r.part === 'library' || fold(at) === fold(home.dirs.library || ''));
     // Only the Library sorts books.
-    const sub = r.part === 'library' && isBook(nameOf(r.path)) ? LIBRARY_INBOX : clean(r.sub, 60);
-    const wanted = join(dir, sub, rename(nameOf(r.path), r.name)), to = await free(home.handle, wanted, promised);
+    const wanted = join(book ? join(home.dirs.library, LIBRARY_INBOX) : at, rename(nameOf(r.path), r.name)), to = await free(home.handle, wanted, promised);
     promised.add(fold(to));
     moves.push({ from: r.path, to });
   }

@@ -1,7 +1,7 @@
 import { ask, glide, icon, loadIcons, settings, theme, toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import * as store from '../core/folders.js';
-import { ALL, isBook, onHome, partFolder, partOf, PARTS } from '../core/folders.js';
+import { ALL, isBook, isNote, onHome, partFolder, partOf, PARTS } from '../core/folders.js';
 import { choose as useModel, label, owner } from '../core/ai.js';
 import { light, setLight } from '../core/light.js';
 import { span } from '../core/streak.js';
@@ -9,6 +9,7 @@ import * as disk from './home.js';
 import { home } from './home.js';
 import { ai, connect, suggest } from './ai.js';
 import { clean, guess, rename } from './para.js';
+import { CATALOG, names } from './catalog.js';
 import { reading } from './reading.js';
 import '../core/version.js';
 
@@ -19,7 +20,7 @@ const save = change => {
   return store.set('settings', { ...set }).catch(e => toast(`The settings were not saved. ${e.message}`));
 };
 // The suggestion for each file, by path: { part, sub, name, why, by, sure, pick }.
-let plans = new Map(await store.get('plans').catch(() => null) || []);
+let plans = new Map((await store.get('plans').catch(() => null) || []).filter(([, p]) => !p.part || PARTS.some(x => x.id === p.part)));
 const keepPlans = () => store.set('plans', [...plans]).catch(console.warn);
 let tab = 'review', shown = '', query = '', working = null, busy = false, said = '';
 
@@ -53,8 +54,20 @@ $('#contents').onchange = e => save({ contents: e.target.checked });
 
 /* The Library and Obsidian */
 function links() {
-  $('#open-obsidian').href = set.vault ? `obsidian://open?vault=${encodeURIComponent(set.vault)}` : 'obsidian://open';
-  $('#obsidian-line').textContent = set.vault ? `Your vault “${set.vault}”` : 'The last vault that you opened';
+  const own = home.open && home.vault, name = set.vault || own && home.name;
+  $('#open-obsidian').href = name ? `obsidian://open?vault=${encodeURIComponent(name)}` : 'obsidian://open';
+  $('#obsidian-line').textContent = name ? `Your vault “${name}”` : 'The last vault that you opened';
+  const inbox = home.dirs.inbox || '00 Inbox', steps = [
+    [own, `In Obsidian, select “Open folder as vault”, and select ${home.name ? `“${home.name}”` : 'your home folder'}.`],
+    [own?.notes, `In Obsidian, open Settings, “Files and links”. Set “Default location for new notes” to “In the folder specified below”, and select “${inbox}”.`],
+    [own?.attachments, `Set “Default location for new attachments” to the same choice, and select “${inbox}”.`],
+  ];
+  $('#vault-steps').replaceChildren(...steps.map(([done, text]) => { const li = el('li', done ? 'done' : '', text); if (done) li.append(el('b', '', ' Complete')); return li; }));
+  $('#vault-setup').hidden = !home.open || !!(own?.notes && own.attachments);
+}
+const noteLink = path => `obsidian://open?vault=${encodeURIComponent(home.name)}&file=${encodeURIComponent(path)}`;
+function numbers() {
+  $('#numbers').replaceChildren(...CATALOG.flatMap(c => [el('dt', '', `${c.code} ${c.name}`), el('dd', '', c.about)]));
 }
 // The current book and the reading time, from the files of the Library.
 async function current() {
@@ -118,11 +131,12 @@ async function rescan() {
   const paths = new Set(home.waiting.map(f => f.path));
   for (const p of plans.keys()) if (!paths.has(p)) plans.delete(p);
   for (const f of home.waiting) if (!plans.has(f.path)) {
-    const g = guess(f.name);
+    const g = guess(f.name, home.subs);
     if (g) plans.set(f.path, { ...g, pick: false });
   }
   keepPlans();
   draw();
+  links();
   current().catch(console.warn);
 }
 const choose = once(async () => {
@@ -197,7 +211,7 @@ function begin() {
     const list = el('ul', 'preset');
     say(`Create the folders in “${home.name}”`, home.others.length ? `The app does not change the ${count(home.others.length, 'other folder')} in it.` : 'The app creates only the folders that are not there.');
     for (const p of ALL) {
-      const li = el('li'), text = el('span', '', home.dirs[p.id] || p.dir);
+      const li = el('li'), text = el('span', '', home.dirs[p.id] || `${p.in ? `${home.dirs[p.in] || partOf(p.in).dir}/` : ''}${p.dir}`);
       text.append(el('small', '', home.dirs[p.id] ? 'It is there. The app uses it.' : p.about));
       li.append(icon(p.icon), text);
       list.append(li);
@@ -263,13 +277,13 @@ function row(f) {
   const why = el('p', `why${plan.part && !plan.sure && plan.by !== 'You' ? ' doubt' : ''}`, plan.part ? plan.by === 'You' ? 'You selected this folder.' : `${plan.why} ${plan.sure ? '' : 'Examine this one.'} (${plan.by})` : 'There is no suggestion. Select a folder.');
   const to = el('div', 'to'), field = (name, input) => { const l = el('label', 'field', name); l.append(input); return l; };
   const part = el('select'), sub = Object.assign(el('input'), { value: plan.sub, placeholder: 'None' }), name = Object.assign(el('input'), { value: plan.name });
-  part.append(Object.assign(el('option', '', 'Select'), { value: '' }), ...PARTS.map(p => Object.assign(el('option', '', p.name), { value: p.id })));
+  part.append(Object.assign(el('option', '', 'Select'), { value: '' }), ...PARTS.filter(p => p.id !== 'library' || isBook(f.name)).map(p => Object.assign(el('option', '', p.name), { value: p.id })));
   part.value = plan.part;
   // The Library gives books their subject folders.
   const book = plan.part === 'library' && isBook(f.name);
   if (book) Object.assign(sub, { value: '', placeholder: 'The Library selects it', disabled: true });
   sub.setAttribute('list', 'subs');
-  sub.onfocus = () => $('#subs').replaceChildren(...(home.subs[part.value] || []).map(s => Object.assign(el('option'), { value: s })));
+  sub.onfocus = () => $('#subs').replaceChildren(...(part.value ? names(part.value, home.subs) : []).map(s => Object.assign(el('option'), { value: s })));
   const change = (more, again) => {
     plans.set(f.path, { ...plans.get(f.path) || plan, ...more });
     keepPlans();
@@ -288,7 +302,7 @@ function row(f) {
 async function withAI() {
   const m = model();
   // Files that already have an answer from AI or from the user are not sent again, unless all of them have one.
-  const settled = f => plans.get(f.path) && plans.get(f.path).by !== 'File type', open = home.waiting.filter(f => !settled(f)), files = open.length ? open : [...home.waiting];
+  const settled = f => plans.get(f.path) && !/^File /.test(plans.get(f.path).by), open = home.waiting.filter(f => !settled(f)), files = open.length ? open : [...home.waiting];
   const to = owner(m), agreed = `${m.base} ${m.id} ${set.contents}`;
   if (to && set.agreed !== agreed) {
     const ok = await ask({ title: `Send data to ${to}?`, text: `${label(m)} gets the name, size, and date of ${count(files.length, 'file')}, and the names of your subfolders.${set.contents ? ' It also gets the first 600 characters of text files.' : ' It does not get the contents.'}`, yes: 'Send' });
@@ -302,9 +316,11 @@ async function withAI() {
   try {
     const list = [];
     for (const f of files) list.push({ ...f, start: set.contents ? await disk.startOf(f).catch(() => '') : '' });
+    const linked = await disk.linked();
     let got = 0;
     await suggest(m, list, home.subs, {
       signal: stop.signal,
+      linked,
       found(answers, done) {
         for (const [path, a] of answers) if (plans.get(path)?.by !== 'You' || !open.length) plans.set(path, { ...a, pick: a.sure });
         got += answers.size;
@@ -351,6 +367,12 @@ function catalog() {
       const li = el('li'), text = el('span', '', f.name);
       text.append(el('small', '', f.path.split('/').slice(0, -1).join(' › ')));
       li.append(icon(partOf(f.part).icon), text);
+      if (home.vault && isNote(f.name)) {
+        const a = Object.assign(el('a', 'quiet'), { href: noteLink(f.path), title: 'Open in Obsidian' });
+        a.setAttribute('aria-label', `Open ${f.name} in Obsidian`);
+        a.append(icon('external-link'));
+        li.append(a);
+      }
       list.append(li);
     }
     const notes = [hits.length > SHOW && `The page shows ${SHOW} of ${hits.length.toLocaleString('en')} files. Search to see fewer.`, !hits.length && 'There are no files here.',
@@ -389,6 +411,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 await disk.restore().catch(console.warn);
 showAI();
 links();
+numbers();
 current();
 go();
 if (home.open) await rescan().catch(trouble);

@@ -62,3 +62,9 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
   .file .to { grid-template-columns: 1fr; }
 }
 #now { margin-top: 20px; }
+#numbers { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; }
+#numbers dt { font-weight: 600; }
+#numbers dd { margin: 0; color: var(--soft); }
+#vault-steps { padding-left: 24px; list-style: decimal; }
+#vault-steps li { margin: 8px 0; }
+.list li>a { margin-left: auto; }
