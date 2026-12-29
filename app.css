@@ -163,6 +163,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 
 /* A drag between the columns. */
 .entry[draggable=true] { -webkit-user-drag: element; }
+.entry.held { opacity: .45; }
 .entry.drop { background: color-mix(in srgb,var(--accent) 18%,transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .column.drop { background: color-mix(in srgb,var(--accent) 7%,transparent); }
 .came button { min-height: 0; padding: 0; }

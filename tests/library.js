@@ -464,8 +464,10 @@ async function ownNotes() {
     const root = document.documentElement, button = $('#note-type'), set = (k, v) => $(`#settings [data-set=${k}] [value=${v}]`).click(), face = () => getComputedStyle(area).fontFamily;
     await seen('Other');
     mode('edit');
+    // The typewriter typeface has more space between its letters.
+    const spaced = () => getComputedStyle(area).letterSpacing !== 'normal';
     const was = area.value, faces = [face().includes('American Typewriter')];
-    set('noteface', 'sans'); faces.push(face().includes('system-ui')); set('noteface', 'type');
+    set('noteface', 'sans'); faces.push(face().includes('system-ui')); faces.push(spaced()); set('noteface', 'type'); faces.push(spaced());
     let made = 0;
     const real = AudioContext.prototype.createBufferSource;
     AudioContext.prototype.createBufferSource = function () { made++; return real.call(this); };
@@ -490,7 +492,7 @@ async function ownNotes() {
       button.click();
       set('write', 'off');
       const off = [root.classList.contains('typewriter'), button.hidden, key('a')];
-      return same([faces, before, only, inside, near, quiet, left, every, off], [[true, true], false, ['hidden', 'visible', true, true], true, 1, false, [false, '', 0], true, [false, true, false]]);
+      return same([faces, before, only, inside, near, quiet, left, every, off], [[true, true, false, true], false, ['hidden', 'visible', true, true], true, 1, false, [false, '', 0], true, [false, true, false]]);
     } finally {
       AudioContext.prototype.createBufferSource = real;
       set('write', 'on'); set('sound', 'mode');

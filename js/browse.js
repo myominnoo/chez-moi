@@ -1,6 +1,6 @@
 // The columns of the Folders page. Each folder opens a new column, and a file shows a preview in the last column.
 // A person can drag an item to a different folder. A Mac app opens a file through the bridge (core/mac.js).
-import { icon } from '../lib/shared-ui/js/index.js';
+import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { visit } from '../core/full.js';
 import { $, count, el, smooth } from '../core/dom.js';
 import { dirAt, dirOf, extOf, fileAt, join, nameOf } from '../core/disk.js';
@@ -8,7 +8,7 @@ import { ALL, isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
-import { hidden, history, home, isBundle } from './home.js';
+import { fixed, hidden, history, home, isBundle } from './home.js';
 const MOST = 1000, TEXT = 100000;
 const KINDS = [
   ['image', /\.(jpe?g|png|gif|webp|avif|bmp|svg|ico)$/i], ['pdf', /\.pdf$/i], ['audio', /\.(mp3|m4a|wav|aac|flac|ogg|opus)$/i], ['video', /\.(mp4|m4v|mov|webm)$/i],
@@ -91,7 +91,9 @@ export function browser({ noteLink, move, edit, undo }) {
       if (e.folder) tint(b, e.path);
       b.dataset.path = e.path;
       if (e.folder) b.dataset.folder = '1';
-      b.draggable = !Object.values(home.dirs).includes(e.path);
+      b.draggable = true;
+      // The list can change during a drag.
+      b.classList.toggle('held', e.path === held);
       b.onclick = () => (e.folder ? open(e.path) : show(e.path, e.bundle)).catch(trouble);
       col.append(b);
     }
@@ -262,18 +264,24 @@ export function browser({ noteLink, move, edit, undo }) {
     // A folder opens when the pointer waits on it.
     if (over?.dataset.folder) timer = setTimeout(() => open(over.dataset.path).catch(trouble), WAIT);
   }
-  const end = () => { aim(null); held = ''; strip.classList.remove('moving'); };
+  const end = () => { aim(null); held = ''; strip.querySelectorAll('.held').forEach(b => b.classList.remove('held')); strip.classList.remove('moving'); };
   strip.ondragstart = e => {
     const b = e.target.closest?.('.entry');
     if (!b) return;
+    // An item that must stay tells the reason.
+    const why = fixed(b.dataset.path);
+    if (why) { e.preventDefault(); return toast(why); }
     held = b.dataset.path;
     e.dataTransfer.setData(TYPE, held);
     e.dataTransfer.effectAllowed = 'move';
     strip.classList.add('moving');
+    // The picture below the pointer must not be pale, so the item changes after the start.
+    setTimeout(() => { if (held) b.classList.add('held'); });
     // The list can change during the drag, and then the page does not get the event of the strip.
     b.addEventListener('dragend', end, { once: true });
   };
-  strip.ondragover = e => {
+  // Chrome can send only one of these two events for the last folder. If no event accepts the item, there is no drop.
+  strip.ondragenter = strip.ondragover = e => {
     if (!held || !e.dataTransfer.types.includes(TYPE)) return;
     let to = spot(e);
     // A folder that cannot take the item is not a place for it, but it can open.

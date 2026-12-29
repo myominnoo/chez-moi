@@ -43,18 +43,18 @@ async function past() {
   const words = $('#past-find').value.toLowerCase().split(/\s+/).filter(Boolean), every = (await disk.history()).reverse(), list = el('div', 'folds small');
   // A row matches when all the words are in its names, its description, or its date.
   const when = b => new Date(b.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-  const all = every.filter(b => { const text = [b.about, when(b), b.added ? 'copied' : 'moved', b.undone && 'undone', ...b.moves.flatMap(m => [m.from, m.to])].filter(Boolean).join(' ').toLowerCase(); return words.every(w => text.includes(w)); });
+  const all = every.filter(b => { const text = [b.about, when(b), b.added ? 'copied' : 'moved', b.undone && 'undone', ...[...b.moves, ...b.bare || []].flatMap(m => [m.from, m.to])].filter(Boolean).join(' ').toLowerCase(); return words.every(w => text.includes(w)); });
   $('#past-find').hidden = !every.length;
   if (!all.length) return box.replaceChildren(el('p', 'note', every.length ? 'No change matches.' : 'There are no copies or moves.'));
   for (const b of all.slice(0, most)) {
-    const d = el('details'), top = el('summary'), body = el('div'), ul = el('ul'), u = button(b.undone ? 'Undone' : 'Undo', 'undo-2'), one = b.moves.length === 1, to = b.folders?.length === 1 ? b.folders[0] : dirOf(b.moves[0].to), dirs = new Set(b.moves.map(m => dirOf(m.to)));
+    const d = el('details'), top = el('summary'), body = el('div'), ul = el('ul'), u = button(b.undone ? 'Undone' : 'Undo', 'undo-2'), one = b.moves.length === 1, to = b.folders?.length === 1 ? b.folders[0] : dirOf((b.moves[0] || b.bare[0]).to), dirs = new Set(b.moves.map(m => dirOf(m.to)));
     d.name = 'past';
     d.dataset.id = b.id;
     d.open = open.includes(String(b.id));
-    top.append(icon(b.added ? 'copy' : 'arrow-right'), el('span', '', `${one ? nameOf(b.moves[0].to) : count(b.moves.length, 'file')} ${b.added ? 'copied' : 'moved'} to ${b.folders?.length === 1 || dirs.size === 1 ? to.split('/').join(' › ') || home.name : count(dirs.size, 'folder')}`),
+    top.append(icon(b.added ? 'copy' : 'arrow-right'), el('span', '', `${one ? nameOf(b.moves[0].to) : b.moves.length ? count(b.moves.length, 'file') : 'Empty folder'} ${b.added ? 'copied' : 'moved'} to ${b.folders?.length === 1 || dirs.size === 1 ? to.split('/').join(' › ') || home.name : count(dirs.size, 'folder')}`),
       el('small', '', when(b)), icon('chevron-down'));
     if (b.about) ul.append(el('li', 'soft', `“${b.about}”`));
-    for (const m of b.moves) ul.append(el('li', '', b.added ? m.to : `${m.from} → ${m.to}`));
+    for (const m of b.moves.length ? b.moves : b.bare) ul.append(el('li', '', b.added ? m.to : `${m.from} → ${m.to}`));
     body.append(ul);
     d.append(top, body);
     u.disabled = !!b.undone;

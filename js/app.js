@@ -180,7 +180,11 @@ const shiftTo = once(async (path, dir, name) => {
   if (!r) return;
   browse.moved(path, r.to);
   await rescan();
-  toast(`The new place is ${r.to.split('/').join(' › ')}.`, { label: 'Undo', run: () => sort.undo([r.id]) });
+  toast(`The new place is ${r.to.split('/').join(' › ')}.`, { label: 'Undo', run: () => r.book ? bookBack(r.id) : sort.undo([r.id]) });
+});
+const bookBack = once(async id => {
+  try { await disk.unshelve(id); } finally { await rescan(); }
+  toast('The book is in its old place.');
 });
 // The columns follow each change in the folder at once. A new, moved, or removed file also starts a scan.
 let watched = null;

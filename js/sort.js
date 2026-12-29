@@ -164,11 +164,12 @@ export async function sorter({ settings, save, rescan }) {
     toast(failed.length ? `${count(failed.length, 'file')} did not go to the new place. ${failed[0].error}` : `${count(done, 'item is', 'items are')} in place.`, back);
   });
   const undo = once(async ids => {
-    let n = 0, left = 0, added = 0;
+    let n = 0, left = 0, added = 0, bare = 0;
     try {
-      for (const id of [...ids].reverse()) { const r = await disk.undo(id); n += r.back; left += r.left; if (r.added) added += r.back; }
+      for (const id of [...ids].reverse()) { const r = await disk.undo(id); n += r.back; bare += r.bare || 0; left += r.left; if (r.added) added += r.back; }
     } finally { await rescan(); }
     toast(left ? `${count(n, 'file')} moved back. ${count(left, 'file')} stayed, because it moved again or its old place is in use.`
+      : !n && bare ? 'The folder is in its old place.'
       : added === n ? `${count(n, 'file is', 'files are')} in the Inbox now.` : `${count(n, 'file')} moved back.${added ? ' The copies are in the Inbox.' : ''}`);
   });
 

@@ -57,10 +57,13 @@ export async function linked() {
   return out;
 }
 // A folder in the Inbox is one item, and it stays complete. Gives null for a folder that the app must not move.
-async function whole(dir, path) {
-  const files = [];
+// With `empty`, a folder without files is also an item.
+async function whole(dir, path, empty = false) {
+  const files = [], bare = [];
   async function walk(d, at) {
-    for (const e of await list(d)) {
+    const all = await list(d);
+    if (!all.length) bare.push(at);
+    for (const e of all) {
       if (e.name === '.git' || files.length > MOST) return false;
       const p = join(at, e.name);
       if (e.kind === 'file') files.push(p);
@@ -70,9 +73,9 @@ async function whole(dir, path) {
   }
   if (BUNDLE.test(dir.name) || !await walk(dir, '')) return null;
   const real = files.filter(f => !SKIP.test(nameOf(f)));
-  if (!real.length) return null;
-  const { size, changed } = await look(await find(dir, real[0]), path);
-  return { path, name: dir.name, folder: true, size, changed, paths: files, total: real.length, inside: real.slice(0, 15), books: real.every(isBook) };
+  if (!real.length && !empty) return null;
+  const { size, changed } = real.length ? await look(await find(dir, real[0]), path) : { size: 0, changed: 0 };
+  return { path, name: dir.name, folder: true, size, changed, paths: files, bare, total: real.length, inside: real.slice(0, 15), books: !!real.length && real.every(isBook) };
 }
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
 export async function scan() {
@@ -121,7 +124,7 @@ export async function itemAt(path) {
   const h = await find(home.handle, path);
   if (h) return look(h, path);
   const dir = await dirAt(home.handle, path).catch(() => null);
-  return dir && whole(dir, path);
+  return dir && whole(dir, path, true);
 }
 
 /* Moves */
@@ -192,7 +195,7 @@ async function clear(path) {
 // rows: [{ item, about, part, sub, name }]. Gives { id, moved: the number of items, failed: [{ path, error }] }.
 export const apply = rows => alone(async () => {
   if (!await allow()) throw new Error('The app does not have permission to change this folder.');
-  const jobs = [], failed = [], folders = [], promised = new Set();
+  const jobs = [], failed = [], folders = [], bare = [], promised = new Set();
   for (const { item, ...r } of rows) {
     const wanted = target(item, r);
     if (!wanted) { failed.push({ path: item.path, error: 'It has no folder.' }); continue; }
@@ -201,10 +204,11 @@ export const apply = rows => alone(async () => {
     promised.add(fold(to));
     if (item.folder) folders.push(to);
     for (const p of item.folder ? item.paths : ['']) jobs.push({ item, from: join(item.path, p), to: join(to, p) });
+    for (const p of item.bare || []) bare.push({ item, from: join(item.path, p), to: join(to, p) });
   }
-  if (!jobs.length) return { moved: 0, failed };
+  if (!jobs.length && !bare.length) return { moved: 0, failed };
   const id = newId(), moves = list => list.map(({ from, to }) => ({ from, to })), done = [];
-  await log(b => [...b, { id, time: Date.now(), about: abouts(rows), folders, moves: moves(jobs) }]);
+  await log(b => [...b, { id, time: Date.now(), about: abouts(rows), folders, ...bare.length && { bare: moves(bare) }, moves: moves(jobs) }]);
   for (const j of jobs) try {
     await move(home.handle, j.from, j.to);
     done.push(j);
@@ -213,20 +217,45 @@ export const apply = rows => alone(async () => {
     failed.push({ path: j.from, error: e.message });
   }
   if (done.length < jobs.length) await log(b => b.flatMap(x => x.id !== id ? [x] : done.length ? [{ ...x, moves: moves(done) }] : []));
-  for (const item of new Set(done.map(j => j.item))) if (item.folder) await clear(item.path);
-  return { id, moved: new Set(done.map(j => j.item)).size, failed };
+  // Folders without files have nothing to move, so the app makes them in the new place.
+  for (const b of bare) await dirAt(home.handle, b.to, true);
+  const items = new Set([...done, ...bare].map(j => j.item));
+  for (const item of items) if (item.folder) await clear(item.path);
+  return { id, moved: items.size, failed };
 });
 // Tells why an item must stay in its place, or gives ''.
 export const fixed = path => Object.values(home.dirs).includes(path) ? 'This folder is a part of the structure, so it stays in its place.'
-  : inLibrary(path) ? 'The Library moves its own books. Select Edit in Library.' : '';
+  : !inLibrary(path) ? '' : APART.test(shelfOf(path)) ? 'The Library keeps its notes and its archive. Open the Library to change them.'
+  : !isBook(path) ? 'The Library keeps its subjects. You can move the books in them.' : '';
+// The path in the Library folder. The notes, the archive, and the data have their own rules there.
+const shelfOf = path => path.slice(home.dirs.library.length + 1), APART = /^(Notes|Archive|\.[^/]*)(\/|$)/;
+// Moves a book to a different subject. The Library does the work, so the notes, the reading place, and its history stay correct.
+async function shelve(path, dir) {
+  if (!inLibrary(dir) || !shelfOf(dir) || APART.test(shelfOf(dir))) throw new Error('A book stays in the Library. Select a subject in the Library folder.');
+  const { root, run } = await books(), { batch, failed } = await run(root, 'file', [{ file: { path: shelfOf(path) }, to: join(shelfOf(dir), nameOf(path)) }]);
+  if (failed.length) throw new Error(failed[0].error);
+  return { id: batch.id, book: true, to: join(home.dirs.library, batch.moves[0].to) };
+}
+async function books() {
+  if (!await allow()) throw new Error('The app does not have permission to change this folder.');
+  const root = await dirAt(home.handle, home.dirs.library), [{ mount }, mover] = await Promise.all([import('../library/js/vault.js'), import('../library/js/mover.js')]);
+  await mount(root);
+  return { root, ...mover };
+}
+// Moves a book back to its old subject.
+export async function unshelve(id) {
+  const { root, undo } = await books(), { failed } = await undo(root, id);
+  if (failed.length) throw new Error(failed[0].error);
+}
 // Moves one file or folder to a folder that the person selected. Gives { id, to }, or null when there is nothing to do.
 export async function relocate(path, dir, name = nameOf(path)) {
   if (fixed(path)) throw new Error(fixed(path));
   if (!dir) throw new Error('Select a folder. A file does not stay at the top of the home folder.');
   if (`${dir}/`.startsWith(`${path}/`)) throw new Error('A folder cannot go into itself.');
   if (join(dir, name) === path) return null;
+  if (inLibrary(path)) return shelve(path, dir);
   const item = await itemAt(path);
-  if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, empty folders, and very large folders.');
+  if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
   if (inLibrary(dir) && !(item.folder ? item.books : isBook(item.name))) throw new Error('The Library is only for books.');
   const { id, failed } = await apply([{ item, to: join(dir, name) }]);
   if (!id) throw new Error(failed[0]?.error || 'The item did not move.');
@@ -249,6 +278,9 @@ export const undo = id => alone(async () => {
     left.push(m);
   }
   if (back) await log(b => b.map(x => x.id === id ? { ...x, undone: Date.now(), left: left.length } : x));
+  let bare = 0;
+  for (const m of batch.bare || []) if (await dirAt(home.handle, m.to).catch(() => null)) { await dirAt(home.handle, m.from, true); bare++; }
+  if (bare && !batch.moves.length) await log(b => b.map(x => x.id === id ? { ...x, undone: Date.now(), left: 0 } : x));
   for (const path of batch.folders || []) await clear(path);
-  return { back, left: left.length, added: !!batch.added };
+  return { back, bare, left: left.length, added: !!batch.added };
 });

@@ -694,7 +694,8 @@
     await top();
     click(entry('Mine'));
     await until('the file', () => entry('Mine/drag me.txt') && entry('Mine/sub'));
-    check('The preset folders do not move, and other items can', !entry('02 Areas').draggable && entry('Mine/drag me.txt').draggable && entry('Mine/sub').draggable);
+    drag(entry('02 Areas'), entry('Mine'));
+    check('A preset folder stays, and the app tells the reason', $('.toast')?.textContent.includes('stays in its place') && !$('.columns.moving'));
     check('A folder does not take an item that it already has', !drag(entry('Mine/drag me.txt'), entry('Mine')));
     check('A drag marks the folder below the pointer', drag(entry('Mine/drag me.txt'), entry('02 Areas')));
     await until('the move', () => read('02 Areas/drag me.txt'));
@@ -707,6 +708,54 @@
     await until('the folder', () => read('02 Areas/sub/deep.txt'));
     check('A folder moves complete, and the old folder is not there', !!await until('no old folder', async () => !await root.getDirectoryHandle('Mine').then(d => d.getDirectoryHandle('sub')).catch(() => null)));
     await until('the new columns', () => !entry('Mine/sub') && $('.toast').textContent.includes('The new place is'));
+    // A quick drop can come after dragenter only.
+    {
+      const data = new DataTransfer(), ev = (type, on) => on.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+      ev('dragstart', entry('Mine/drag me.txt'));
+      check('A quick drop is accepted', !ev('dragenter', entry('02 Areas')) && entry('02 Areas').classList.contains('drop'));
+      entry('Mine/drag me.txt').dispatchEvent(new DragEvent('dragend'));
+      check('A drag without a drop changes nothing', !$('.columns.moving') && !$('.entry.drop') && !!entry('Mine/drag me.txt'));
+    }
+    // An empty folder.
+    const there = async (...names) => { let d = root; try { for (const n of names) d = await d.getDirectoryHandle(n); return true; } catch { return false; } };
+    await (await root.getDirectoryHandle('Mine')).getDirectoryHandle('bare', { create: true });
+    click('#rescan');
+    await until('the empty folder', () => entry('Mine/bare'));
+    drag(entry('Mine/bare'), entry('02 Areas'));
+    check('An empty folder moves', !!await until('the empty folder in Areas', async () => await there('02 Areas', 'bare') && !await there('Mine', 'bare')));
+    click(await until('the undo button', () => $('.toast')?.textContent.includes('02 Areas › bare') && labelled('Undo')));
+    check('Undo moves an empty folder back', !!await until('the empty folder again', async () => await there('Mine', 'bare') && !await there('02 Areas', 'bare')));
+    await until('the message', () => $('.toast').textContent.includes('old place') && entry('Mine/bare'));
+    // A book goes to a different subject, and its reading place goes with it.
+    {
+      const folder = async path => { let d = root; for (const n of path.split('/')) d = await d.getDirectoryHandle(n); return d; };
+      const L = '03 Resources/30 Library', data = `${L}/.chez-moi/library.json`, was = await read(data), all = was ? JSON.parse(was) : { version: 1, id: 'drag', apart: [], books: {} };
+      all.books['Inbox/Ann - Tide.pdf'] = { id: 'tide', pct: .4 };
+      await put(data, JSON.stringify(all));
+      await put(`${L}/Inbox/Ann - Tide.pdf`, '%PDF-1.4 tide');
+      await (await folder(L)).getDirectoryHandle('150 Psychology', { create: true });
+      click('#rescan');
+      for (const p of ['03 Resources', L, `${L}/Inbox`]) { await until(p, () => entry(p)); click(entry(p)); }
+      const book = await until('the book', () => entry(`${L}/Inbox/Ann - Tide.pdf`));
+      drag(book, entry('02 Areas'));
+      await until('the reason', () => $('.toast')?.textContent.includes('A book stays in the Library'));
+      check('A book does not leave the Library', await read(`${L}/Inbox/Ann - Tide.pdf`) !== null);
+      drag(entry(`${L}/Inbox/Ann - Tide.pdf`), entry(`${L}/150 Psychology`));
+      await until('the message', () => $('.toast')?.textContent.includes('150 Psychology') && labelled('Undo'));
+      const books = async () => JSON.parse(await read(data)).books;
+      check('A book moves to a subject with its reading place', await read(`${L}/150 Psychology/Ann - Tide.pdf`) !== null && (await books())['150 Psychology/Ann - Tide.pdf']?.pct === .4);
+      click(labelled('Undo'));
+      await until('the message', () => $('.toast').textContent.includes('book is in its old place'));
+      check('Undo moves the book back', await read(`${L}/Inbox/Ann - Tide.pdf`) !== null && (await books())['Inbox/Ann - Tide.pdf']?.pct === .4);
+      // The sample goes back to its first state.
+      await (await folder(`${L}/Inbox`)).removeEntry('Ann - Tide.pdf');
+      await (await folder(L)).removeEntry('150 Psychology').catch(() => {});
+      if (was) await put(data, was); else await (await folder(`${L}/.chez-moi`)).removeEntry('library.json');
+      click('#rescan');
+      await top();
+      click(entry('Mine'));
+      await until('the file', () => entry('Mine/drag me.txt'));
+    }
     drag(entry('Mine/drag me.txt'), entry('03 Resources'));
     await until('Resources', () => read('03 Resources/drag me.txt'));
     await until('the message', () => $('.toast').textContent.includes('03 Resources › drag me.txt'));
@@ -753,7 +802,7 @@
       const some = await words('evil'), none = await words('zzz');
       check('The history has a search', some > 0 && some < all && none === 0 && $('#past').textContent === 'No change matches.' && await words('') === all, [some, all]);
     }
-    const undos = () => [...document.querySelectorAll('.past>button')].slice(0, 8);
+    const undos = () => [...document.querySelectorAll('.past>button')].slice(0, 9);
     // The app ignores a click during a scan. Click again until a new message shows.
     const oldToast = $('.toast').textContent;
     await until('undone', () => { if (undos().at(-1).textContent === 'Undone') return true; if ($('.toast').textContent === oldToast) click(undos().at(-1)); });

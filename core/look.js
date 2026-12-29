@@ -11,9 +11,10 @@ const FACES = {
   sans: ['Sans', 'system-ui,sans-serif'],
   verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
 };
-// The typefaces for notes. A Mac has all of them.
+// The typefaces for notes. A Mac has all of them. The numbers are the space between letters, the space between words, and the height of a line.
+// The letters of American Typewriter are close together, so it gets more space.
 const NOTE_FACES = {
-  type: ['Typewriter', '"American Typewriter","Courier Prime","Courier New",Courier,monospace'],
+  type: ['Typewriter', '"American Typewriter","Courier Prime","Courier New",Courier,monospace', '.03em', '.05em', 1.8],
   courier: ['Courier', '"Courier New",Courier,monospace'],
   serif: ['Old style', 'var(--serif)'],
   sans: ['Sans', 'system-ui,sans-serif'],
@@ -32,7 +33,8 @@ export function drawLook() {
   const root = document.documentElement;
   root.dataset.motion = look.motion;
   // The Library reads these for the notes and the typewriter.
-  root.style.setProperty('--note', (NOTE_FACES[look.noteface] || NOTE_FACES.type)[1]);
+  const [, stack, letters = 'normal', words = 'normal', lines = 1.65] = NOTE_FACES[look.noteface] || NOTE_FACES.type;
+  for (const [k, v] of Object.entries({ '--note': stack, '--note-letters': letters, '--note-words': words, '--note-lines': lines })) root.style.setProperty(k, v);
   root.dataset.dim = look.dim;
   $('#type-more').hidden = look.write !== 'on';
   $('#auto-light').hidden = look.theme !== 'auto';

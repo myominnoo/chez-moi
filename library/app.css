@@ -1423,7 +1423,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-tools button { flex: none; min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
 #note-tools button:hover { color: var(--ink); }
 #note-tools svg { width: 18px; height: 18px; }
-#note-area, #note-read { flex: 1; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding: 10px max(30px,calc(50% - 370px)) 40px 30px; font: 17px/1.65 var(--note,var(--serif)); }
+#note-area, #note-read { flex: 1; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding: 10px max(30px,calc(50% - 370px)) 40px 30px; font: 17px/var(--note-lines,1.65) var(--note,var(--serif)); letter-spacing: var(--note-letters,normal); word-spacing: var(--note-words,normal); }
 #note-area { position: relative; outline: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 #note-area.empty::before { content: attr(data-placeholder); position: absolute; color: var(--soft); pointer-events: none; }
 /* The editor: a sign of Markdown (.m) shows only when the cursor touches its part (.on). */
@@ -1447,7 +1447,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-area .quote { padding-left: 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
 #note-area .call { font-weight: 600; }
 #note-area .rule:not(.on) { height: 1.65em; background: linear-gradient(var(--line),var(--line)) 50%/100% 1px no-repeat; }
-#note-area :is(.code,.front) { padding-inline: 18px; background: var(--fill); font: .86em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; }
+#note-area :is(.code,.front) { padding-inline: 18px; background: var(--fill); font: .86em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
 #note-area :is(.first,.front:first-child) { padding-top: 6px; border-radius: 14px 14px 0 0; }
 #note-area :is(.last,.front.edge:not(:first-child)) { padding-bottom: 6px; border-radius: 0 0 14px 14px; }
 #note-area .edge:not(.on) { min-height: 12px; }
@@ -1476,7 +1476,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-read blockquote { margin-inline: 0; padding: 2px 0 2px 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
 #note-read .callout { padding: 12px 18px; border-radius: 0 14px 14px 0; background: color-mix(in oklab,var(--accent) 8%,var(--card)); }
 #note-read :is(blockquote,li,td) p+p { margin-top: .6em; }
-:is(#note-read,#note-area) code { padding: .1em .35em; border-radius: 6px; background: var(--fill); font: .86em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; }
+:is(#note-read,#note-area) code { padding: .1em .35em; border-radius: 6px; background: var(--fill); font: .86em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
 #note-read pre { padding: 14px 18px; border-radius: 14px; background: var(--fill); overflow: auto; }
 #note-read pre code { padding: 0; background: none; white-space: pre; overflow-wrap: normal; }
 #note-read .table { overflow: auto; }
@@ -1568,7 +1568,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
   width: min(820px,100%);
   padding: calc(var(--at) - 16px) 96px calc(100vh - var(--at) - 16px);
   font-size: 20px;
-  line-height: 1.7;
+  line-height: calc(var(--note-lines,1.65) + .05);
   color: var(--page-ink);
   caret-color: var(--accent);
   background: linear-gradient(#0000 calc(var(--at) - 96px),var(--page) 0) local;
