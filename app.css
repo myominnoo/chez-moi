@@ -6,12 +6,32 @@ h1 { font: 600 28px/1.2 var(--serif); }
 #folder .row { border-top: .5px solid var(--line); padding-top: 8px; }
 #home { max-width: none; }
 #top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+/* The title is the first line of the page, in the row of the search. It is not a part of the tools, so it moves with the page
+   and no card goes behind it. --pre is the space for the menu button, and --post is the space for the tools. */
+@media (min-width: 1000px) {
+  .scroll { --pre: 0px; --post: 492px; }
+  [data-side=off] .scroll { --pre: 64px; }
+  .scroll>section>:is(#top,.top) { margin: -84px var(--post) 32px var(--pre); min-height: 52px; align-items: center; }
+  /* The date goes to a second line when the row has no space for it, and that line does not show. */
+  #top { height: 52px; overflow: hidden; }
+  #top>* { line-height: 52px; white-space: nowrap; }
+  #top+#setup+#doing { margin-top: 0; }
+  #open-past { padding: 0; }
+  #open-past span { display: none; }
+}
+/* The path goes to a line of its own. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .scroll>section>:is(#top,.top):has(.crumbs:not([hidden])) { margin-bottom: 14px; }
+  .top .crumbs { order: 1; flex-basis: calc(100% + var(--pre) + var(--post)); margin: 0 calc(-1*var(--post)) 0 calc(-1*var(--pre) - 10px); }
+}
+/* On a narrow window, the History button is a usual quiet button. */
+@media (max-width: 999px) { #open-past { min-height: 44px; border-radius: var(--r-button); background: none; box-shadow: inset 0 0 0 1px var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 #hello-now { color: var(--soft); font-variant-numeric: tabular-nums; }
 /* The activities: buttons that start something now. */
 #doing { margin-top: 22px; container-type: inline-size; }
 #doing>div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 #doing button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 14px 16px; border-radius: 20px; text-align: left; font-weight: 400; transition: box-shadow .25s,transform .45s var(--spring),scale .4s var(--spring); }
-#doing button:hover { box-shadow: 0 0 0 1px var(--accent),0 14px 30px -18px var(--drop); transform: translateY(-3px); }
+#doing button:hover { background: var(--card); box-shadow: 0 0 0 1px var(--accent),0 14px 30px -18px var(--drop); transform: translateY(-3px); }
 #doing button:active { scale: .97; }
 #doing svg { flex: none; width: 22px; height: 22px; color: var(--accent); }
 #doing span { min-width: 0; }

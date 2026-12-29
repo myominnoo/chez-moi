@@ -1388,8 +1388,11 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-list .dir>div>button:first-child { flex: 1; min-width: 0; justify-content: flex-start; gap: 8px; padding: 0 10px 0 8px; border-radius: 10px; }
 #note-list .dir>div small { margin-left: auto; }
 #note-list .dir>div svg { flex: none; width: 16px; height: 16px; color: var(--soft); transition: rotate .4s var(--spring); }
-#note-list .dir [aria-expanded=true]>svg { rotate: 90deg; }
-#note-list .plus { flex: none; min-width: 32px; padding: 0; opacity: 0; }
+#note-list .dir [aria-expanded=true]>svg:first-child { rotate: 90deg; }
+#note-list { --tone: .5; }
+[data-theme=dark] #note-list { --tone: .76; }
+#note-list .dir>div .badge { width: 17px; height: 17px; color: oklch(var(--tone) var(--c,.15) var(--h)); }
+#note-list .plus { flex: none; min-width: 28px; padding: 0; opacity: 0; }
 #note-list .dir>div:hover .plus, #note-list .plus:focus-visible { opacity: 1; }
 #note-list .dir>ul { margin-left: 15px; padding-left: 7px; border-left: 1px solid var(--line); }
 @media (hover:none) { #note-list .plus { opacity: 1; } #note-list button { min-height: 40px; } }
@@ -1400,14 +1403,15 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-open:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-none[hidden], #notes-need[hidden], #notes-in[hidden] { display: none; }
 #note-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px 30px; }
-#note-head :is(#note-close,#note-more) { flex: none; padding: 0; min-width: 44px; }
+#note-head :is(#note-close,#note-acts button) { flex: none; padding: 0; min-width: 44px; }
+#note-acts { flex: none; display: flex; }
 #note-close { display: none; }
 #note-title { flex: 1; min-width: 0; padding: 4px 8px; margin-left: -8px; border: 0; background: none; font: 600 26px/1.25 var(--serif); text-overflow: ellipsis; }
 #note-title:hover { background: var(--fill); }
 #note-say { flex: none; color: var(--soft); font-size: 13px; }
 #note-mode { flex: none; }
 #note-mode button { padding: 0; width: 44px; }
-#note-mode svg, #note-ai svg { width: 18px; height: 18px; }
+#note-mode svg, #note-ai svg, #note-acts svg { width: 18px; height: 18px; }
 #note-ai { flex: none; min-width: 44px; padding: 0; color: var(--accent); }
 #note-clash:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 20px 10px; padding: 14px 16px; border-radius: 16px; background: color-mix(in oklab,var(--accent) 12%,var(--card)); }
 #note-clash p { flex: 1 0 100%; }
@@ -1532,12 +1536,11 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 }
 @media (max-width:699px) {
   #note-head { flex-wrap: wrap; gap: 4px 8px; }
-  #note-title { flex: 1 1 calc(100% - 130px); order: 1; margin: 0; font-size: 21px; }
+  #note-title { flex: 1 1 calc(100% - 60px); order: 1; margin: 0; font-size: 21px; }
   #note-close { order: 0; }
-  #note-more { order: 2; }
   #note-mode { order: 3; margin-left: 12px; }
   #note-say { order: 4; }
-  #note-ai { order: 3; }
+  #note-ai, #note-acts { order: 3; }
   #note-tools { padding-inline: 10px; }
   #note-area, #note-read { padding-inline: 20px; }
   #note-back:not([hidden]) { padding-inline: 20px; }

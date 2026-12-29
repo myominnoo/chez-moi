@@ -622,7 +622,7 @@
     await until('the second column', () => entry('03 Resources/Maps'));
     click(entry('03 Resources/Maps'));
     await until('the third column', () => entry('03 Resources/Maps/Town map (2).pdf'));
-    if (innerWidth >= 900) { const mid = e => { const r = $(e).getBoundingClientRect(); return r.top + r.height / 2; }; check('The path is in the row of the title', Math.abs(mid('.crumbs') - mid('#open-past')) < 8 && Math.abs(mid('.crumbs') - mid('#folders h1')) < 8 || [mid('.crumbs'), mid('#open-past'), mid('#folders h1')]); }
+    if (innerWidth >= 1200) { const mid = e => { const r = $(e).getBoundingClientRect(); return r.top + r.height / 2; }; check('The title, the path, and the History button are in the row of the search', Math.abs(mid('#find-box') - mid('#folders h1')) < 8 && $('#open-past').getBoundingClientRect().right < $('#find-box').getBoundingClientRect().left && Math.abs(mid('.crumbs') - mid('#open-past')) < 8 && Math.abs(mid('.crumbs') - mid('#folders h1')) < 8 || [mid('.crumbs'), mid('#open-past'), mid('#folders h1')]); }
     { const hue = p => entry(p)?.style.getPropertyValue('--h'); check('A folder has the color of its PARA folder, and each color is different', !!hue('03 Resources') && hue('03 Resources') === hue('03 Resources/Maps') && new Set(['00 Inbox', '01 Projects', '02 Areas', '03 Resources'].map(hue)).size === 4 && entry('99 Archive').style.getPropertyValue('--c') === '0.02' || ['00 Inbox', '01 Projects', '02 Areas', '03 Resources', '03 Resources/Maps', '99 Archive'].map(hue)); }
     check('Each folder opens a column', cols() === 3 && $('.crumbs').textContent === 'Sample03 ResourcesMaps');
     {
@@ -787,6 +787,11 @@
       check('The menu can show only icons, or hide', full > some && some > none && named === 'Folders' && kept === 'off' && back === 'icons' && left() === full && !$('#frame').classList.contains('menu') || [full, some, none, named, kept, back, left()]);
     }
     location.hash = ''; await until('Home', () => !$('#home').hidden);
+    if (innerWidth >= 1000) {
+      const level = () => { const a = $('#hello').getBoundingClientRect(), b = $('#find-box').getBoundingClientRect(); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 8 && a.right < b.left; };
+      await until('the greeting in its place', level);
+      check('The greeting is in the row of the search', level());
+    }
     const onHome = getComputedStyle($('#folder-info')).visibility;
     location.hash = 'folders'; await until('Folders', () => !$('#folders').hidden);
     check('Only Folders shows the number of files', onHome === 'hidden' && (innerWidth < 900 || getComputedStyle($('#folder-info')).visibility === 'visible'));

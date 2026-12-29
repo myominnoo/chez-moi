@@ -207,7 +207,7 @@ async function ownNotes() {
   const input = (e, v) => { e.focus(); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
   const area = $('#note-area'), view = $('#note-read'), body = p => read(`Notes/${p}`).catch(() => null), row = t => $$('#note-list [data-note] button').find(b => $('b', b).textContent === t);
   const title = v => { $('#note-title').value = v; $('#note-title').dispatchEvent(new Event('change')); };
-  const mode = v => $(`#note-mode [value=${v}]`).click(), pick = async name => { await until(() => $('.menu-list:popover-open'), 'the menu'); $$('.menu-list:popover-open button').find(b => b.textContent.startsWith(name)).click(); };
+  const mode = v => $(`#note-mode [value=${v}]`).click();
   const seen = async t => { await until(() => row(t), t); row(t).click(); await until(() => $('#note-title').value === t, `the note ${t}`); };
   await put('Notes/Health/Tea.md', '---\ntags: [drink]\nplugin: keep me\n---\n# Tea\n\nSee [[Plan]] and `[[Plan]]`. #green/leaf\n\n- [ ] Buy tea\n- [x] Boil water\n  - Nested\n\n> [!note] Hot\n> Wait\n\n| A | B |\n|---|--:|\n| 1 | **2** |\n\n<img src=x onerror="window.bad=1"> [bad](javascript:window.bad=1) %%hidden%%\n');
   // The list is read again when the page opens.
@@ -239,9 +239,14 @@ async function ownNotes() {
     await fresh('New note (2)');
     const two = await files(), kept = await body('New note.md');
     // The other checks start without these notes.
-    for (const p of ['New note.md', 'New note (2).md']) { await seen(p.slice(0, -3)); $('#note-more').click(); await pick('Archive'); await until(async () => await body(p) === null, 'the Archive'); }
+    for (const p of ['New note.md', 'New note (2).md']) { await seen(p.slice(0, -3)); $('#note-archive').click(); await until(async () => await body(p) === null, 'the Archive'); }
     await seen('Plan');
     return same([one, two, kept], ['Notes/New note.md', 'Notes/New note (2).md,Notes/New note.md', 'Text']);
+  });
+  await check('each folder of notes has an icon and a color from its name', async () => {
+    const { faceOf } = await import('/library/js/notedirs.js'), of = p => { const f = faceOf(p); return `${f.icon} ${f.hue}`; }, other = faceOf('subtest');
+    await until(() => $('#note-list .dir .badge'), 'a folder');
+    return same([of('Health'), of('21 Health'), of('Work/Meetings'), of('Health/Tea'), other.icon, faceOf('subtest').hue === other.hue, $('#note-list .dir button').style.getPropertyValue('--h')], ['heart-pulse 15', 'heart-pulse 15', 'briefcase 250', 'folder 15', 'folder', true, '15']);
   });
   await check('the subjects and the notes have rows of the same height', async () => {
     const tall = e => getComputedStyle(e).minHeight;
@@ -424,17 +429,36 @@ async function ownNotes() {
   });
   await check('a note moves to a folder, and Archive can be undone', async () => {
     await seen('Other');
-    $('#note-more').click();
-    await pick('Move to a folder');
+    $('#note-move').click();
     await until(() => $('#note-folder').open, 'the window');
     $('#note-folder input').value = 'Health/Food';
     $('#note-folder .solid').click();
     await until(async () => await body('Health/Food/Other.md') === 'Other text', 'the new folder');
-    $('#note-more').click();
-    await pick('Archive');
+    $('#note-archive').click();
     await until(async () => await body('Health/Food/Other.md') === null && $('.toast button:not([hidden])')?.textContent === 'Undo', 'the archive');
     $('.toast button').click();
     await until(async () => await body('Health/Food/Other.md') === 'Other text', 'the note again');
+  });
+  await check('a folder goes to the Archive with all its files, and Undo puts it back', async () => {
+    const had = ['Notes/Old/Deep/Two.md', 'Notes/Old/One.md', 'Notes/Old/data.csv'];
+    for (const p of had) await put(p, `Text of ${p}`);
+    go('all'); await wait(100); go('notes');
+    const now = async () => (await paths()).filter(p => p.startsWith('Notes/Old/')).sort().join(), dir = () => $('#note-list [data-path="Old/"]');
+    const bin = () => $$('.plus', dir()).find(b => b.title.includes('Archive'));
+    await until(dir, 'the folder');
+    await seen('One');
+    input(area, 'My new text');
+    bin().click();
+    await until(() => !dir() && $('.toast')?.textContent.includes('“Old” is in the Archive, with 2 notes'), 'the Archive');
+    const gone = await now(), closed = $('#note-open').hidden;
+    $('.toast button').click();
+    await until(dir, 'the folder again');
+    await until(async () => await now() === had.join(), 'the files again');
+    const text = await body('Old/One.md'), other = await read(had[2]);
+    // The other checks start without this folder.
+    bin().click();
+    await until(() => !dir(), 'the Archive again');
+    return same([gone, closed, text, other], ['', true, 'My new text', `Text of ${had[2]}`]);
   });
   await check('a text that was not saved comes back', async () => {
     const key = `libraryNotes-${JSON.parse(await read('.chez-moi/library.json')).id}`;

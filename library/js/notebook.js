@@ -143,6 +143,38 @@ export function initNotebook({ folder, changed }) {
       tell();
       return () => lock(async () => { const again = await free(home, from); await move(home, to, again); await refresh(); return again.slice(full('').length + 1); });
     }),
+    // Moves a folder with all its files to the Archive. A web app cannot move a folder, so it moves file by file.
+    // Then it removes the empty folders. The browser refuses to remove a folder that has something in it.
+    // Gives { count: the number of notes, undo }.
+    archiveDir: dir => lock(async () => {
+      const home = await homeFolder(), files = [], subs = [''];
+      async function walk(d, base) {
+        for await (const h of d.values()) if (h.kind === 'file') files.push(base + h.name); else { subs.push(base + h.name); await walk(h, `${base}${h.name}/`); }
+      }
+      // If one file cannot move, the files before it go back.
+      async function carry(from, to) {
+        const done = [];
+        try {
+          for (const s of subs) await dirAt(home, join(to, s), true);
+          for (const p of files) { await move(home, join(from, p), join(to, p)); done.push(p); }
+        } catch (e) {
+          for (const p of done) await move(home, join(to, p), join(from, p)).catch(console.warn);
+          await clear(to);
+          throw e;
+        } finally { await again(); }
+        await clear(from);
+        await again();
+      }
+      async function clear(path) {
+        for (const s of [...subs].reverse()) { const p = join(path, s); await (await dirAt(home, dirOf(p)).catch(() => null))?.removeEntry(nameOf(p)).catch(() => {}); }
+      }
+      const again = async () => { await reading?.catch(() => {}); await refresh(); };
+      const from = full(dir);
+      await walk(await dirAt(home, from), '');
+      const to = await free(home, join(where.archive || '99 Archive', NOTES, dir), undefined, true), count = files.filter(p => MD.test(p)).length;
+      await carry(from, to);
+      return { count, undo: () => lock(async () => carry(to, await free(home, from, undefined, true))) };
+    }),
     // Keeps a text that the person did not select, as a copy in the Archive.
     spare: (title, text) => lock(async () => {
       const home = await homeFolder();

@@ -1,5 +1,6 @@
 // The page Notes: the list of the notes, and one open note with its editor and its Read view. The list also has the highlights of the books.
 import { $, $$, count, el, icon } from '../../core/dom.js';
+import { faceOf } from './notedirs.js';
 import { dirOf, fold, join, nameOf } from '../../core/disk.js';
 import { enter } from '../../core/frame.js';
 import { noteLink } from '../../core/obsidian.js';
@@ -354,12 +355,20 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     li.append(b);
     return li;
   }
+  // The icon of a folder, in its color.
+  function badge(b, face) {
+    const s = sign(face.icon);
+    s.classList.add('badge');
+    b.style.setProperty('--h', face.hue);
+    if (face.gray) b.style.setProperty('--c', .02);
+    return s;
+  }
   // The last folder has the highlights, with one row for each book.
   function bookRows(list) {
     if (!list.length) return [];
     const li = el('li', 'dir'), head = el('div'), b = el('button'), isOpen = !!q || !shut.has(BOOKS);
     li.dataset.path = BOOKS;
-    b.append(sign('chevron-right'), el('b', '', 'From books'), el('small', '', list.length));
+    b.append(sign('chevron-right'), badge(b, { icon: 'library', hue: 300 }), el('b', '', 'From books'), el('small', '', list.length));
     b.setAttribute('aria-expanded', isOpen);
     b.onclick = () => toggleDir(BOOKS, BOOKS);
     head.append(b);
@@ -372,19 +381,33 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     return [li];
   }
   const toggleDir = (d, path) => { if (!shut.delete(d)) shut.add(d); keepShut(); draw(); $(`#note-list [data-path="${CSS.escape(path)}"] button`)?.focus(); };
+  async function dropDir(d) {
+    if (cur?.path.startsWith(`${d}/`)) {
+      if (!await flush()) return;
+      cur = null;
+      close();
+    }
+    const { count: notes, undo } = await book.archiveDir(d);
+    toast(`“${nameOf(d)}” is in the Archive${notes ? `, with ${count(notes, 'note')}` : ''}.`, { label: 'Undo', run: () => undo().catch(trouble) });
+  }
   // The folders come first, then the notes. A closed folder makes no rows.
   function level(base, list, dirs) {
     const under = dirs.filter(d => dirOf(d) === base).map(d => {
       const li = el('li', 'dir'), head = el('div'), b = el('button'), plus = el('button', 'plus'), inside = list.filter(n => n.dir === d || n.dir.startsWith(`${d}/`)), isOpen = !shut.has(d);
       li.dataset.path = `${d}/`;
-      b.append(sign('chevron-right'), el('b', '', nameOf(d)), el('small', '', inside.length || ''));
+      b.append(sign('chevron-right'), badge(b, faceOf(d)), el('b', '', nameOf(d)), el('small', '', inside.length || ''));
       b.setAttribute('aria-expanded', isOpen);
       b.onclick = () => toggleDir(d, `${d}/`);
       plus.append(sign('file-plus'));
       plus.title = `New note in ${nameOf(d)}`;
       plus.setAttribute('aria-label', plus.title);
       plus.onclick = () => add(undefined, '', true, d).catch(trouble);
-      head.append(b, plus);
+      const bin = el('button', 'plus');
+      bin.append(sign('archive'));
+      bin.title = `Delete ${nameOf(d)}. It goes to the Archive.`;
+      bin.setAttribute('aria-label', bin.title);
+      bin.onclick = () => { bin.disabled = true; dropDir(d).catch(trouble).finally(() => { bin.disabled = false; }); };
+      head.append(b, plus, bin);
       li.append(head);
       if (isOpen) { const ul = el('ul'); ul.append(...level(d, inside, dirs)); if (ul.firstChild) li.append(ul); }
       return li;
@@ -440,22 +463,23 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-new').onclick = $('#note-first').onclick = fresh;
   $('#note-close').onclick = $('#marks-close').onclick = () => { const path = cur?.path || from; close(); $(`#note-list [data-path="${CSS.escape(path || '')}"] button`)?.focus(); };
   const toMove = () => ask('Move to a folder', cur.dir, d => rename(join(d, nameOf(cur.path))), true);
-  $('#note-more').onclick = e => menu(e.currentTarget, {
-    label: 'This note',
-    options: [{ value: 'open', icon: 'external-link', name: 'Open in Obsidian' }, { value: 'move', icon: 'folder', name: 'Move to a folder', hint: cur.dir || 'It is not in a folder' }, { value: 'archive', icon: 'archive', name: 'Archive', hint: 'You can undo this' }],
-    onPick: v => ({
-      open: async () => { if (await flush()) obsidian(book.full(cur.path)); },
-      move: async () => toMove(),
-      archive: async () => {
-        const { path } = cur;
-        if (!await flush()) return;
-        const undo = await book.archive(path);
-        cur = null;
-        close();
-        toast('The note is in the Archive.', { label: 'Undo', run: () => undo().then(open).catch(trouble) });
-      },
-    })[v]().catch(trouble),
-  });
+  $('#note-move').onclick = toMove;
+  $('#note-obsidian').onclick = async () => { if (await flush().catch(trouble)) obsidian(book.full(cur.path)); };
+  async function archive() {
+    const { path } = cur;
+    if (!await flush()) return;
+    const undo = await book.archive(path);
+    cur = null;
+    close();
+    toast('The note is in the Archive.', { label: 'Undo', run: () => undo().then(open).catch(trouble) });
+  }
+  // A second click during the move does nothing.
+  $('#note-archive').onclick = async e => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    await archive().catch(trouble);
+    b.disabled = false;
+  };
   /* The window for the name of a folder */
   const win = $('#note-folder');
   function ask(head, value, act, top) {
