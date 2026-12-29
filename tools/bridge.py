@@ -8,6 +8,7 @@
 
 It listens on this computer only. A copy of your notes for AI tools is kept in ~/.chez-moi/bridge.sqlite3;
 the originals are the Markdown files in your book folder.
+It can open a document in your home folder in its usual app, and show a file in Finder. It does not open apps or scripts.
 """
 import argparse, http.client, json, mimetypes, os, plistlib, queue, re, shlex, shutil, sqlite3, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request, uuid, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -307,6 +308,58 @@ def uninstall(app=STARTER, scheme=SCHEME):
     subprocess.run([LSREGISTER, '-u', str(app)]); shutil.rmtree(app); return True
 
 
+# ---------- Files of the home folder ----------
+# The app knows only paths in the home folder, because a browser does not give the full path. The app writes a secret ID in
+# .chez-moi/home.json there, and the bridge finds the folder with that ID. Thus a page that does not know the ID opens nothing.
+# Only these kinds open in their usual app. Apps, scripts, installers, archives, and links do not open. Finder can show them.
+OPENS = set('''pdf txt md markdown rtf rtfd csv tsv json log tex bib doc docx xls xlsx ppt pptx odt ods odp pages numbers key epub mobi azw azw3
+  fb2 djvu cbz cbr jpg jpeg png gif webp heic heif avif tif tiff bmp svg psd ai eps raw dng cr2 nef mp3 m4a wav aac flac ogg aiff mp4 mov m4v mkv webm avi
+  ics vcf eml srt vtt dta sav sas7bdat canvas'''.split())
+
+def is_home(path, id):
+    try: return json.loads((path / '.chez-moi' / 'home.json').read_text('utf-8')).get('id') == id
+    except (OSError, ValueError, AttributeError): return False
+
+def find_home(store, name, id, run=subprocess.run):
+    if not re.fullmatch(r'[\w-]{16,64}', id): raise ValueError('The ID of the home folder is not correct.')
+    known = store.get(f'home:{id}')
+    if known and is_home(Path(known), id): return Path(known)
+    query = 'kMDItemContentType == "public.folder" && kMDItemFSName == "%s"' % re.sub(r'(["\\*])', r'\\\1', name)
+    try: found = run(['/usr/bin/mdfind', query], capture_output=True, text=True, timeout=10).stdout.splitlines()
+    except (OSError, subprocess.SubprocessError): found = []
+    return keep_home(store, id, next((p for p in map(Path, found) if is_home(p, id)), None))
+
+def choose_home(store, name, id, run=subprocess.run):
+    # The name goes in as an argument, so it cannot become a part of the script.
+    script = 'on run a\nPOSIX path of (choose folder with prompt "Select “" & item 1 of a & "”, the home folder of Chez moi.")\nend run'
+    try: got = run(['/usr/bin/osascript', '-e', script, name], capture_output=True, text=True, timeout=180).stdout.strip()
+    except (OSError, subprocess.SubprocessError): got = ''
+    return keep_home(store, id, Path(got) if got and is_home(Path(got), id) else None)
+
+def keep_home(store, id, path):
+    if path: store.set(f'home:{id}', str(path))
+    return path
+
+def inside(root, rel):
+    """The real path of a file in the home folder. A link that leads out of the folder is refused."""
+    root = root.resolve()
+    path = (root / rel).resolve()
+    if not rel or rel.startswith('/') or path == root or not path.is_relative_to(root): raise PermissionError('This path is not in the home folder.')
+    if any(p.startswith('.') for p in path.relative_to(root).parts): raise PermissionError('The bridge does not open hidden files.')
+    if not path.exists(): raise FileNotFoundError('The file is not there now. Scan the folder again.')
+    return path
+
+def open_file(root, rel, show, run=subprocess.run):
+    path = inside(root, rel)
+    if not show and path.suffix.lstrip('.').lower() not in OPENS: raise PermissionError('The bridge does not open this kind of file. Use Show in Finder.')
+    run(['/usr/bin/open', *(['-R'] if show else []), str(path)], check=True, capture_output=True, timeout=15)
+
+def vault_known(root, config=Path.home() / 'Library' / 'Application Support' / 'obsidian' / 'obsidian.json'):
+    """True when the home folder is in the list of vaults of Obsidian. A link opens only these vaults."""
+    try: return any(Path(v['path']).resolve() == root.resolve() for v in json.loads(config.read_text('utf-8')).get('vaults', {}).values())
+    except (OSError, ValueError, KeyError, TypeError, AttributeError): return False
+
+
 # ---------- HTTP ----------
 class Handler(BaseHTTPRequestHandler):
     store = ai = None
@@ -347,7 +400,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/ai/servers': return self.json({'servers': ['custom'] if self.ai else list(ai_ports())})
             if path == '/api/ai/agents': return self.json({'agents': agents()})
             if path.startswith('/api/ai/'): return self.proxy(path[len('/api/ai/'):], body)
-            if path == '/api/hello': return self.json({'app': 'chez-moi-bridge', 'id': self.store.get('id'), 'command': command(), 'starter': ours(STARTER, SCHEME)})
+            if path == '/api/hello': return self.json({'app': 'chez-moi-bridge', 'id': self.store.get('id'), 'command': command(), 'starter': ours(STARTER, SCHEME), 'files': sys.platform == 'darwin'})
             if path == '/mcp':
                 if body is None: return self.json({'error': 'POST only'}, 405)
                 r = mcp(self.store, json.loads(body))
@@ -357,10 +410,25 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/notes':
                 self.store.books(data.get('books') or [])
                 return self.json({'pending': self.store.exchange(data['book'], data['notes'], data.get('taken') or []) if data.get('book') else []})
+            if path.startswith('/api/files/'): return self.files(path[len('/api/files/'):], data)
             if path == '/api/page': self.store.set('page', json.dumps(data)); return self.json({})
             self.json({'error': 'Not found'}, 404)
         except (ValueError, KeyError, TypeError, AttributeError) as e: self.json({'error': f'Bad request: {e}'}, 400)
         except (BrokenPipeError, ConnectionResetError): pass
+
+    def files(self, what, data):
+        if sys.platform != 'darwin': return self.json({'error': 'This works on a Mac only.'}, 404)
+        try:
+            if what == 'obsidian':
+                subprocess.run(['/usr/bin/open', '-a', 'Obsidian'], check=True, capture_output=True, timeout=15)
+                return self.json({})
+            root = (choose_home if what == 'choose' else find_home)(self.store, str(data['name']), str(data['id']))
+            if not root: return self.json({'found': False})
+            if what in ('open', 'show'): open_file(root, str(data['path']), what == 'show')
+            elif what not in ('find', 'choose'): return self.json({'error': 'Not found'}, 404)
+            self.json({'found': True, 'vault': vault_known(root)})
+        except (PermissionError, FileNotFoundError) as e: self.json({'error': str(e)}, 403)
+        except (OSError, subprocess.SubprocessError): self.json({'error': 'The Mac did not open it. An app for this kind of file is possibly not installed.'}, 502)
 
     def static(self, path):
         f = (ROOT / (path.lstrip('/') or 'index.html')).resolve()

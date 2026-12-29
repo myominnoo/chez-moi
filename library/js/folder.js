@@ -5,7 +5,7 @@ import { $, $$ } from '../../core/dom.js';
 import { openBook, BOOK } from './book.js';
 import * as store from './store.js';
 import * as vault from './vault.js';
-import * as prefs from './prefs.js';
+import * as prefs from '../../core/prefs.js';
 import * as time from './time.js';
 import { recover } from './mover.js';
 import { fileAt, free, write, mark, nameOf, stemOf, find, dirAt } from '../../core/disk.js';
@@ -56,7 +56,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
       await vault.mount(folder.handle);
       const mended = await recover(folder.handle);
       if (mended) toast('Chez moi was closed while moving books. It has checked them; see History in Organise.');
-      await prefs.load();
+      await prefs.load(folder.handle);
       await time.load().catch(console.error);
     })().finally(() => { mounting = null; });
   }

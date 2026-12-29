@@ -3,7 +3,7 @@ import { $, $$, el, icon } from '../../core/dom.js';
 import * as catalog from './catalog.js';
 import { run, undo, history, notesOf } from './mover.js';
 import { entry } from './vault.js';
-import * as prefs from './prefs.js';
+import * as prefs from '../../core/prefs.js';
 import { nameOf, dirOf, stemOf, join, fold } from '../../core/disk.js';
 import { GENERAL, isDewey, explain, folderFor } from './dewey.js';
 import { pickFolder } from './picker.js';
@@ -312,29 +312,16 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   function review() {
     const all = suggest(),
       gaps = all.filter(r => r.gap && !r.declined && (r.look ? looked || !opt.online : true)),
-      top = el('div', 'lead split'),
+      top = el('div', 'lead'),
       left = el('div'),
       acts = el('div', 'acts'),
-      out = [top],
-      zone = el('button', 'dropbox'),
-      words = el('span');
-    words.append(
-      el('b', '', 'Drop books here, or click to choose'),
-      el(
-        'small',
-        '',
-        'EPUB, PDF and other ebook files. They are copied to the Inbox, and the originals stay where they are.'
-      )
-    );
-    zone.innerHTML = icon('inbox');
-    zone.append(words);
-    zone.onclick = () => $('#file').click();
-    top.append(zone, left);
+      out = [top];
+    top.append(left);
     left.append(
       el(
         'p',
         '',
-        'Chez moi suggests a name, “Author - Title”, and a Dewey subject folder for each book. Nothing moves until you tick it and choose Rename and file. Notes and your reading place move with the book.'
+        'Chez moi suggests a name, “Author - Title”, and a Dewey subject folder for each book. Nothing moves until you tick it and choose Rename and file. Notes and your reading place move with the book. To add books, use the + button or drop them on the page.'
       ),
       acts
     );

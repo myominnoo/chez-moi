@@ -4,7 +4,7 @@ import { viewer } from './view.js';
 import { ZOOM } from './pages.js';
 import * as store from './store.js';
 import * as shelf from './shelf.js';
-import * as prefs from './prefs.js';
+import * as prefs from '../../core/prefs.js';
 import { flush } from './vault.js';
 import { initFolder } from './folder.js';
 import { initLibrary } from './library.js';
@@ -13,99 +13,30 @@ import { initChat } from './chat.js';
 import { initOrganise } from './organise.js';
 import { initEdit } from './edit.js';
 import { glide, loadIcons, setRange, shift, steppers, swap, theme, toast } from '../../lib/shared-ui/js/index.js';
-import { mac, mod, named } from './shortcuts.js';
-import { initSettings } from './settings.js';
+import { mac, mod, named } from '../../core/shortcuts.js';
+import { drawLook, full, look as settings, setLook as set, startLook } from '../../core/look.js';
+import { initSettings } from '../../core/settings.js';
 import { initLock } from './lock.js';
 import { initTime } from './timepage.js';
 import { initFocus } from './focus.js';
 import * as time from './time.js';
-import { initLookup } from './lookup.js';
+import { adder, hand } from '../../core/add.js';
+import { homeFolder, pickHome } from '../../core/folders.js';
 import { initBridge, sharePage, sync } from './bridge.js';
 
 const root = document.documentElement;
 loadIcons();
 steppers();
-const FACES = {
-  book: ['As published', 'inherit'],
-  serif: ['Old style', '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",serif'],
-  georgia: ['Georgia', 'Georgia,serif'],
-  times: ['Times', '"Times New Roman",Times,serif'],
-  sans: ['Sans', 'system-ui,sans-serif'],
-  verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
-};
-const settings = {
-  theme: 'auto',
-  when: 'both',
-  from: '20:00',
-  to: '07:00',
-  view: 'single',
-  font: 'serif',
-  size: 19,
-  leading: 1.6,
-  margin: 'on',
-  fit: 'page',
-  zoom: 1,
-  turn: 'turn',
-  scroll: 'off',
-  edge: 'normal'
-};
-// Before there was Auto, every change saved the light as well, chosen or not. One that only matched the computer becomes Auto.
-const older = v =>
-  v && !v.when && v.theme === (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')
-    ? { ...v, theme: 'auto' }
-    : v;
-Object.assign(settings, older(prefs.get('reading', {})));
-prefs.on('reading', v => {
-  Object.assign(settings, older(v));
-  theme.refresh();
-});
-const full = () => ({ ...settings, theme: root.dataset.theme, stack: (FACES[settings.font] || FACES.serif)[1] });
-
 const reader = viewer($('#stage'));
 let book, bookId, marked, back, wanted, opening = 0, started = false;
 
 /* Settings */
-for (const [k, [name, stack]] of Object.entries(FACES)) {
-  $$('[data-set=font]').forEach(g => {
-    const b = document.createElement('button');
-    b.value = k;
-    b.textContent = name;
-    b.style.fontFamily = stack;
-    g.append(b);
-  });
-}
 function show() {
   showSettings();
   if (book) reader.apply(full());
 }
-// Runs whenever the light changes, whatever changed it.
-const startTheme = () => theme.start({
-  get: () => settings,
-  save: change => {
-    Object.assign(settings, change);
-    prefs.save('reading', settings);
-  },
-  apply: show,
-  say: text => { $('#auto-say').textContent = text; },
-  hint: 'L',
-});
 function showSettings() {
-  $('#auto-light').hidden = settings.theme !== 'auto';
-  $('#auto-times').hidden = settings.when !== 'times';
-  $$('[data-time]').forEach(i => { if (i !== document.activeElement) i.value = settings[i.dataset.time]; });
-  $$('[data-set] button').forEach(
-    b => b.setAttribute('aria-pressed', String(settings[b.parentElement.dataset.set]) === b.value)
-  );
-  $$('[data-range]').forEach(r => setRange(r, settings[r.dataset.range]));
-  $$('[data-out]').forEach(o => {
-    const v = settings[o.dataset.out];
-    o.textContent = o.dataset.out === 'leading' ? v.toFixed(1) : v;
-  });
-  Object.assign($('#set-sample').style, {
-    fontFamily: settings.font === 'book' ? 'var(--serif)' : full().stack,
-    fontSize: settings.size + 'px',
-    lineHeight: settings.leading
-  });
+  drawLook();
   const zoom = $('#zoom'), percent = Math.round(settings.zoom * 100) + '%';
   setRange(zoom, Math.log(settings.zoom) / Math.log(ZOOM));
   zoom.setAttribute('aria-valuetext', percent);
@@ -113,11 +44,6 @@ function showSettings() {
   $('#b-zoom').setAttribute('aria-label', `Zoom, ${percent}`);
   $('#reader').classList.toggle('double', settings.view === 'double');
   $('#reader').classList.toggle('scrolls', settings.scroll === 'on');
-}
-function set(change) {
-  Object.assign(settings, change);
-  prefs.save('reading', settings);
-  show();
 }
 // Larger or smaller: the text of an EPUB, or the page of a PDF. No direction means back to the usual size.
 const STEPS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, ZOOM];
@@ -128,23 +54,10 @@ const resize = d =>
       ? d ? { zoom: zoomBy(d) } : { zoom: 1, fit: 'page' }
       : { size: d ? Math.max(12, Math.min(36, settings.size + d)) : 19 }
   );
-const light = change => theme.set(change).catch(fail);
-$$('[data-set]').forEach(group => group.onclick = e => {
-  const value = e.target.closest('button')?.value, key = group.dataset.set;
-  if (value === undefined) return;
-  if (key === 'theme') light({ theme: value });
-  else if (key === 'when') light({ theme: 'auto', when: value });
-  else set({ [key]: key === 'zoom' ? +value : value, ...key === 'fit' && { zoom: 1 } });
-});
-$$('[data-range]').forEach(r => r.oninput = () => set({ [r.dataset.range]: +r.value }));
 $('#zoom-less').onclick = () => resize(-1);
 $('#zoom-more').onclick = () => resize(1);
 $('#zoom').oninput = e => set({ zoom: Math.round(ZOOM ** e.target.value * 100) / 100 });
 reader.addEventListener('zoom', e => set({ zoom: e.detail }));
-$$('[data-time]').forEach(i => i.onchange = () => {
-  if (i.value) light({ theme: 'auto', [i.dataset.time]: i.value });
-  else i.value = settings[i.dataset.time];
-});
 
 /* Panels */
 const panels = { '#contents': '#b-toc', '#type': '#b-type', '#zooms': '#b-zoom', '#focus': '#b-focus' };
@@ -276,7 +189,9 @@ async function openBook(id) {
     if (job !== opening) return;
     await notes.load();
     if (sideTab() === 'ask') chat.link();
-    shelf.patch(id, { opened: Date.now() });
+    // A book from the Reading List changes to Reading when it opens.
+    shelf.patch(id, { opened: Date.now(), ...marked === 'later' && { mark: null } });
+    if (marked === 'later') marked = null;
     time.begin(id, rec.title || b.title);
     time.reached(reader.progress(), 0);
     focus.opened(toast);
@@ -558,7 +473,7 @@ function keys(e) {
     act = () => setup.toggle('help');
   } else if (mod(e)) {
     act = !book
-      ? { f: find, o: () => $('#file').click() }[key]
+      ? { f: find, o: adding.open }[key]
       : { '+': () => resize(1), '=': () => resize(1), '-': () => resize(-1), 0: () => resize(0) }[key];
     again = '+=-'.includes(key);
     if (book && !typing) {
@@ -671,9 +586,8 @@ const library = initLibrary({
     location.hash = id;
   }
 });
-const lookup = initLookup({ toast });
 const notes = initNotes({
-  look: lookup.show,
+  look: a => setup.lookup.show(a),
   folder,
   reader,
   toast,
@@ -724,7 +638,13 @@ const goalpage = initTime({
 const focus = initFocus(
   { goals: goalpage.goals, lock: () => lock, reading: () => !!book, ready: folder.loaded, close: () => panel() }
 );
-const setup = initSettings({ folder, before: () => panel(), ai: () => chat.link() });
+const setup = initSettings({
+  library: { access: folder.access, name: folder.name, count: () => $('#folder-info').textContent },
+  // A new home folder starts on the Home page, which creates the folders in it.
+  change: async () => { await pickHome(); location.href = '../'; },
+  before: () => panel(),
+  ai: () => chat.link(),
+});
 let beside = '';
 const lock = initLock({
   reader,
@@ -869,12 +789,17 @@ async function addFiles(files, { here, show } = {}) {
   else await library.refresh();
   return last;
 }
-$$('[data-pick]').forEach(b => b.onclick = () => $('#file').click());
-$('#file').onchange = async e => {
-  const f = [...e.target.files];
-  e.target.value = '';
-  await addFiles(f);
+// The same + dialog as on the other pages. Items that are not books go to Folders, which finds a place for them.
+const away = keep => async (items, about) => {
+  if (!await homeFolder()) {
+    toast('Create your home folder in Chez moi first.');
+    return false;
+  }
+  await hand({ items, about, keep });
+  location.href = '../#folders';
 };
+const adding = adder({ library: true, ready: () => !lock.on, books: items => addFiles(items.flatMap(i => i.files.map(f => f.file))), place: away(false), keep: away(true) });
+$$('[data-pick]').forEach(b => b.onclick = adding.open);
 $('#sample').onclick = async () => {
   try {
     const r = await fetch('books/guide.epub');
@@ -882,31 +807,6 @@ $('#sample').onclick = async () => {
     await addFiles([new File([await r.blob()], 'Library - A Short Guide.epub')], { show: true });
   } catch { toast('The guide could not be loaded. Check your connection and try again.'); }
 };
-let drag = 0;
-const hasFiles = e => !lock.on && e.dataTransfer?.types.includes('Files');
-addEventListener('dragenter', e => {
-  if (!hasFiles(e)) return;
-  if (!drag++) {
-    const to = folder.root() && folder.name();
-    $('#drop b').textContent = to ? 'Drop to add to the Inbox' : 'Drop to add to your library';
-    $('#drop small').textContent = to ? `Copied into “${to}”. The originals stay where they are.` : '';
-  }
-  $('#drop').hidden = false;
-});
-addEventListener('dragleave', e => {
-  if (hasFiles(e) && --drag <= 0) {
-    drag = 0;
-    $('#drop').hidden = true;
-  }
-});
-addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => {
-  e.preventDefault();
-  drag = 0;
-  $('#drop').hidden = true;
-  if (!lock.on && e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]);
-});
-
 /* PWA */
 window.launchQueue?.setConsumer(async p => {
   if (p.files?.length) {
@@ -928,7 +828,7 @@ navigator.serviceWorker?.register('../sw.js', { updateViaCache: 'none' }).catch(
 // Keeps the PDF viewer for offline use, once everything else has settled.
 navigator.serviceWorker?.ready.then(r => setTimeout(() => r.active?.postMessage('keep-pdf'), 4000));
 
-startTheme();
+startLook({ show, hint: 'L' });
 library.refresh().catch(fail);
 route();
 started = true;
@@ -936,6 +836,17 @@ glide($('#status'), '[aria-pressed=true]');
 glide($('#side-tabs>div'), '[aria-pressed=true]');
 glide($('#side-nav'), '[data-place][aria-current=true]');
 glide($('#folder-scroll'), '[aria-current=true]');
+// A different page of Chez moi can ask for a book, or for a part of the Library.
+const wish = JSON.parse(sessionStorage.libraryGo || 'null');
+delete sessionStorage.libraryGo;
+if (wish?.book) folder.loaded.then(async () => {
+  // A book that is new in the folder is there only after the first scan.
+  for (let n = 0; n < 60 && !folder.info(wish.book); n++) await new Promise(r => setTimeout(r, 150));
+  const f = folder.info(wish.book);
+  if (f) await folder.open(f);
+  else toast('The Library did not find this book. Scan the folder again.');
+}).catch(fail);
+else if (wish) library.go(wish);
 // Other parts of Chez moi open the settings here with ?settings=ai.
 const part = new URLSearchParams(location.search).get('settings');
 if (part) {

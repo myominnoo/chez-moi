@@ -1,7 +1,7 @@
-// The reader's preferences. They live in the books folder (.chez-moi/settings.json) so they follow it to another computer.
+// The preferences for reading and AI. They live in the Library folder (.chez-moi/settings.json) so they follow it to another computer.
 // This browser keeps a copy, because the page needs them before it may read the folder. API keys are never written here.
-import { vault, read, edit } from './vault.js';
-const FILE = 'settings.json',
+import { readJSON, write } from './disk.js';
+const FILE = '.chez-moi/settings.json',
   KEY = {
     reading: 'library',
     prompts: 'libraryPrompts',
@@ -14,7 +14,7 @@ const FILE = 'settings.json',
   TIMES = 'librarySaved';
 const parse = (t, no) => { try { return JSON.parse(t) ?? no; } catch { return no; } };
 const times = () => parse(localStorage[TIMES], {}), hooks = {};
-let timer;
+let timer, dir = null;
 const dirty = new Set();
 export const get = (name, no) => parse(localStorage[KEY[name]], no);
 export const on = (name, fn) => { hooks[name] = fn; };
@@ -26,21 +26,23 @@ export function save(name, value) {
   timer = setTimeout(push, 1500);
 }
 export async function push() {
-  if (!vault.on || !dirty.size) return;
+  if (!dir || !dirty.size) return;
   const names = [...dirty];
   dirty.clear();
   try {
-    await edit(
-      FILE,
-      d => ({ ...d, ...Object.fromEntries(names.map(n => [n, { at: times()[n] || 0, value: get(n) }])) })
-    );
+    // The Library and the main page can write this file, so only one of them does it at a time.
+    await navigator.locks.request('library-settings.json', async () =>
+      write(dir, FILE, JSON.stringify({ ...await readJSON(dir, FILE), ...Object.fromEntries(names.map(n => [n, { at: times()[n] || 0, value: get(n) }])) }, null, 1)));
   } catch (e) {
+    names.forEach(n => dirty.add(n));
     console.warn(e);
   }
 }
-// Called when a folder opens. The newer of the two copies wins.
-export async function load() {
-  const d = await read(FILE).catch(e => {
+// Called with the Library folder when it opens. The newer of the two copies wins.
+export async function load(handle) {
+  dir = handle;
+  if (!dir) return;
+  const d = await readJSON(dir, FILE).catch(e => {
     console.warn(e);
     return null;
   });
@@ -57,3 +59,7 @@ export async function load() {
   await push();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) push(); });
+// A different page or window can change a preference while this page waits.
+const renew = n => { const v = get(n); if (v !== undefined) hooks[n]?.(v); };
+addEventListener('pageshow', e => { if (e.persisted) Object.keys(KEY).forEach(renew); });
+addEventListener('storage', e => { const n = Object.keys(KEY).find(k => KEY[k] === e.key); if (n) renew(n); });

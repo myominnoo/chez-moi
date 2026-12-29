@@ -1,7 +1,7 @@
-// Reading time on the Home page (library.js adds the books above it), the goal controls in Settings, and today's line in the focus panel.
+// Reading time on the Home page (library.js adds the books above it), and today's line in the focus panel.
 import { $, $$, el, icon } from '../../core/dom.js';
 import * as time from './time.js';
-import * as prefs from './prefs.js';
+import { goals, onGoals, setGoals } from '../../core/goals.js';
 import * as shelf from './shelf.js';
 import { setRange } from '../../lib/shared-ui/js/index.js';
 import { arrive, RISE } from './arrive.js';
@@ -10,31 +10,8 @@ const days = n => `${n} day${n === 1 ? '' : 's'}`;
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   long = k => date(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),
   short = k => date(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const USUAL = {
-  on: true,
-  minutes: 20,
-  days: [0, 1, 2, 3, 4, 5, 6],
-  free: true,
-  focus: 25,
-  rest: 5,
-  lock: false,
-  log: []
-};
-
 export function initTime({ toast, openId, settings, face, changed, now }) {
-  const goals = { ...USUAL, ...prefs.get('goals', {}) };
   let every = false, job = 0;
-  prefs.on('goals', v => {
-    Object.assign(goals, v);
-    show();
-  });
-  const set = change => {
-    const was = { ...goals };
-    Object.assign(goals, change);
-    if (['minutes', 'days', 'free'].some(k => k in change)) goals.log = logged(was, goals, day());
-    prefs.save('goals', goals);
-    show();
-  };
   const today = () => {
     const s = time.all().days[day()] || 0, r = rule(goals, day());
     return { s, goal: r.minutes * 60, run: streak(time.all().days, goals, day()) };
@@ -49,40 +26,6 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
     }
   });
 
-  /* Settings, Goals */
-  $$('[data-goal]').forEach(g => {
-    const k = g.dataset.goal;
-    if (g.localName === 'input') g.oninput = () => set({ [k]: g.type === 'checkbox' ? g.checked : +g.value });
-    else g.onclick = e => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      if (k !== 'days') return set({ [k]: b.value === 'true' });
-      const d = +b.value, next = goals.days.includes(d) ? goals.days.filter(x => x !== d) : [...goals.days, d].sort();
-      if (next.length) set({ days: next });
-      else toast('Keep at least one reading day.');
-    };
-  });
-  $('#goals-days').append(...NAMES.map((n, i) => {
-    const b = el('button', '', n);
-    b.value = i;
-    b.setAttribute('aria-label', date(step('2026-01-05', i)).toLocaleDateString(undefined, { weekday: 'long' }));
-    return b;
-  }));
-  function controls() {
-    $$('[data-goal]').forEach(
-      g => {
-        const v = goals[g.dataset.goal];
-        if (g.type === 'checkbox') g.checked = v;
-        else if (g.localName === 'input') {
-          setRange(g, v);
-          const t = !v ? 'No goal' : `${v} minutes`;
-          g.setAttribute('aria-valuetext', t);
-          g.closest('.slide').querySelector('output').textContent = t;
-        } else g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', g.dataset.goal === 'days' ? v.includes(+b.value) : String(v) === b.value));
-      }
-    );
-  }
-
   function line() {
     const { s, goal, run } = today(), on = now(), more = on && time.left(on.id, on.pct);
     $('#focus-day').textContent = !goals.on ? 'Reading time is not being counted.' : [
@@ -96,13 +39,13 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
     c.setAttribute('aria-label', `${days(run.now)} in a row`);
   }
   function show() {
-    controls();
     line();
     changed();
     if (seen()) draw();
   }
   // Not while a book is open: Home is drawn again on the way back to it.
   const seen = () => !$('#home-page').hidden && !$('#library').hidden;
+  onGoals(show);
   let soon;
   time.onChange(() => {
     clearTimeout(soon);
@@ -189,7 +132,7 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
     const scrolled = box.querySelector('.shelfful')?.scrollTop || 0;
     if (!goals.on) {
       const p = el('p', 'soft', 'Chez moi is not counting your reading time.'), b = el('button', 'quiet', 'Turn on');
-      b.onclick = () => set({ on: true });
+      b.onclick = () => setGoals({ on: true });
       const d = el('div', 'off');
       d.append(p, b);
       parts.push(d);
@@ -422,7 +365,6 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
           arrive.play(`bar ${i}`, b, { transform: ['scaleX(0)', 'none'] }, { delay: 240 + i * 40, duration: 900 })
       );
   }
-  controls();
   time.load().catch(console.error).then(line);
   return {
     goals: () => goals,

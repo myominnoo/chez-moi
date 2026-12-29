@@ -5,15 +5,15 @@ import { $, count, el } from '../core/dom.js';
 import { label, owner } from '../core/ai.js';
 import * as store from '../core/folders.js';
 import { isBook, PARTS } from '../core/folders.js';
+import { described } from '../core/add.js';
 import { enter } from '../core/frame.js';
 import { ai, suggest } from './ai.js';
-import { names } from './catalog.js';
+import { names } from '../core/catalog.js';
 import * as disk from './home.js';
 import { home } from './home.js';
 import { clean, guess, rename } from './para.js';
-import { button, once, trouble } from './ui.js';
+import { button, once, trouble } from '../core/ui.js';
 const FEW = 5, MANY = 200;
-export const described = text => (text.match(/\p{L}/gu) || []).length >= 3;
 
 // tools: { settings, save, rescan }
 export async function sorter({ settings, save, rescan }) {
@@ -104,6 +104,14 @@ export async function sorter({ settings, save, rescan }) {
     const mine = added.map(a => a.to);
     await rescan(() => { for (const p of mine) abouts.set(p, about); });
     toast(failed.length ? `${count(failed.length, 'file was', 'files were')} not copied. ${failed[0].error}` : `${count(added.length, 'item is', 'items are')} in the Inbox. The originals did not move.`);
+    return !!added.length;
+  }
+  // Books need no description and no AI. The Library gives them a name and a subject.
+  async function toLibrary(list, progress) {
+    const { added, failed } = await disk.add(list.map(item => ({ item, part: 'library', sub: '', name: item.name })), { progress });
+    await rescan();
+    toast(failed.length ? `${count(failed.length, 'file was', 'files were')} not copied. ${failed[0].error}` : `${count(added.length, 'book is', 'books are')} in the Inbox of the Library.`, added.length ? { label: 'Open Library', run: () => { sessionStorage.libraryGo = JSON.stringify({ place: 'organise' }); location.href = 'library/'; } } : undefined);
+    return !!added.length;
   }
 
   /* Approval */
@@ -221,9 +229,10 @@ export async function sorter({ settings, save, rescan }) {
     const box = $('#sort'), list = items();
     $('#badge').hidden = !list.length;
     $('#badge').textContent = list.length;
+    $('#sort-line').textContent = list.length ? `${count(list.length, 'item')} without a place` : 'All files are in a folder';
     // A new drawing keeps the field that the person uses, with its text.
     const now = box.contains(document.activeElement) && document.activeElement.closest('.file') && document.activeElement, path = now && now.closest('.file').dataset.path, index = now ? [...now.closest('.file').querySelectorAll('input,select')].indexOf(now) : -1, text = now?.value;
-    if (!list.length) return void box.replaceChildren(el('h2', '', 'To sort'), el('p', 'note', 'All files are in a folder.'), ...notes());
+    if (!list.length) return void box.replaceChildren(el('p', 'note', 'All files are in a folder. Select + to add files.'), ...notes());
     const bar = el('div', 'actions g firm'), say = el('p', 'say'), open = button(working ? 'Stop' : '', working ? 'square' : 'sparkles'), go = button('', 'check', 'solid'), rows = el('div', 'card rows');
     say.setAttribute('role', 'status');
     bar.id = 'actions';
@@ -243,13 +252,13 @@ export async function sorter({ settings, save, rescan }) {
       more.push(b);
       if (all && list.length > MANY) more.push(el('p', 'note', `The page shows the first ${MANY} items. Approve them to see more.`));
     }
-    box.replaceChildren(el('h2', '', 'To sort'), bar, rows, ...more, ...notes());
+    box.replaceChildren(bar, rows, ...more, ...notes());
     status();
     if (list.length && !shown) enter(bar, rows);
     shown = list.length;
     const again = now && [...rows.children].find(r => r.dataset.path === path)?.querySelectorAll('input,select')[index];
     if (again) { if (again.type !== 'checkbox' && again.tagName === 'INPUT') again.value = text; again.focus(); }
   }
-  return { add, toInbox, sync, draw, undo, working: () => !!working,
+  return { add, toInbox, toLibrary, count: () => items().length, sync, draw, undo, working: () => !!working,
     reset() { working?.abort(); drops = []; plans = new Map(); abouts = new Map(); all = false; } };
 }

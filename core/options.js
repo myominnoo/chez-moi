@@ -1,0 +1,11 @@
+// Settings of the folders: may the AI read text files, the name of a different vault, and the agreement for an online AI.
+import { get, set } from './folders.js';
+export const options = { contents: false, vault: '', agreedAll: '' };
+const load = async () => Object.assign(options, await get('settings').catch(() => null));
+await load();
+// Reads first, so a different window does not lose its change.
+export async function saveOptions(change) {
+  Object.assign(options, change);
+  await set('settings', { ...await get('settings'), ...change });
+}
+addEventListener('pageshow', e => { if (e.persisted) load(); });

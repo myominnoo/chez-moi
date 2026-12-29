@@ -22,7 +22,7 @@ export async function call(path, body) {
     bridge.url + path,
     body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}
   );
-  if (!r.ok) throw new Error(`Bridge error ${r.status}`);
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.error || `Bridge error ${r.status}`);
   return r.json();
 }
 export async function connect() {
@@ -31,6 +31,8 @@ export async function connect() {
     if (h.app !== 'chez-moi-bridge') throw 0;
     bridge.on = true;
     bridge.blocked = false;
+    // An older bridge cannot open files.
+    bridge.files = !!h.files;
     localStorage.chezMoiBridgeOn = '1';
     // Remembered for when the bridge is not running: its full command, and whether its Start button is set up.
     if (h.command) {

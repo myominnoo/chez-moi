@@ -40,6 +40,8 @@ export async function createAll(handle) {
 // The Library has an Inbox of its own. It gives each book a name and a subject, so other parts only put books there.
 export const LIBRARY_INBOX = 'Inbox';
 export const isBook = name => /\.(epub|pdf|mobi|azw3?|fb2|djvu|cbz|cbr)$/i.test(name);
+// The most files in one folder that the app copies or moves as one item.
+export const MOST = 5000;
 // Files that Obsidian finds by name.
 export const isNote = name => /\.(md|canvas|base)$/i.test(name);
 
@@ -53,6 +55,13 @@ export const homeFolder = async () => await get(KEY).catch(() => null) || null;
 export async function setHome(handle) {
   await set(KEY, handle);
   news?.postMessage('home');
+}
+// Asks for a home folder. Call it from a click.
+export async function pickHome() {
+  const h = await showDirectoryPicker({ id: 'chez-moi', mode: 'readwrite' });
+  for await (const name of h.keys()) if (name === '.git') throw new Error('This folder is a code repository. Select a different folder.');
+  await setHome(h);
+  return h;
 }
 // Runs when a different window of the app selects a different home folder.
 export const onHome = fn => news?.addEventListener('message', e => { if (e.data === 'home') fn(); });

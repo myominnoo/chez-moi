@@ -1,9 +1,10 @@
-// Names of keys on Mac and Windows, and the list of shortcuts. What each one does is in keys() in app.js.
-import { $ } from '../../core/dom.js';
+// Names of keys on Mac and Windows, and the list of shortcuts. What each one does is in keys() in library/js/app.js, and in js/app.js.
+import './window.js';
+import { $ } from './dom.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const LIST = [
   [
-    'Reading',
+    'Reading a book',
     [
       ['Next page', '→', 'Space'],
       ['Previous page', '←', 'Shift+Space'],
@@ -39,8 +40,7 @@ const LIST = [
       ['Copy it', 'Mod+C'],
     ]
   ],
-  ['Library', [['Search', 'Mod+F', '/'], ['Add a book', 'Mod+O']]],
-  ['Anywhere', [['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?']]],
+  ['All pages', [['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?']]],
 ];
 const CAPS = mac ? { Mod: '⌘', Shift: '⇧', '-': '−' } : { Mod: 'Ctrl', '-': '−' };
 

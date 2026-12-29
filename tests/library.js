@@ -53,6 +53,8 @@ const choose = part => $(`.settings-nav [data-part=${part}]`).click();
 async function openBook(title) {
   go('all');
   await until(() => tile(title), title);
+  // The number of the last book must not count.
+  $('#pct').textContent = '';
   $('.open', tile(title)).click();
   await until(() => !$('#reader').hidden && / \/ /.test($('#pct').textContent), 'the pages of the book', 20000);
 }
@@ -111,6 +113,26 @@ async function library() {
     $('.toast button').click();
     await wait(400);
     return last.startsWith('Finished') && $('.toast').hidden;
+  });
+  await check('a book goes to the Reading List, and changes to Reading when it opens', async () => {
+    const state = async name => {
+      $('.state', tile('River')).click();
+      await until(() => $('.menu-list:popover-open'), 'the menu');
+      [...$('.menu-list:popover-open').querySelectorAll('[role^=menuitem],button')].find(b => b.textContent.startsWith(name)).click();
+      await until(() => $('.state', tile('River'))?.title.startsWith(name), name);
+    };
+    await state('Reading List');
+    $('[data-status=later]').click();
+    await until(() => $$('#shelf li').length === 1 && tile('River'), 'only the book in the list');
+    go('home');
+    await until(() => $('#home-later')?.textContent.includes('Reading List') && !$('#home-later').hidden, 'the list on the Reading page');
+    $('#home-later .open').click();
+    await until(() => !$('#reader').hidden && / \/ /.test($('#pct').textContent), 'the pages of the book', 20000);
+    await wait(900);
+    $('#home').click();
+    await until(() => !$('#library').hidden && $('#reader').hidden, 'the library');
+    go('all');
+    await until(() => $('.state', tile('River'))?.title.startsWith('Reading.'), 'Reading');
   });
   if (matchMedia('(hover:hover)').matches) {
     await check('a question starts on Cancel, and Escape changes nothing', async () => {
@@ -318,6 +340,22 @@ if (!sessionStorage.ready) {
     await epub();
     if (!narrow) await pdf();
     if (!narrow) {
+      await check('a book goes from the + dialog to the Inbox, with no description', async () => {
+        const give = f => { const d = new DataTransfer(); d.items.add(f); $('#add-files').files = d.files; $('#add-files').dispatchEvent(new Event('change')); };
+        $('#add').click();
+        await until(() => $('#adder').open, 'the dialog');
+        give(new File(['words'], 'letter.txt'));
+        await until(() => $('#about'), 'the description');
+        if ($('#to-library') || !$('#place').disabled) return 'a document can go to the Library, or needs no description';
+        $('#adder').close();
+        await until(() => $('#adder').dataset.step === 'empty', 'the empty dialog');
+        $('#add').click();
+        give(new File([await (await fetch('/test/fiction.epub?new')).blob(), ' '], 'A new book.epub'));
+        await until(() => $('#to-library'), 'the book');
+        if ($('#about')) return 'a book asks for a description';
+        $('#to-library').click();
+        return !!await until(() => read('Inbox/A new book.epub').catch(() => ''), 'the book in the Inbox', 8000);
+      });
       // The same folder name in a different home folder. An unsaved reading place must not go there.
       await check('a different home folder gives a different library', async () => {
         const id = JSON.parse(await read('.chez-moi/library.json')).id, frame = document.createElement('iframe');

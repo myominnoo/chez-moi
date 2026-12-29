@@ -5,7 +5,7 @@ import { rich } from './text.js';
 import { ask, flip, menu } from '../../lib/shared-ui/js/index.js';
 import { arrive, RISE } from './arrive.js';
 import { enter, tools } from '../../core/frame.js';
-import * as prefs from './prefs.js';
+import * as prefs from '../../core/prefs.js';
 import { entry, note } from './vault.js';
 import { subject, isDewey } from './dewey.js';
 import { pickFolder } from './picker.js';
@@ -280,6 +280,8 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
       ? 'Reading your folder…'
       : view.status === 'done'
       ? 'Books you finish appear here.'
+      : view.status === 'later'
+      ? 'Books that you want to read appear here. Select the status of a book to add it.'
       : view.status === 'reading'
       ? 'Books you have started appear here.'
       : 'No books found here.';
@@ -288,9 +290,10 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
     if (inNotes || q && !tidying && !timing) allNotes(q, inNotes);
     else { $('#all-notes').hidden = true; }
   }
-  /* Not started, Reading or Finished: worked out from the reading place, unless the reader has said otherwise (mark). */
+  /* Not started, Reading List, Reading or Finished: worked out from the reading place, unless the reader has said otherwise (mark). */
   const STATES = [
     { value: 'new', icon: 'circle', name: 'Not started', hint: 'Opens at the beginning' },
+    { value: 'later', icon: 'bookmark', name: 'Reading List', hint: 'Read it later' },
     { value: 'reading', icon: 'book-open', name: 'Reading', hint: 'Keeps your place' },
     { value: 'done', icon: 'circle-check', name: 'Finished', hint: 'Keeps your place' }
   ];
@@ -306,7 +309,7 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
         tiles.get(b.key)?.querySelector('.state')?.focus({ preventScroll: true });
       };
     await put(value === 'new' ? { mark: null, pos: null, pct: 0, opened: 0 } : { mark: value });
-    toast(`Marked as ${STATES.find(s => s.value === value).name.toLowerCase()}.`, {
+    toast(value === 'later' ? 'The book is in your Reading List.' : `Marked as ${STATES.find(s => s.value === value).name.toLowerCase()}.`, {
       label: 'Undo',
       run: () => put(was).catch(e => {
         console.error(e);
@@ -347,12 +350,14 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
       b = list[0],
       card = el('div', 'next'),
       text = el('div'),
-      also = $('#home-also');
+      also = $('#home-also'),
+      later = $('#home-later'),
+      wish = items.filter(b => stateOf(b) === 'later' && !(b.file?.error && !b.rec));
     // Nothing is replaced while it would look the same, so the covers never blink.
     const same = JSON.stringify(
       list.slice(0, 9)
         .map(b => [b.key, b.title, b.author, b.pct, b.cover && picture(b.key, b.cover), b.id && time.left(b.id, b.pct)])
-        .concat(list.length)
+        .concat(list.length, wish.map(b => [b.key, b.title, b.author, b.cover && picture(b.key, b.cover)]))
     ),
       kept = same === drawnNow;
     drawnNow = same;
@@ -386,32 +391,36 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
       all.onclick = () => go({ place: 'all', status: 'all' });
       text.append(
         el('h3', '', 'Choose your next book'),
-        el('p', 'soft', 'The book you are reading appears here, ready to carry on.'),
+        el('p', 'soft', wish.length ? 'Start with a book in your Reading List.' : 'The book you are reading appears here, ready to carry on.'),
         all
       );
       card.append(text);
     }
     $('#home-now').replaceChildren(card);
-    const rest = list.slice(1, 9), ul = el('ul');
-    also.hidden = !rest.length;
-    ul.append(...rest.map(b => {
-      const li = el('li'), o = el('button', 'open');
-      li.dataset.key = b.key;
-      o.append(coverOf(b));
-      o.title = [b.title, b.author].filter(Boolean).join('\n');
-      o.setAttribute('aria-label', `${b.title}, ${Math.round(b.pct * 100)}% read`);
-      o.onclick = () => start(b, o.firstChild);
-      li.append(o, barOf(b));
-      return li;
-    }));
-    const head = el('div', 'lines');
-    head.append(el('h3', '', 'Also reading'));
-    if (list.length > 5) {
-      const m = el('button', 'link', `Show all ${list.length}`);
-      m.onclick = () => go({ place: 'all', status: 'reading' });
-      head.append(m);
-    }
-    also.replaceChildren(head, ul);
+    // A row of covers. Only books that the person reads have a bar.
+    const covers = (box, title, all, some, status, bar) => {
+      const head = el('div', 'lines'), ul = el('ul');
+      box.hidden = !some.length;
+      ul.append(...some.map(b => {
+        const li = el('li'), o = el('button', 'open');
+        li.dataset.key = b.key;
+        o.append(coverOf(b));
+        o.title = [b.title, b.author].filter(Boolean).join('\n');
+        o.setAttribute('aria-label', bar ? `${b.title}, ${Math.round(b.pct * 100)}% read` : b.title);
+        o.onclick = () => start(b, o.firstChild);
+        li.append(o, ...bar ? [barOf(b)] : []);
+        return li;
+      }));
+      head.append(el('h3', '', title));
+      if (all > 4) {
+        const m = el('button', 'link', `Show all ${all}`);
+        m.onclick = () => go({ place: 'all', status });
+        head.append(m);
+      }
+      box.replaceChildren(head, ul);
+    };
+    covers(also, 'Also reading', list.length - 1, list.slice(1, 9), 'reading', true);
+    covers(later, 'Reading List', wish.length, wish.slice(0, 8), 'later', false);
     enter();
   }
   function tile(b) {

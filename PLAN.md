@@ -18,7 +18,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - Start: double-click `Start Chez moi.command`, or run `python3 tools/bridge.py --open`. Then open <http://localhost:8330/> in Chrome.
 - Web: <https://myominnoo.github.io/chez-moi/>. GitHub Pages supplies the `main` branch, so each push changes the web app. For Claude Code, Codex, and local models, start the app on the computer also, because the bridge connects them.
 - The web app and the app at `localhost` have different settings and keys. Files, notes, and history are in the home folder, so they are the same.
-- Test: `python3 tests/browser.py` for Chez moi, and `python3 tests/library.py` for the Library. The tests use sample files and a fake AI.
+- Test: `python3 tests/browser.py` for Chez moi, `python3 tests/library.py` for the Library, and `python3 tests/bridge.py` for the bridge. The tests use sample files and a fake AI.
 - When you add a file to the app, add it to the list in `sw.js`. When you release a change, increase the number in `core/version.js`.
 
 ## Decisions
@@ -36,21 +36,38 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - Data about the folder stays in `.chez-moi/` in the home folder. Data about books stays in `.chez-moi/` in the Library folder.
 - The app can read notes and reading data that Quire wrote. It copies the data from `.quire/` the first time, and the old folder stays.
 
-## Home and Folders
+## Home, Folders, and the + button
 
-Home is the place to add and sort files. Folders is the place to find them.
+Home shows the day: the number of items to sort, the current book, the Reading List, and Obsidian. Later it also shows the trackers and the day manager.
 
-1. The user drops files or folders on a page, or selects them with the **+** button. All ways go to the drop zone on Home.
-2. A short description is necessary for new items. The AI uses it more than the name. It is optional for items that are already in the home folder.
-3. "Find a place with AI" puts the items at the top of the list "To sort". "Keep in Inbox" copies them to the Inbox, and the app keeps the description.
-4. The list also has the files and folders in the Inbox, and loose files. It shows the first 5 items, and a button shows all.
-5. Each item shows the full path. The label "Copy" is for new items, and "Move" is for items that are already in the home folder.
-6. The app changes nothing in the home folder before the approval, except when the user selects "Keep in Inbox".
-7. Undo moves copies to the Inbox, and it moves other items back. It deletes no file.
+The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
+
+1. A short description is necessary for files and folders. The AI uses it more than the name. It is optional for items that are already in the home folder.
+2. Books need no description. They go to the Inbox of the Library, and Organise finds the name and the subject.
+3. "Find a place" puts the items at the top of the list "To sort". "Keep in Inbox" copies them to the Inbox, and the app keeps the description.
+4. The Library sends items that are not books to Folders.
+
+Folders has three parts:
+
+- **To sort**: the new items, the files and folders in the Inbox, and loose files. It shows the first 5 items, and a button shows all. Each item shows the full path. The label "Copy" is for new items, and "Move" is for items that are already in the home folder.
+- **Browse**: columns, as in Finder. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
+- **History**: all copies and moves, with undo.
+
+The app changes nothing in the home folder before the approval, except when the user selects "Keep in Inbox" or adds a book. Undo moves copies to the Inbox, and it moves other items back. It deletes no file.
 
 A folder is one item, and it stays complete. It can become a new project. The app does not take code repositories, apps, or folders with more than 5000 files.
 
-Folders shows all files, or the files of one part. The search looks through all files. History has all copies and moves.
+## Files in Mac apps
+
+A web page cannot open a Mac app, so the bridge does it. Browse has the buttons "Open" and "Show in Finder" when the bridge is on.
+
+- The app writes a secret ID in `.chez-moi/home.json`. The bridge finds the folder by its name and this ID. If Spotlight does not find it, the Mac asks for the folder one time.
+- The bridge opens only documents, images, audio, video, and data in the home folder. It does not open apps, scripts, archives, hidden files, or links that lead out of the folder. Finder can show files that it does not open.
+- The bridge also reads the list of vaults of Obsidian. If the home folder is not in this list, the Obsidian card shows the steps.
+
+## Settings
+
+All pages have the same Settings window. `core/window.js` has its HTML, and `core/settings.js` opens it. The preferences for reading and AI are in `.chez-moi/settings.json` in the Library folder. The newer copy is used.
 
 ## Look and motion
 
@@ -61,7 +78,7 @@ Folders shows all files, or the files of one part. The search looks through all 
 
 ## Folder catalog and names
 
-The catalog is in `js/catalog.js`. Areas have the numbers 20 to 29, and Resources have the numbers 30 to 39. The numbers have two digits, so they do not look like the Dewey numbers in the Library.
+The catalog is in `core/catalog.js`. Areas have the numbers 20 to 29, and Resources have the numbers 30 to 39. The numbers have two digits, so they do not look like the Dewey numbers in the Library.
 
 1. The AI selects a folder name from the catalog, or a project. It also gives a short title. A local model can write only names that are in the list.
 2. The app adds the number and makes the path. It makes a folder when the first file goes there.
@@ -86,12 +103,12 @@ In this test, the 2B model was better with names than with numbers in the catalo
 
 | Folder | Content |
 |---|---|
-| `core/` | Code that all parts share: files, storage, home folder, AI, bridge, light, dates |
-| `js/` | Home and Folders: `drop.js` adds items, `sort.js` sorts them, `find.js` finds them, `home.js` changes the files |
+| `core/` | Code that all parts share: files, storage, home folder, AI, bridge, the + dialog, the Settings window, dates |
+| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files |
 | `library/` | Book library and reader |
 | `lib/` | `shared-ui` and the PDF viewer |
 | `tools/bridge.py` | The local server: the app, the AI, and MCP for AI tools |
-| `tests/` | Browser tests |
+| `tests/` | Tests for the pages and the bridge |
 
 ## Limits of the browser
 
@@ -105,13 +122,14 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] Select a home folder and create the preset: Inbox, Projects, Areas, Resources, Archive, and in them the Journal and the Library
 - [x] Use a folder that already exists, such as `Projects` or `01 Projects`
 - [x] Find the items to sort: loose files, and files and folders in the Inbox
-- [x] Drop zone on the home page for files and full folders, with a description and "Keep in Inbox"
+- [x] A + dialog on all pages for files and full folders, with a description and "Keep in Inbox"
 - [x] One list and one approval for new items and Inbox items
 - [x] Get a folder, a name, and a reason from AI
 - [x] Give simple suggestions without AI
 - [x] Review, change, and approve the moves
 - [x] History and undo
-- [x] Catalog of all files, by part, with a search
+- [x] Columns with a preview, and a search
+- [x] Open a file in its Mac app, and show it in Finder
 - [x] Folder catalog and naming rules for small AI models
 - [x] Suggestions from clear words in file names, without AI
 - [ ] Test on a real folder of the user
@@ -142,12 +160,15 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [ ] Test with the books of the user
 - [x] Open Obsidian, with an optional vault name
 - [x] Open the current book
+- [x] Reading List: a status for books to read later
+- [x] Show the steps when the home folder is not an Obsidian vault
 - [x] Use the home folder as the Obsidian vault, with a guide for its settings
-- [x] Open a specific Obsidian note from the list of all files
+- [x] Open a specific Obsidian note from the columns
 
 ## App structure
 
 - [x] Installable, with an offline copy
 - [x] Light, Sepia, and Night
 - [x] The same frame, and smooth transitions, on all pages
+- [x] One Settings window on all pages
 - [x] Browser tests on sample files

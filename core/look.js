@@ -1,0 +1,68 @@
+// The light and the look of the pages of a book. The Settings window has the controls. The Library also has some of them beside the book.
+import './window.js';
+import { setRange, theme } from '../lib/shared-ui/js/index.js';
+import { $, $$ } from './dom.js';
+import * as prefs from './prefs.js';
+const FACES = {
+  book: ['As published', 'inherit'],
+  serif: ['Old style', '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",serif'],
+  georgia: ['Georgia', 'Georgia,serif'],
+  times: ['Times', '"Times New Roman",Times,serif'],
+  sans: ['Sans', 'system-ui,sans-serif'],
+  verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
+};
+export const look = { theme: 'auto', when: 'both', from: '20:00', to: '07:00', view: 'single', font: 'serif', size: 19, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal' };
+// Before there was Auto, every change saved the light as well, chosen or not. One that only matched the computer becomes Auto.
+const older = v => v && !v.when && v.theme === (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') ? { ...v, theme: 'auto' } : v;
+Object.assign(look, older(prefs.get('reading', {})));
+export const full = () => ({ ...look, theme: document.documentElement.dataset.theme, stack: (FACES[look.font] || FACES.serif)[1] });
+
+let after = drawLook, on = false;
+export function drawLook() {
+  $('#auto-light').hidden = look.theme !== 'auto';
+  $('#auto-times').hidden = look.when !== 'times';
+  $$('[data-time]').forEach(i => { if (i !== document.activeElement) i.value = look[i.dataset.time]; });
+  $$('[data-set] button').forEach(b => b.setAttribute('aria-pressed', String(look[b.parentElement.dataset.set]) === b.value));
+  $$('[data-range]').forEach(r => setRange(r, look[r.dataset.range]));
+  $$('[data-out]').forEach(o => { o.textContent = o.dataset.out === 'leading' ? look.leading.toFixed(1) : look[o.dataset.out]; });
+  Object.assign($('#set-sample').style, { fontFamily: look.font === 'book' ? 'var(--serif)' : full().stack, fontSize: look.size + 'px', lineHeight: look.leading });
+}
+export function setLook(change) {
+  Object.assign(look, change);
+  prefs.save('reading', look);
+  after();
+}
+export const light = change => theme.set(change).catch(console.error);
+// show() draws the page after each change. It calls drawLook().
+export function startLook({ show = drawLook, hint } = {}) {
+  after = show;
+  on = true;
+  theme.start({
+    get: () => look,
+    save: change => { Object.assign(look, change); prefs.save('reading', look); },
+    apply: show,
+    say: text => { $('#auto-say').textContent = text; },
+    ...hint && { hint },
+  });
+}
+prefs.on('reading', v => {
+  Object.assign(look, older(v));
+  if (on) theme.refresh();
+});
+for (const [k, [name, stack]] of Object.entries(FACES)) $$('[data-set=font]').forEach(g => {
+  const b = Object.assign(document.createElement('button'), { value: k, textContent: name });
+  b.style.fontFamily = stack;
+  g.append(b);
+});
+$$('[data-set]').forEach(group => group.onclick = e => {
+  const value = e.target.closest('button')?.value, key = group.dataset.set;
+  if (value === undefined) return;
+  if (key === 'theme') light({ theme: value });
+  else if (key === 'when') light({ theme: 'auto', when: value });
+  else setLook({ [key]: key === 'zoom' ? +value : value, ...key === 'fit' && { zoom: 1 } });
+});
+$$('[data-range]').forEach(r => r.oninput = () => setLook({ [r.dataset.range]: +r.value }));
+$$('[data-time]').forEach(i => i.onchange = () => {
+  if (i.value) light({ theme: 'auto', [i.dataset.time]: i.value });
+  else i.value = look[i.dataset.time];
+});

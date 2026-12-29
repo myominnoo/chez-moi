@@ -1,7 +1,7 @@
 // The rules that change an answer into a safe suggestion. Nothing here touches the page or the files.
 import { extOf } from '../core/disk.js';
 import { isBook, isNote } from '../core/folders.js';
-import { byWords, NONE, options, partName } from './catalog.js';
+import { byWords, NONE, options, partName } from '../core/catalog.js';
 
 // One part of a path. A name from AI or from a field cannot leave its folder or hide a file.
 export const clean = (text, max = 100) => String(text ?? '').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')

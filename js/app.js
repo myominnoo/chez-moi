@@ -1,96 +1,107 @@
-import { flip, glide, loadIcons, icon, settings, theme, toast } from '../lib/shared-ui/js/index.js';
+import { flip, glide, loadIcons, icon, steppers, theme, toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
-import * as store from '../core/folders.js';
 import { ALL, onHome, partFolder, partOf } from '../core/folders.js';
-import { choose as useModel, label, owner } from '../core/ai.js';
 import { enter, tools } from '../core/frame.js';
-import { light, setLight } from '../core/light.js';
+import { startLook } from '../core/look.js';
+import { checkVault, noteLink, onVault, vaultLink, vaultName, vaultOK } from '../core/obsidian.js';
+import { options, saveOptions } from '../core/options.js';
+import * as prefs from '../core/prefs.js';
+import { initSettings } from '../core/settings.js';
+import { mod, named } from '../core/shortcuts.js';
 import { span } from '../core/streak.js';
 import * as disk from './home.js';
 import { home } from './home.js';
-import { ai, connect } from './ai.js';
-import { CATALOG } from './catalog.js';
-import { dropped, intake } from './drop.js';
-import { files, past } from './find.js';
+import { startAI } from './ai.js';
+import { adder, handed } from '../core/add.js';
+import { canOpen } from '../core/mac.js';
+import { browser } from './browse.js';
+import { past, results } from './find.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
-import { button, once, trouble } from './ui.js';
-import '../core/version.js';
+import { button, once, trouble } from '../core/ui.js';
 
-const set = { contents: false, vault: '', agreedAll: '', ...await store.get('settings').catch(() => null) };
-const save = change => {
-  Object.assign(set, change);
-  return store.set('settings', { ...set }).catch(e => toast(`The settings were not saved. ${e.message}`));
-};
-// Home adds and sorts files. Folders finds them: tab is 'files', the ID of a part, or 'past'.
-let tab = 'files', query = '';
-const sort = await sorter({ settings: set, save, rescan: found => rescan(found) }), box = intake(sort);
+// Home shows the day. Folders sorts and opens files: tab is 'review' (To sort), 'files' (Browse), or 'past' (History).
+let tab = '', query = '';
+const ready = () => home.open && !disk.lacking().length;
+const sort = await sorter({ settings: options, save: saveOptions, rescan: found => rescan(found) }), browse = browser({ noteLink });
+const box = adder({
+  ready() {
+    if (ready()) return true;
+    to('home');
+    toast('Open your home folder and create the preset folders first.');
+    return false;
+  },
+  books: (items, progress) => sort.toLibrary(items, progress),
+  async place(items, about) {
+    if (!await sort.add(items, about)) return false;
+    to('folders', 'review');
+  },
+  keep: (items, about, progress) => sort.toInbox(items, about, progress),
+});
 
-/* Light and settings */
+/* Settings */
 loadIcons();
-const press = (group, value) => $$('button', group).forEach(b => b.setAttribute('aria-pressed', b.value === value));
-theme.start({ get: light, save: setLight, apply: () => press($('#lights'), light().theme), say: text => { $('#auto-say').textContent = text; } });
-$('#lights').onclick = e => e.target.closest('button') && theme.set({ theme: e.target.closest('button').value });
-const panel = settings($('#settings'));
-$('#version').textContent = self.CHEZ_MOI;
-$('#contents').checked = set.contents;
-$('#contents').onchange = e => save({ contents: e.target.checked });
+steppers();
+startLook();
+let could = false;
+const page = startAI(() => { draw(); if (home.open && canOpen() !== could) { could = canOpen(); checkVault(home.handle).catch(trouble); } });
+const panel = initSettings({
+  library: { access: async () => !disk.able() ? 'unsupported' : home.open && home.dirs.library ? 'granted' : home.handle && !home.open ? 'prompt' : 'none', name: () => home.dirs.library || '', count: () => 'All books are in this folder.' },
+  change: () => choose(),
+  ai: () => page.link(),
+});
+$('#set-dir').onclick = async () => {
+  if (home.handle && !home.open) await reopen();
+  else { panel.close(); to('home'); }
+  panel.refresh();
+};
+addEventListener('keydown', e => {
+  const key = named(e), typing = e.target.closest?.('input,textarea,select'), find = () => $('#find').focus();
+  if ($('dialog[open]:not(#settings)')) return;
+  const act = mod(e) ? { '/': () => panel.toggle('help'), ',': () => panel.toggle(), ...!panel.isOpen && { f: find, o: box.open } }[key]
+    : typing || e.metaKey || e.ctrlKey || e.altKey ? null : { '?': () => panel.toggle('help'), ...!panel.isOpen && { '/': find } }[key];
+  if (!act) return;
+  e.preventDefault();
+  act();
+});
 
 /* The Library and Obsidian */
-function links() {
-  const own = home.open && home.vault, name = set.vault || own && home.name;
-  $('#open-obsidian').href = name ? `obsidian://open?vault=${encodeURIComponent(name)}` : 'obsidian://open';
-  $('#obsidian-line').textContent = name ? `Your vault “${name}”` : 'The last vault that you opened';
-  const inbox = home.dirs.inbox || '00 Inbox', steps = [
-    [own, `In Obsidian, select “Open folder as vault”, and select ${home.name ? `“${home.name}”` : 'your home folder'}.`],
-    [own?.notes, `In Obsidian, open Settings, “Files and links”. Set “Default location for new notes” to “In the folder specified below”, and select “${inbox}”.`],
-    [own?.attachments, `Set “Default location for new attachments” to the same choice, and select “${inbox}”.`],
-  ];
-  $('#vault-steps').replaceChildren(...steps.map(([done, text]) => { const li = el('li', done ? 'done' : '', text); if (done) li.append(el('b', '', ' Complete')); return li; }));
-  $('#vault-setup').hidden = !home.open || !!(own?.notes && own.attachments);
-}
-function numbers() {
-  $('#numbers').replaceChildren(...CATALOG.flatMap(c => [el('dt', '', `${c.code} ${c.name}`), el('dd', '', c.about)]));
-}
+onVault(() => {
+  const ok = vaultOK();
+  $('#open-obsidian').href = vaultLink() || '#';
+  $('#obsidian-line').textContent = ok ? `Your vault “${vaultName()}”` : 'Your home folder is not a vault yet. See the steps';
+});
+$('#open-obsidian').onclick = e => {
+  if (vaultOK()) return;
+  e.preventDefault();
+  panel.open('apps');
+};
 // The current book and the reading time, from the files of the Library.
 async function current() {
-  $('#now').hidden = true;
+  $('#now').hidden = $('#later').hidden = true;
   if (!home.open || !home.dirs.library) return;
-  const { book, today } = await reading(await partFolder(home.handle, 'library')), time = today >= 60 && `${span(today)} today`;
+  const folder = await partFolder(home.handle, 'library');
+  // The settings of the reader are in the Library folder.
+  prefs.load(folder).catch(console.warn);
+  const { book, today, next } = await reading(folder), time = today >= 60 && `${span(today)} today`;
+  $('#later').hidden = !next.length;
+  $('#later small').textContent = `${count(next.length, 'book')}: ${next.slice(0, 3).join(', ')}${next.length > 3 ? ', and more' : ''}`;
   if (!book && !time) return;
   $('#now').hidden = false;
   $('#now').href = book ? `library/#${book.id}` : 'library/';
   $('#now b').textContent = book ? book.title : 'Library';
   $('#now small').textContent = [book?.author, book && `${book.percent}% read`, time].filter(Boolean).join(', ');
 }
-$('#vault').value = set.vault;
-$('#vault').onchange = e => { save({ vault: e.target.value.trim() }); links(); };
-
-/* AI */
-const model = () => ai.model, models = () => ai.groups.flatMap(g => g.list);
-function showAI() {
-  const all = models(), list = $('#model');
-  list.replaceChildren(...ai.model ? [] : [new Option(all.length ? 'Select a model' : 'No model', '')], ...ai.groups.map(g => {
-    const group = Object.assign(document.createElement('optgroup'), { label: g.server });
-    group.append(...g.list.map(m => new Option(label(m), all.indexOf(m))));
-    return group;
-  }));
-  list.disabled = !all.length;
-  list.value = ai.model ? all.indexOf(ai.model) : '';
-  $('#ai-say').textContent = !ai.checked ? 'The app looks for AI.' : !all.length
-    ? 'No AI is ready. Double-click “Start Chez moi” in the folder of the app, start a local model, or add an API key.'
-    : !ai.model ? 'The app does not select an online model for you. Select one to use it.'
-    : owner(ai.model) ? `Data about your files goes to ${owner(ai.model)}.` : 'This model is on your computer. Data about your files stays here.';
-}
-const reconnect = async () => { ai.checked = false; showAI(); await connect(); showAI(); draw(); };
-$('#model').onchange = e => { ai.model = models()[e.target.value]; useModel(ai.model); showAI(); draw(); };
-$('#ai-check').onclick = reconnect;
+$('#later').onclick = () => { sessionStorage.libraryGo = JSON.stringify({ place: 'all', status: 'later' }); };
+$('#open-sort').onclick = () => to('folders', 'review');
 
 /* Places */
 let place = '';
 const at = () => location.hash === '#folders' ? 'folders' : 'home';
 // One change of the side menu and the content. Only a new place has motion.
 function go() {
+  // Folders opens the items that wait. If there are none, it opens the columns.
+  if (at() === 'folders' && !tab) tab = sort.count() ? 'review' : 'files';
   const now = at() === 'home' ? 'home' : tab, fresh = place && now !== place;
   place = now;
   const change = () => {
@@ -105,9 +116,10 @@ function go() {
   menu(false);
   tools(() => flip($('#side-nav'), 'app', change));
   $('.scroll').scrollTop = 0;
-  enter(...now === 'home' ? $('#home').children : [$('#folder-name'), ...$('#body').children]);
+  enter(...now === 'home' ? $('#home').children : [$('#folder-name'), ...$('#sort').children, ...$('#body').children]);
 }
-const to = (where, part = tab) => { tab = part; if (at() === where) go(); else location.hash = where === 'home' ? '' : where; };
+// Without a part, Folders selects its first part again.
+const to = (where, part = '') => { tab = part; if (at() === where) go(); else location.hash = where === 'home' ? '' : where; };
 $$('#side-nav [data-place]').forEach(b => { b.onclick = () => to(b.dataset.place); });
 $$('#side-nav [data-tab]').forEach(b => { b.onclick = () => to('folders', b.dataset.tab); });
 $$('.brand').forEach(b => { b.onclick = e => { e.preventDefault(); to('home'); }; });
@@ -138,12 +150,28 @@ async function rescan(found) {
   found?.();
   sort.sync();
   draw();
-  links();
+  checkVault(home.handle).catch(trouble);
   current().catch(console.warn);
+  if (place === 'files' && !query) browse.refresh().catch(trouble);
+  parcel();
+}
+let linked;
+// Items that the + dialog of the Library sent to this page.
+async function parcel() {
+  if (!ready()) return;
+  const got = await handed();
+  if (!got?.items.length) return;
+  // Without this, the items come before the app finds the AI, and get no suggestion.
+  await linked;
+  try {
+    if (got.keep) await sort.toInbox(got.items, got.about);
+    else if (!await sort.add(got.items, got.about)) return box.add(async () => got.items);
+    to('folders', 'review');
+  } catch (e) { trouble(e); }
 }
 const choose = once(async () => {
   if (sort.working()) return toast('Stop the AI first.');
-  if (await disk.choose()) { box.reset(); sort.reset(); query = $('#find').value = ''; }
+  if (await disk.choose()) { browse.reset(); sort.reset(); prefs.load(null); query = $('#find').value = ''; }
   await rescan();
 });
 const reopen = once(async () => {
@@ -151,50 +179,34 @@ const reopen = once(async () => {
   else toast('The app needs permission to open the folder.');
 });
 const preset = once(async () => { await disk.create(); await rescan(); toast('The folders are ready.'); });
-$('#change').onclick = choose;
 $('#rescan').onclick = once(() => rescan());
-// All ways to add items go to the drop zone on the home page.
-$('#add').onclick = () => { to('home'); $('#add-files').click(); };
-let over = 0;
-const carries = e => e.dataTransfer?.types.includes('Files');
-addEventListener('dragenter', e => { if (carries(e)) { over++; $('#drop').hidden = false; } });
-addEventListener('dragleave', e => { if (carries(e) && --over <= 0) { over = 0; $('#drop').hidden = true; } });
-addEventListener('dragover', e => { if (carries(e)) e.preventDefault(); });
-addEventListener('drop', e => {
-  if (!carries(e)) return;
-  e.preventDefault();
-  over = 0;
-  $('#drop').hidden = true;
-  const get = dropped(e.dataTransfer);
-  to('home');
-  box.add(get);
-});
-
 /* Drawing */
 function draw() {
-  const ready = home.open && !disk.lacking().length;
-  $('#set-folder').textContent = home.name || 'No folder';
+  const on = ready();
+  if (!on) $('#badge').hidden = true;
   $('#folder-info').textContent = home.open ? count(home.files.length + home.waiting.length, 'file') : home.name;
   $('#folder-info').title = home.name;
   $('#rescan').hidden = !home.open;
-  $('#setup').hidden = ready;
-  $('#intake').hidden = $('#sort').hidden = !ready;
-  if (!ready) {
-    $('#badge').hidden = true;
-    $('#setup').replaceChildren(begin());
-  } else {
-    box.draw();
-    sort.draw();
-  }
+  $('#setup').hidden = on;
+  $('#open-sort').hidden = !on;
+  $('#sort').hidden = !on || place !== 'review';
+  if (!on) $('#setup').replaceChildren(begin());
+  else sort.draw();
   if ($('#folders').hidden) return;
-  $('#folder-name').textContent = tab === 'files' ? 'All files' : tab === 'past' ? 'History' : partOf(tab).name;
-  if (!ready) {
+  $('#folder-name').textContent = { review: 'To sort', files: 'Browse', past: 'History' }[tab];
+  $('#folders').classList.toggle('wide', tab === 'files' && !query);
+  if (!on) {
     const card = el('div', 'card empty'), b = button('Go to Home', 'house', 'solid');
     b.onclick = () => to('home');
     card.append(el('h2', '', 'Open your home folder first'), b);
     $('#body').replaceChildren(card);
-  } else if (tab === 'past') past(sort.undo, () => tab === 'past' && !$('#folders').hidden).catch(trouble);
-  else files(tab, query);
+  } else if (tab === 'review') $('#body').replaceChildren();
+  else if (tab === 'past') past(sort.undo, () => tab === 'past' && !$('#folders').hidden).catch(trouble);
+  else if (query) results(query, path => { query = $('#find').value = ''; draw(); browse.show(path).catch(trouble); });
+  else if (!browse.box.isConnected) {
+    $('#body').replaceChildren(browse.box);
+    browse.refresh().catch(trouble);
+  }
 }
 function begin() {
   const card = el('div', 'card empty'), row = el('div', 'row');
@@ -238,14 +250,12 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; $(
 $('#install').onclick = async () => { await offer?.prompt(); offer = null; $('#install').hidden = true; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(console.warn);
 await disk.restore().catch(console.warn);
-showAI();
-links();
-numbers();
+checkVault(home.handle).catch(trouble);
 current();
 go();
+linked = page.link().catch(console.warn);
 if (home.open) await rescan().catch(trouble);
-connect().then(() => { showAI(); draw(); });
 // The Library changes its files while this page waits behind it.
-addEventListener('pageshow', e => { if (e.persisted) { theme.refresh(); if (home.open) once(rescan)(); } });
+addEventListener('pageshow', e => { if (e.persisted && home.open) once(rescan)(); });
 onHome(() => location.reload());
 document.documentElement.dataset.ready = '1';

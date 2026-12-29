@@ -1,0 +1,95 @@
+/* The Settings window. lib/shared-ui has the frame of the window, and these are the parts of Chez moi. */
+#goals-days button { min-width: 0; padding: 0; }
+#auto-times { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+#auto-times label { display: flex; align-items: center; gap: 10px; }
+#auto-times input { width: auto; }
+#auto-say { font-size: 14px; }
+#auto-light>* { animation: rise .32s var(--glide) backwards; }
+#auto-light .seg { max-width: 400px; }
+#chat-set label { display: block; margin-bottom: 12px; color: var(--soft); }
+#chat-set :is(input,select,textarea) { margin-top: 4px; color: var(--ink); }
+#key-list, #agent-list { display: grid; gap: 10px; margin-bottom: 12px; }
+[data-service], [data-agent] {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 0 0 .5px var(--line);
+}
+#chat-set h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+[data-service] .state.bad { color: var(--accent)!important; }
+#chat-set [data-agent] p { margin-bottom: 10px; }
+#chat-set [data-agent] p:last-child { margin: 0; }
+#agent-list>p { margin: 0; }
+.command { display: flex; align-items: center; gap: 10px; }
+.command code {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.command button { flex: none; }
+#agent-list .start { justify-self: start; }
+[data-service] .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+[data-service] .get { color: var(--accent); font-size: 14px; padding: 10px 0; }
+#chat-set .check { display: flex; margin-bottom: 6px; color: var(--ink); }
+#chat-set .check input { margin: 0; }
+#prompt-list textarea { field-sizing: content; max-height: 200px; }
+#about-top { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+#about-top img { border-radius: 14px; }
+#about-top b { font: 600 22px/1.2 var(--serif); }
+#about-top p { margin: 4px 0 0; }
+.settings-body p a { color: var(--accent); }
+.settings-body section[data-page=about]>p { max-width: 460px; }
+#keys h3 { margin-top: 0; }
+#set-sample {
+  height: 132px;
+  overflow: hidden;
+  max-width: 460px;
+  margin-bottom: 18px;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--line);
+  -webkit-mask: linear-gradient(#000 75%,#0000 98%);
+  mask: linear-gradient(#000 75%,#0000 98%);
+}
+#set-sample p { font-size: inherit; color: var(--page-ink); margin: 0; }
+#look-row { max-width: 460px; display: grid; gap: 8px; margin-bottom: 18px; }
+#look-row label { font-size: 14px; color: var(--soft); }
+#look-row input { margin-top: 6px; color: var(--ink); }
+#look-bad { color: var(--accent); }
+#keys-list { columns: 240px 2; column-gap: 32px; }
+#keys-list section { break-inside: avoid; padding-bottom: 14px; }
+#keys-list h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--soft); }
+#keys-list ul { list-style: none; margin: 0; padding: 0; }
+#keys-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  border-bottom: .5px solid var(--line);
+}
+#keys-list li:last-child { border: 0; }
+#keys-list li span+span { flex: none; color: var(--soft); font-size: 13px; }
+#numbers { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; }
+#numbers dt { font-weight: 600; }
+#numbers dd { margin: 0; color: var(--soft); }
+#vault-steps { padding-left: 24px; list-style: decimal; }
+#vault-steps li { margin: 0 0 8px; }
+.settings-body>section>h3:first-child { margin-top: 0; }
+.settings-body :is(.tile,details)+p, .settings-body .field+p { margin-top: 10px; }
+.settings-body details.card { margin: 14px 0; padding: 14px 16px; border-radius: 16px; }
+.settings-body details.card summary { display: list-item; list-style: disclosure-closed inside; min-height: 0; padding: 0; cursor: pointer; font-weight: 600; }
+.settings-body details.card summary::before { content: none; }
+.settings-body details.card[open] summary { list-style-type: disclosure-open; }
+.settings-body details.card summary::-webkit-details-marker { display: revert; }
+.settings-body details.card>p { margin: 10px 0; }
+.settings-body #vault { margin-top: 6px; }
+@media (max-width: 700px) {
+  #goals-days { grid-auto-flow: row; grid-template-columns: repeat(4,1fr); }
+  .settings-body .viewset { display: none; }
+}

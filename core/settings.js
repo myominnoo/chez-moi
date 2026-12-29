@@ -1,0 +1,49 @@
+// Opens the Settings window (window.js), and fills in the parts that only the window shows.
+import './window.js';
+import './version.js';
+import { settings, toast } from '../lib/shared-ui/js/index.js';
+import { CATALOG } from './catalog.js';
+import { $, el } from './dom.js';
+import { homeFolder } from './folders.js';
+import { initLookup } from './lookup.js';
+import { checkVault } from './obsidian.js';
+import { options, saveOptions } from './options.js';
+import './goals.js';
+import './plain.js';
+import './prompts.js';
+import './shortcuts.js';
+import { once, trouble } from './ui.js';
+
+// library: { access(), name(), count() } tells about the Library folder. change() selects a different home folder. ai() looks for AI again.
+export function initSettings({ library, change, ai, before }) {
+  async function folders() {
+    const h = await homeFolder(), how = await library.access(), name = library.name();
+    $('#set-home').textContent = h?.name || 'No folder';
+    $('#change').textContent = h ? 'Change' : 'Select';
+    $('#set-folder').textContent = name || 'No Library folder';
+    $('#set-count').textContent = name ? library.count() : 'Create the folders on the Home page. Then your books, notes, and reading places stay together there.';
+    $('#set-dir').hidden = how === 'unsupported' || !!name && how !== 'prompt';
+    $('#set-dir span').textContent = how === 'prompt' ? 'Allow' : 'Set up folders';
+    $('#set-saved').textContent = {
+      granted: 'The app saves highlights and notes as a Markdown file beside each book. Reading places and settings are in the .chez-moi folder there.',
+      prompt: 'The app saves notes beside each book. The browser asks you to allow the folder again before the app can save.',
+      none: 'Create the folders to write notes. Each book gets its own Markdown file.',
+      unsupported: 'This browser cannot save files in a folder. Use Chrome or Edge on a computer to keep notes.',
+    }[how];
+  }
+  // The version comes from the app. The offline copy has its own version (sw.js), which can be newer than this page.
+  async function version() {
+    const now = self.CHEZ_MOI, all = await globalThis.caches?.keys().catch(() => []) || [], order = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+    const saved = all.map(k => /^chez-moi-(\d+(?:\.\d+)+)$/.exec(k)?.[1]).filter(Boolean).sort(order).at(-1);
+    $('#set-version').textContent = `Version ${now}. ${!saved ? 'Not saved for use offline yet.' : order(saved, now) > 0 ? `Version ${saved} is ready. Reload the page to use it.` : saved === now ? 'Saved for use offline.' : 'The app saves it for use offline now.'}`;
+  }
+  const show = { ai, folders, about: version, apps: async () => checkVault(await homeFolder()) };
+  const setup = settings($('#settings'), { before, onPart: name => Promise.resolve(show[name]?.()).catch(trouble) });
+  setup.refresh = () => { if (setup.isOpen && setup.part === 'folders') folders().catch(trouble); };
+  $('#numbers').append(...CATALOG.flatMap(c => [el('dt', '', `${c.code} ${c.name}`), el('dd', '', c.about)]));
+  $('#contents').checked = options.contents;
+  $('#contents').onchange = e => saveOptions({ contents: e.target.checked }).catch(err => toast(`The settings were not saved. ${err.message}`));
+  $('#change').onclick = once(async () => { await change(); setup.refresh(); });
+  setup.lookup = initLookup();
+  return setup;
+}

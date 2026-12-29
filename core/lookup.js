@@ -1,6 +1,8 @@
 // Look up: opens a selected word in an online dictionary, in a small window beside the book. Only that word is sent, and only
 // when the reader asks. The same window is used again for the next word.
-import { $, $$ } from '../../core/dom.js';
+import './window.js';
+import { $, $$ } from './dom.js';
+import { toast } from '../lib/shared-ui/js/index.js';
 import * as prefs from './prefs.js';
 const USUAL = { on: true, url: 'https://myordbok.com/definition?q=%s' };
 // A word or a short phrase, without the marks around it. A sentence is not something a dictionary has.
@@ -14,13 +16,16 @@ function usable(url) {
   try { return url.includes('%s') && new URL(url.replace('%s', 'word')).protocol === 'https:'; } catch { return false; }
 }
 
-export function initLookup({ toast }) {
+// The main page has only the settings, and not the button (#mark-look).
+export function initLookup() {
   const conf = { ...USUAL, ...prefs.get('lookup', {}) }, b = $('#mark-look'), box = $('#look-url');
   let now = '';
   const site = () => new URL(conf.url.replace('%s', '')).hostname.replace(/^www\./, '');
   function draw() {
-    b.hidden = !conf.on || !now;
-    b.title = `Look up “${now}” on ${site()} (D)`;
+    if (b) {
+      b.hidden = !conf.on || !now;
+      b.title = `Look up “${now}” on ${site()} (D)`;
+    }
     $('#look-row').hidden = !conf.on;
     $$('#look-on button').forEach(x => x.setAttribute('aria-pressed', x.value === String(conf.on)));
     if (document.activeElement !== box) box.value = conf.url;
@@ -35,7 +40,7 @@ export function initLookup({ toast }) {
     draw();
   });
   if (!usable(conf.url)) conf.url = USUAL.url;
-  b.onclick = () => {
+  if (b) b.onclick = () => {
     const w = 460, h = Math.min(760, screen.availHeight), x = Math.max(0, screenX + outerWidth - w), y = screenY + 60;
     const win = open(
       conf.url.replace('%s', () => encodeURIComponent(now)),

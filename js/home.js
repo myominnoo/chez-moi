@@ -1,13 +1,15 @@
 // The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
 // file moves. Thus the history is correct also when the window closes during the work.
 import { dirAt, extOf, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
-import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, PARTS, setHome } from '../core/folders.js';
+import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome } from '../core/folders.js';
+import { vaultState } from '../core/obsidian.js';
 import { clean, rename } from './para.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
-// The most files in one folder that the app copies or moves as one item.
-export const MOST = 5000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
+export const hidden = name => SKIP.test(name);
+// The Mac shows these folders as one file.
+export const isBundle = name => BUNDLE.test(name);
 const alone = fn => navigator.locks.request('chez-moi-files', fn);
 
 export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false, vault: null };
@@ -22,12 +24,10 @@ export async function allow() {
   return home.open = await permit(home.handle);
 }
 export async function choose() {
-  const h = await showDirectoryPicker({ id: 'chez-moi', mode: 'readwrite' });
-  for await (const name of h.keys()) if (name === '.git') throw new Error('This folder is a code repository. Select a different folder.');
+  const was = home.handle, h = await pickHome();
   // The suggestions are for the paths in one folder only.
-  const same = await home.handle?.isSameEntry(h);
+  const same = await was?.isSameEntry(h);
   Object.assign(home, { handle: h, name: h.name, open: true });
-  await setHome(h);
   return !same;
 }
 export const lacking = () => ALL.filter(p => !home.dirs[p.id]);
@@ -42,11 +42,6 @@ const look = async (h, path) => {
   const f = await h.getFile();
   return { path, name: h.name, size: f.size, changed: f.lastModified };
 };
-// The two settings of Obsidian that put new notes and attachments in the Inbox. The app only reads them.
-async function vaultState(inbox) {
-  const conf = await readJSON(home.handle, '.obsidian/app.json').catch(() => null) || {}, same = p => !!inbox && String(p || '').replace(/^\/|\/$/g, '') === inbox;
-  return { notes: conf.newFileLocation === 'folder' && same(conf.newFileFolderPath), attachments: same(conf.attachmentFolderPath) };
-}
 // The names of the files that notes link to. A different name can break these links.
 export async function linked() {
   const out = new Set(), notes = home.vault ? [...home.files, ...home.waiting.flatMap(f => f.folder ? f.paths.map(p => ({ path: join(f.path, p), name: nameOf(p) })) : [f])].filter(f => isNote(f.name)) : [];
@@ -82,7 +77,7 @@ async function whole(dir, path) {
 export async function scan() {
   const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
   const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false, vault: null };
-  if (top.some(e => e.name === '.obsidian' && e.kind === 'directory')) next.vault = await vaultState(next.dirs.inbox);
+  next.vault = await vaultState(home.handle, next.dirs.inbox);
   const known = Object.values(next.dirs);
   next.others = names.filter(n => !known.includes(n));
   const wait = async (e, path) => {

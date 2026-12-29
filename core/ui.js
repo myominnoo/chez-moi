@@ -1,6 +1,6 @@
-// Small parts that the pages of Chez moi share.
+// Small parts that all pages share.
 import { icon, toast } from '../lib/shared-ui/js/index.js';
-import { el } from '../core/dom.js';
+import { el } from './dom.js';
 export const button = (text, sign, className = 'quiet') => {
   const b = el('button', className);
   b.type = 'button';

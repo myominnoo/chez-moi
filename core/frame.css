@@ -166,6 +166,29 @@ body { height: 100dvh; overflow: hidden; }
   #brand-top img { width: 40px; height: 40px; }
 }
 
+/* The + dialog and the drop on a page. */
+#adder { --w: 560px; }
+#adder .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 14px 6px 24px; }
+#adder .bar h2 { margin: 0; }
+#adder-body { display: grid; gap: 14px; padding: 6px 24px 24px; }
+#adder .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#adder .note { margin: 0; color: var(--soft); font-size: 14px; }
+#adder .note:empty { display: none; }
+#adder .zone { display: grid; justify-items: center; gap: 14px; padding: 34px 20px; border: 2px dashed var(--line); border-radius: var(--r-tile); text-align: center; }
+#adder .zone>svg { width: 32px; height: 32px; color: var(--accent); }
+#adder .zone p { margin: 0; font: 600 19px var(--serif); }
+#adder .zone .row { justify-content: center; }
+#adder .list { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; }
+#adder .list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+#adder .list li+li { border-top: .5px solid var(--line); }
+#adder .list svg { flex: none; width: 17px; height: 17px; color: var(--soft); }
+#adder .list span { min-width: 0; overflow-wrap: anywhere; }
+#adder .list small { display: block; font-size: 14px; color: var(--soft); }
+#adder .list button { margin-left: auto; }
+#adder textarea { width: 100%; resize: vertical; }
+#drop { position: fixed; inset: 12px; z-index: 9; display: grid; place-items: center; border: 3px dashed var(--accent); border-radius: var(--r-dialog); background: color-mix(in srgb,var(--desk) 88%,transparent); font: 600 22px var(--serif); pointer-events: none; }
+#drop[hidden] { display: none; }
+
 /* The change from one page to a different page. The frame is the same on the two pages, so only the content moves. */
 @view-transition { navigation: auto; }
 ::view-transition-group(page) { animation: none; }

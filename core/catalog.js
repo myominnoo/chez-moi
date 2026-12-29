@@ -1,6 +1,6 @@
 // The catalog of PARA folders. Each folder has a number, as the subjects in the Library have. An AI model selects a
 // name from this list, and the app adds the number and makes the path. Thus a model cannot make up a folder. Areas are 20 to 29, and Resources are 30 to 39.
-import { PARTS, plain } from '../core/folders.js';
+import { PARTS, plain } from './folders.js';
 export const CATALOG = [
   { code: '20', part: 'areas', name: 'Journal', about: 'diary entries and daily notes', words: /\b(diary|journal)\b/i },
   { code: '21', part: 'areas', name: 'Health', about: 'your medical records, test results, exercise, diet, sleep', words: /\b(medical|prescription|vaccin\w*|dentist|doctor|hospital|blood test|workout|x-?ray)\b/i },
