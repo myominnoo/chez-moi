@@ -1,0 +1,64 @@
+/* The layout of Chez moi. The shared look is in lib/shared-ui. */
+#top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; pointer-events: none; }
+#top>* { pointer-events: auto; }
+#brand { padding: 0 10px 0 4px; font: 600 20px var(--serif); }
+#brand img { border-radius: 11px; }
+#places>* { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-radius: var(--r-button); padding: 0 18px; font-weight: 600; color: inherit; text-decoration: none; }
+#places a:hover { background: var(--fill); }
+#places button[aria-current=page] { background: var(--ink); color: var(--desk); }
+#badge { min-width: 22px; padding: 1px 7px; border-radius: 11px; background: var(--accent); color: var(--on); font-size: 12px; }
+main { max-width: 980px; margin: 0 auto; padding: 16px 24px 120px; }
+h1 { font: 600 30px/1.2 var(--serif); }
+#home h2 { font: 600 20px/1.3 var(--serif); margin: 32px 0 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.card.app { display: flex; align-items: center; gap: 16px; padding: 20px; color: inherit; text-decoration: none; transition: box-shadow .2s; }
+.card.app:hover { box-shadow: 0 0 0 1px var(--accent); }
+.app>svg:first-child { width: 28px; height: 28px; color: var(--accent); }
+.app>span { flex: 1; min-width: 0; }
+.app>svg:last-child { width: 17px; height: 17px; color: var(--soft); }
+.app b { display: block; font: 600 18px var(--serif); }
+small { font-size: 14px; color: var(--soft); }
+.bar { display: flex; align-items: center; gap: 10px; }
+#work .bar { margin-bottom: 18px; }
+#work .bar h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#tabs { max-width: 480px; margin-bottom: 20px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.note { margin: 12px 0; color: var(--soft); font-size: 14px; }
+.stack { display: grid; gap: 12px; }
+.empty { padding: 36px 28px; display: grid; gap: 14px; justify-items: start; }
+.empty h2 { font: 600 22px var(--serif); }
+.actions { position: sticky; top: 84px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-radius: var(--r-dialog); padding: 6px; margin-bottom: 14px; }
+.actions .say { flex: 1; min-width: 140px; padding: 0 12px; font-size: 14px; color: var(--soft); }
+.file { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; padding: 16px; }
+.file .check { margin: 0; align-items: flex-start; min-height: 24px; }
+.file .old { overflow-wrap: anywhere; font-weight: 600; }
+.file .why { grid-column: 2; font-size: 14px; color: var(--soft); }
+.file .to { grid-column: 2; display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 10px; margin-top: 8px; }
+.doubt { color: var(--accent); }
+.parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.parts button { display: grid; justify-content: start; justify-items: start; gap: 6px; padding: 14px; border-radius: var(--r-tile); background: var(--card); box-shadow: 0 0 0 .5px var(--line); text-align: left; }
+.parts button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
+.parts svg { color: var(--accent); }
+.list { padding: 6px 0; }
+.list li { display: flex; gap: 12px; align-items: center; padding: 9px 16px; }
+.list li+li { border-top: .5px solid var(--line); }
+.list svg { width: 17px; height: 17px; color: var(--soft); }
+.list span { min-width: 0; overflow-wrap: anywhere; }
+.list small { display: block; }
+.preset li { display: flex; gap: 12px; align-items: center; padding: 6px 0; }
+.preset svg { color: var(--accent); }
+.preset small { display: block; }
+details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; overflow-wrap: anywhere; }
+.past { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+#drop { position: fixed; inset: 12px; z-index: 9; display: grid; place-items: center; border: 3px dashed var(--accent); border-radius: var(--r-dialog); background: color-mix(in srgb, var(--desk) 88%, transparent); font: 600 22px var(--serif); pointer-events: none; }
+.settings-body p.soft { font-size: 14px; margin: 10px 0 16px; }
+@media (max-width: 640px) {
+  #top { padding: 12px; }
+  #brand span { display: none; }
+  #places>* { padding: 0 11px; font-size: 14px; }
+  #places svg { display: none; }
+  main { padding: 12px 14px 80px; }
+  .file .to { grid-template-columns: 1fr; }
+}
+#now { margin-top: 20px; }

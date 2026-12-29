@@ -1,0 +1,152 @@
+// The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
+// file moves. Thus the history is correct also when the window closes during the work.
+import { dirAt, extOf, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
+import { able, ALL, allow as permit, allowed, homeFolder, INBOX, isBook, LIBRARY_INBOX, PARTS, place, setHome } from '../core/folders.js';
+import { clean, rename } from './para.js';
+const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
+const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
+const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
+const alone = fn => navigator.locks.request('chez-moi-files', fn);
+
+export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false };
+export { able };
+
+export async function restore() {
+  home.handle = await homeFolder();
+  home.name = home.handle?.name || '';
+  home.open = await allowed(home.handle);
+}
+export async function allow() {
+  return home.open = await permit(home.handle);
+}
+export async function choose() {
+  const h = await showDirectoryPicker({ id: 'chez-moi', mode: 'readwrite' });
+  for await (const [name] of h.entries()) {
+    if (name === '.git') throw new Error('This folder is a code repository. Select a different folder.');
+    if (name === '.obsidian') throw new Error('This folder is an Obsidian vault. Select the folder that contains it, or a different folder.');
+  }
+  // The suggestions are for the paths in one folder only.
+  const same = await home.handle?.isSameEntry(h);
+  Object.assign(home, { handle: h, name: h.name, open: true });
+  await setHome(h);
+  return !same;
+}
+export const lacking = () => ALL.filter(p => !home.dirs[p.id]);
+export const create = () => alone(async () => {
+  for (const p of lacking()) await home.handle.getDirectoryHandle(p.dir, { create: true });
+});
+
+async function list(dir) {
+  const out = [];
+  for await (const e of dir.values()) out.push(e);
+  return out.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+}
+const look = async (h, path) => {
+  const f = await h.getFile();
+  return { path, name: h.name, size: f.size, changed: f.lastModified };
+};
+// Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
+export async function scan() {
+  const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
+  const next = { dirs: place(names), files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false };
+  const known = Object.values(next.dirs);
+  next.others = names.filter(n => !known.includes(n));
+  const wait = async (e, path) => {
+    try { next.waiting.push(await look(e, path)); } catch (x) { if (x.name !== 'NotFoundError') console.warn(path, x); }
+  };
+  for (const e of top) if (e.kind === 'file' && !SKIP.test(e.name)) await wait(e, e.name);
+  if (next.dirs.inbox) for (const e of await list(await home.handle.getDirectoryHandle(next.dirs.inbox))) {
+    if (SKIP.test(e.name)) continue;
+    if (e.kind === 'file') await wait(e, join(next.dirs.inbox, e.name));
+    else next.inboxDirs++;
+  }
+  async function walk(dir, path, part) {
+    const all = await list(dir);
+    if (all.some(e => e.name === '.git')) return void next.repos++;
+    for (const e of all) {
+      if (next.files.length >= LIMIT) return void (next.full = true);
+      if (SKIP.test(e.name) || e.name === 'node_modules') continue;
+      if (e.kind === 'file') next.files.push({ path: join(path, e.name), name: e.name, part });
+      else if (!BUNDLE.test(e.name)) await walk(e, join(path, e.name), part);
+    }
+  }
+  for (const p of PARTS) if (next.dirs[p.id]) {
+    const dir = await home.handle.getDirectoryHandle(next.dirs[p.id]);
+    next.subs[p.id] = (await list(dir)).filter(e => e.kind === 'directory' && !SKIP.test(e.name) && !BUNDLE.test(e.name)).map(e => e.name);
+    await walk(dir, next.dirs[p.id], p.id);
+  }
+  Object.assign(home, next);
+}
+// The start of a text file, for the AI. The app reads it only when the user permits it.
+export async function startOf(f) {
+  if (!/^\.(txt|md|markdown|csv|tsv|json|rtf|html?|log|tex)$/i.test(extOf(f.name))) return '';
+  const h = await find(home.handle, f.path);
+  return h ? (await (await h.getFile()).slice(0, 2400).text()).replace(/\s+/g, ' ').slice(0, 600) : '';
+}
+
+/* Moves */
+export const history = async () => (await readJSON(home.handle, LOG))?.batches || [];
+async function log(change) {
+  const batches = (await readJSON(home.handle, LOG))?.batches || [];
+  await write(home.handle, LOG, JSON.stringify({ version: 1, batches: change(batches).slice(-KEEP) }, null, 1));
+}
+// rows: [{ path, part, sub, name }]. Gives { id, moved, failed: [{ path, error }] }.
+export const apply = rows => alone(async () => {
+  if (!await allow()) throw new Error('The app does not have permission to change this folder.');
+  const moves = [], failed = [], promised = new Set();
+  for (const r of rows) {
+    const dir = home.dirs[r.part];
+    if (!dir || r.part === INBOX.id) { failed.push({ path: r.path, error: 'It has no folder.' }); continue; }
+    // Only the Library sorts books.
+    const sub = r.part === 'library' && isBook(nameOf(r.path)) ? LIBRARY_INBOX : clean(r.sub, 60);
+    const wanted = join(dir, sub, rename(nameOf(r.path), r.name)), to = await free(home.handle, wanted, promised);
+    promised.add(fold(to));
+    moves.push({ from: r.path, to });
+  }
+  if (!moves.length) return { moved: 0, failed };
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  await log(b => [...b, { id, time: Date.now(), moves }]);
+  const done = [];
+  for (const m of moves) try {
+    await move(home.handle, m.from, m.to);
+    done.push(m);
+  } catch (e) {
+    console.warn(m, e);
+    failed.push({ path: m.from, error: e.message });
+  }
+  if (done.length < moves.length) await log(b => b.flatMap(x => x.id !== id ? [x] : done.length ? [{ ...x, moves: done }] : []));
+  return { id, moved: done.length, failed };
+});
+// Moves the files of one batch back. A file that is not there now, or whose old place is in use, stays in its place.
+export const undo = id => alone(async () => {
+  if (!await allow()) throw new Error('The app does not have permission to change this folder.');
+  const batch = (await history()).find(b => b.id === id), left = [];
+  if (!batch || batch.undone) return { back: 0, left: 0 };
+  let back = 0;
+  for (const m of [...batch.moves].reverse()) try {
+    if (!await find(home.handle, m.to) || await taken(home.handle, m.from) && fold(m.from) !== fold(m.to)) { left.push(m); continue; }
+    await move(home.handle, m.to, m.from);
+    back++;
+  } catch (e) {
+    console.warn(m, e);
+    left.push(m);
+  }
+  if (back) await log(b => b.map(x => x.id === id ? { ...x, undone: Date.now(), left: left.length } : x));
+  return { back, left: left.length };
+});
+// Copies files into the Inbox. The original files stay in their place.
+export const take = files => alone(async () => {
+  if (!await allow()) throw new Error('The app does not have permission to change this folder.');
+  let added = 0;
+  const failed = [], dir = home.dirs.inbox;
+  for (const f of files) try {
+    const path = await free(home.handle, join(dir, rename(f.name, f.name)));
+    await write(home.handle, path, f);
+    if ((await (await find(home.handle, path)).getFile()).size !== f.size) throw new Error('The copy is not complete.');
+    added++;
+  } catch (e) {
+    console.warn(f.name, e);
+    failed.push(f.name);
+  }
+  return { added, failed };
+});

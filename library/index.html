@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-mode="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Library · Chez moi</title>
+<meta name="apple-mobile-web-app-title" content="Chez moi">
+<meta name="description" content="A quiet, offline reader for EPUB and PDF.">
+<meta name="theme-color" content="#e4dfea">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../lib/shared-ui/shared-ui.css">
+<link rel="stylesheet" href="app.css">
+<link rel="preload" href="../lib/shared-ui/icons.svg" as="fetch" type="image/svg+xml" crossorigin>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<svg hidden>
+  <!-- The icons that only Chez moi uses. The others are in lib/shared-ui/icons.svg. Lucide 1.96.0, https://lucide.dev, ISC License. See icons/LUCIDE-LICENSE.txt. -->
+  <defs>
+    <symbol id="i-book-a" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+    <symbol id="i-highlighter" viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
+    <symbol id="i-book-text" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M8 11h8"/><path d="M8 7h6"/></symbol>
+  </defs>
+</svg>
+
+<main id="library">
+  <div id="shelf-scroll">
+    <section id="empty" hidden>
+      <h2>Your library is empty</h2>
+      <p>Drop an EPUB or PDF anywhere on this page, or add one. Your books, notes and reading places stay in the Library folder of Chez moi.</p>
+      <div><button class="solid" data-dir><svg><use href="#i-folder-open"/></svg>Open the Library folder</button><button class="quiet" data-pick><svg><use href="#i-file-plus"/></svg>Add book</button><button id="sample" class="quiet"><svg><use href="#i-book-open"/></svg>Open the short guide</button></div>
+    </section>
+    <ul id="shelf"></ul>
+    <p id="none" class="soft" role="status" hidden></p>
+    <section id="all-notes" hidden></section>
+    <section id="home-page" aria-label="Reading" hidden><h2>Reading</h2><div id="home-in"><div id="home-now"></div><div id="home-also" hidden></div><div id="time-body"></div></div></section>
+    <section id="organise" aria-label="Organise" hidden><h2>Organise</h2><div id="org-body"></div></section>
+  </div>
+  <nav id="side-nav" class="g" aria-label="Library">
+    <h1><a class="brand" href="../" title="Go to Chez moi"><img src="../icons/icon-192.png" alt="" width="38" height="38"><span>Chez moi</span></a></h1>
+    <button data-place="home"><svg><use href="#i-book-open"/></svg>Reading<b id="streak" class="count" hidden></b></button>
+    <button data-place="all"><svg><use href="#i-library"/></svg>All books</button>
+    <button data-place="notes"><svg><use href="#i-notebook-pen"/></svg>Notes</button>
+    <button data-place="organise"><svg><use href="#i-wand-sparkles"/></svg>Organise<b id="org-count" hidden></b></button>
+    <section id="folder" aria-label="Library folder">
+      <h2>Subjects</h2>
+      <div id="folder-scroll"><ul id="folder-dirs"></ul></div>
+      <button id="drop-other" hidden><svg><use href="#i-tag"/></svg><span>Another subject…</span></button>
+      <div class="row"><p id="folder-info" role="status"></p><button id="rescan" aria-label="Rescan the folder" title="Rescan the folder" hidden><svg><use href="#i-refresh-cw"/></svg></button><button id="pick-dir" data-dir><svg><use href="#i-folder-open"/></svg><span>Set up folders</span></button></div>
+    </section>
+    <button id="install" class="quiet" hidden><svg><use href="#i-download"/></svg>Install app</button>
+  </nav>
+  <div id="tools">
+    <button id="b-menu" class="g" aria-label="Library menu" title="Library menu" aria-controls="side-nav" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+    <a id="brand-top" class="brand" href="../" aria-label="Go to Chez moi" title="Go to Chez moi"><img src="../icons/icon-192.png" alt="" width="44" height="44"></a>
+    <div id="status" class="g cap" role="group" aria-label="Show"><button data-status="all">All</button><button data-status="reading">Reading</button><button data-status="done">Finished</button></div>
+    <div id="org-tabs" class="g cap" role="group" aria-label="Organise" hidden><button data-org="review"><svg><use href="#i-list-checks"/></svg><span>To review</span></button><button data-org="twins"><svg><use href="#i-files"/></svg><span>Duplicates</span></button><button data-org="archived"><svg><use href="#i-archive"/></svg><span>Archive</span></button><button data-org="past"><svg><use href="#i-history"/></svg><span>History</span></button></div>
+    <label id="find-box" class="g firm cap"><svg><use href="#i-search"/></svg><input id="find" type="search" aria-label="Search books and notes" placeholder="Search"></label>
+    <div class="g cap"><p id="ai-line" role="status" hidden><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span></span></p><button data-settings aria-label="Settings" title="Settings"><svg><use href="#i-settings"/></svg></button><button data-light aria-label="Change light" title="Change light"></button></div>
+    <label class="pick g" title="Sort books"><svg><use href="#i-arrow-up-down"/></svg><select id="sort" aria-label="Sort books"><option value="recent">Recently read</option><option value="title">Title</option><option value="author">Author</option><option value="subject">Subject</option></select></label>
+    <button id="add" class="g" data-pick aria-label="Add book" title="Add books"><svg><use href="#i-plus"/></svg></button>
+  </div>
+  <div id="org-bar" class="g firm" role="status" hidden><span id="org-say"></span><button id="org-stop" class="quiet" hidden><svg><use href="#i-square"/></svg>Stop</button><button id="org-do" class="solid"><svg><use href="#i-folder-pen"/></svg>Rename and file</button></div>
+</main>
+
+<main id="reader" hidden>
+  <header>
+    <div class="g cap"><button id="home" aria-label="Back to library" title="Back to library"><svg><use href="#i-chevron-left"/></svg></button></div>
+    <p class="g cap"><strong id="title"></strong><span id="chapter"></span></p>
+    <button id="undo" class="g" aria-label="Return to where you were" title="Return to where you were" hidden><svg><use href="#i-undo-2"/></svg><span>Return</span></button>
+    <div class="g cap end">
+      <button id="pen" aria-pressed="false" aria-label="Mark sentences" title="Mark sentences: tap any sentence (M)"><svg><use href="#i-highlighter"/></svg></button>
+      <button id="b-zoom" class="for-pdf" aria-label="Zoom" title="Zoom" aria-expanded="false"><svg><use href="#i-zoom-in"/></svg><span></span></button>
+      <button id="b-focus" aria-label="Focus timer" title="Focus timer (P)" aria-expanded="false"><span class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="18" pathLength="100"/></svg><svg aria-hidden="true"><use href="#i-timer"/></svg></span></button>
+      <button id="b-type" aria-label="Page settings" title="Page settings" aria-expanded="false"><svg><use href="#i-a-large-small"/></svg></button>
+      <button data-light aria-label="Change light" title="Change light"></button>
+      <button id="full" aria-label="Full screen" title="Full screen"><svg class="to-full"><use href="#i-maximize"/></svg><svg class="to-window"><use href="#i-minimize"/></svg></button>
+      <button id="b-lock" data-lock aria-label="Lock the screen" title="Lock the screen (K)"><svg><use href="#i-lock"/></svg></button>
+      <button id="b-set" data-settings aria-label="Settings" title="Settings"><svg><use href="#i-settings"/></svg></button>
+      <button id="b-side" aria-label="Notes and Ask AI" title="Notes and Ask AI" aria-expanded="false"><svg><use href="#i-panel-right"/></svg></button>
+    </div>
+  </header>
+  <div id="stage"><div id="wait" role="status" hidden>Opening…</div><div id="margin" role="group" aria-label="Notes on this page"></div></div>
+  <div id="need" class="g firm" role="status" hidden><span></span><button id="need-go" class="solid"></button><button id="need-no" aria-label="Not now" title="Not now"><svg><use href="#i-x"/></svg></button></div>
+  <aside id="contents" class="g firm" aria-label="Contents" inert>
+    <div class="head"><h2>Contents</h2><button data-close aria-label="Close contents" title="Close contents"><svg><use href="#i-x"/></svg></button></div>
+    <ol id="toc"></ol>
+    <p id="toc-none" class="soft" hidden>This PDF has no list of contents. Use the slider to move through it.</p>
+  </aside>
+  <section id="type" class="g firm" aria-label="Page settings" inert>
+    <div class="head"><h2>Page settings</h2><button data-close aria-label="Close page settings" title="Close page settings"><svg><use href="#i-x"/></svg></button></div>
+    <fieldset><legend>Light</legend><div class="seg swatches" data-set="theme">
+      <button value="auto"><svg><use href="#i-sun-moon"/></svg>Auto</button><button value="light">Day</button><button value="sepia">Sepia</button><button value="dark">Night</button></div></fieldset>
+    <fieldset class="viewset"><legend>Pages</legend><div class="seg" data-set="view">
+      <button value="single">One</button><button value="double">Two</button></div></fieldset>
+    <fieldset class="for-pdf"><legend>Move through the PDF</legend><div class="seg" data-set="scroll">
+      <button value="off">Page by page</button><button value="on">Continuous</button></div></fieldset>
+    <fieldset class="for-text"><legend>Typeface</legend><div class="seg pairs" data-set="font"></div></fieldset>
+    <div class="for-text slide">Size <output data-out="size"></output><input id="size" data-range="size" type="range" min="12" max="36" step="1"></div>
+    <button id="type-focus" class="quiet"><svg><use href="#i-timer"/></svg>Focus timer</button>
+    <button id="type-lock" class="quiet" data-lock><svg><use href="#i-lock"/></svg>Lock the screen</button>
+    <button class="quiet" data-settings><svg><use href="#i-settings"/></svg>More settings</button>
+  </section>
+  <section id="focus" class="g firm" aria-label="Focus timer" inert>
+    <div class="head"><h2>Focus timer</h2><button data-close aria-label="Close focus timer" title="Close focus timer"><svg><use href="#i-x"/></svg></button></div>
+    <div id="focus-now" hidden><time id="focus-left" role="timer"></time><p role="status"></p></div>
+    <div id="focus-set"><div class="slide">Read for <output></output><input data-goal="focus" type="range" min="5" max="90" step="5"></div><div class="slide">Break <output></output><input data-goal="rest" type="range" min="1" max="30" step="1"></div><label class="check"><input type="checkbox" data-goal="lock"> Lock the screen while reading</label></div>
+    <div class="acts"><button id="focus-go" class="solid"><svg><use href="#i-play"/></svg><span></span></button><button id="focus-pause" class="solid" hidden><svg><use href="#i-pause"/></svg><span></span></button><button id="focus-stop" class="quiet" hidden><svg><use href="#i-square"/></svg>End</button></div>
+    <p id="focus-day" class="soft"></p>
+  </section>
+  <section id="zooms" class="g firm for-pdf" aria-label="Zoom" inert>
+    <div class="head"><h2>Zoom</h2><output id="zoom-out" for="zoom"></output><button data-close aria-label="Close zoom" title="Close zoom"><svg><use href="#i-x"/></svg></button></div>
+    <div class="stepper"><button id="zoom-less" aria-label="Zoom out" title="Zoom out"><svg><use href="#i-minus"/></svg></button><input id="zoom" type="range" min="0" max="1" step="0.01" aria-label="Zoom"><button id="zoom-more" aria-label="Zoom in" title="Zoom in"><svg><use href="#i-plus"/></svg></button></div>
+    <div class="seg" data-set="zoom" role="group" aria-label="Zoom to"><button value="1">100%</button><button value="1.25">125%</button><button value="1.5">150%</button><button value="1.75">175%</button><button value="2">200%</button></div>
+    <fieldset><legend>At 100%, show the</legend><div class="seg" data-set="fit">
+      <button value="page"><svg><use href="#i-file"/></svg>Whole page</button><button value="width"><svg><use href="#i-move-horizontal"/></svg>Full width</button></div></fieldset>
+  </section>
+  <nav id="dock" class="g" aria-label="Reading controls">
+    <button id="b-toc" aria-label="Contents" title="Contents (T)" aria-expanded="false"><svg><use href="#i-table-of-contents"/></svg></button>
+    <button id="prev" aria-label="Previous page" title="Previous page"><svg><use href="#i-chevron-left"/></svg></button>
+    <div id="track"><span id="ticks"></span><input id="scrub" type="range" min="0" max="1" step="1" value="0" aria-label="Page"><div id="peek" aria-hidden="true" hidden><b></b><span></span></div></div>
+    <output id="pct">0%</output>
+    <button id="next" aria-label="Next page" title="Next page"><svg><use href="#i-chevron-right"/></svg></button>
+  </nav>
+  <aside id="side" class="g firm" aria-label="Notes and Ask AI" hidden>
+    <div id="side-tabs"><div class="tabs" role="group" aria-label="Panel"><button data-tab="notes" aria-pressed="false"><svg><use href="#i-notebook-pen"/></svg>Notes</button><button data-tab="ask" aria-pressed="false"><svg><use href="#i-sparkles"/></svg>Ask AI</button></div><button id="side-close" aria-label="Close panel" title="Close panel"><svg><use href="#i-x"/></svg></button></div>
+    <section id="notes-pane" aria-label="Notes">
+      <div id="notes"></div>
+      <p id="notes-empty" class="soft">Turn on the pen at the top, then tap a sentence to highlight it or write a note. You can also select any words.</p>
+      <footer><p id="notes-file" class="soft"></p><button id="export" class="quiet"><svg><use href="#i-download"/></svg>Download a copy</button></footer>
+    </section>
+    <section id="ask-pane" aria-label="Ask AI" hidden>
+      <div id="chat-bar"><div><span id="ai-state" role="status"></span></div>
+        <button data-settings="ai" aria-label="AI settings" title="AI settings"><svg><use href="#i-settings"/></svg></button></div>
+      <div id="chat-main">
+        <div id="chat-card">
+          <button id="chat-quote" aria-expanded="false" title="Show the whole passage" hidden><span></span></button>
+          <div id="chat-log" aria-live="polite" tabindex="0" aria-label="Conversation"></div>
+          <button id="chat-down" hidden><svg><use href="#i-chevron-down"/></svg>More below</button>
+        </div>
+        <div id="chips" hidden></div>
+        <form id="chat-form"><textarea id="chat-text" rows="1" aria-label="Your question" placeholder="Ask a question"></textarea><button id="chat-send" class="solid" aria-label="Ask" title="Ask"><svg class="to-send"><use href="#i-arrow-up"/></svg><svg class="to-stop"><use href="#i-square"/></svg></button></form>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<div id="rest" class="g firm" role="status" hidden><svg aria-hidden="true"><use href="#i-coffee"/></svg><div><b></b><small></small></div><button id="rest-yes" class="solid"></button><button id="rest-no" class="quiet"></button><button id="rest-x" aria-label="End the focus timer" title="End the focus timer"><svg><use href="#i-x"/></svg></button></div>
+<button id="unlock" class="g firm" aria-label="Unlock the screen. Press and hold" hidden><span class="ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100"/></svg><svg aria-hidden="true"><use href="#i-lock"/></svg></span><span>Hold to unlock<small>or hold K for 3 seconds</small></span></button>
+<div id="mark" class="g firm" role="group" aria-label="Sentence tools" hidden>
+  <div class="row"><span id="colors"></span><button id="mark-note"><svg><use href="#i-notebook-pen"/></svg><span>Note</span></button><button id="mark-ask"><svg><use href="#i-sparkles"/></svg>Ask AI</button><button id="mark-look" aria-label="Look up" hidden><svg><use href="#i-book-a"/></svg><span>Look up</span></button><button id="mark-copy"><svg><use href="#i-copy"/></svg>Copy</button>
+    <button id="mark-del" aria-label="Delete highlight" title="Delete highlight"><svg><use href="#i-trash-2"/></svg></button></div>
+  <div id="note-view" tabindex="0" role="note" hidden></div>
+  <form id="note-form" hidden><textarea id="note-text" rows="3" aria-label="Note" placeholder="Write a note"></textarea><button class="solid">Save note</button></form>
+</div>
+<dialog id="settings" class="dialog settings" aria-labelledby="set-title">
+  <nav class="settings-nav" aria-labelledby="set-title"><h2 id="set-title">Settings</h2>
+    <button data-part="reading"><svg><use href="#i-book-open"/></svg><span>Reading</span></button>
+    <button data-part="look"><svg><use href="#i-a-large-small"/></svg><span>Appearance</span></button>
+    <button data-part="goals"><svg><use href="#i-target"/></svg><span>Goals</span></button>
+    <button data-part="ai"><svg><use href="#i-sparkles"/></svg><span>AI</span></button>
+    <button data-part="library"><svg><use href="#i-library"/></svg><span>Library</span></button>
+    <button data-part="help"><svg><use href="#i-circle-question-mark"/></svg><span>Help</span></button>
+    <button data-part="about"><svg><use href="#i-info"/></svg><span>About</span></button>
+  </nav>
+  <div class="settings-main">
+    <div class="bar"><button class="settings-back" aria-label="All settings" title="All settings"><svg><use href="#i-chevron-left"/></svg></button><h2 id="set-name" class="settings-name"></h2></div>
+    <div class="settings-body" tabindex="0" role="group" aria-labelledby="set-name">
+    <section data-page="reading">
+      <fieldset class="viewset"><legend>Pages</legend><div class="seg" data-set="view"><button value="single">One</button><button value="double">Two</button></div></fieldset>
+      <fieldset><legend>Page animation</legend><div class="seg" data-set="turn"><button value="turn">Turn</button><button value="slide">Slide</button></div></fieldset>
+      <fieldset><legend>Note markers on the page</legend><div class="seg" data-set="margin"><button value="on">Shown</button><button value="off">Hidden</button></div></fieldset>
+      <h3>PDFs</h3>
+      <fieldset><legend>Move through the PDF</legend><div class="seg" data-set="scroll"><button value="off">Page by page</button><button value="on">Continuous</button></div></fieldset>
+      <fieldset><legend>At 100%, show the</legend><div class="seg" data-set="fit"><button value="page">Whole page</button><button value="width">Full width</button></div></fieldset>
+      <p>Continuous scrolls through the whole PDF in one column, so pages do not turn.</p>
+      <h3>Dictionary</h3>
+      <fieldset><legend>Look up button for selected words</legend><div class="seg" id="look-on"><button value="true">Shown</button><button value="false">Hidden</button></div></fieldset>
+      <div id="look-row"><label>Dictionary address <input id="look-url" type="url" spellcheck="false" autocapitalize="off" aria-describedby="look-help look-bad"></label>
+        <p id="look-bad" role="alert" hidden>Not saved. The address must start with https:// and have %s where the word goes.</p>
+        <p id="look-help">%s stands for the word. Chez moi sends only the word you look up, when you press the button. Clear the box to go back to MyOrdbok.</p></div>
+    </section>
+    <section data-page="look">
+      <fieldset><legend>Light</legend><div class="seg swatches" data-set="theme"><button value="auto"><svg><use href="#i-sun-moon"/></svg>Auto</button><button value="light">Day</button><button value="sepia">Sepia</button><button value="dark">Night</button></div></fieldset>
+      <div id="auto-light"><fieldset><legend>Change to Night</legend><div class="seg pairs" data-set="when"><button value="both">System or sunset</button><button value="system">System</button><button value="sunset">Sunset</button><button value="times">Set times</button></div></fieldset>
+        <div id="auto-times"><label>Night starts <input type="time" data-time="from"></label><label>Night ends <input type="time" data-time="to"></label></div><p id="auto-say" class="soft"></p></div>
+      <h3>Text</h3>
+      <div id="set-sample" aria-hidden="true"><p>The river moved slowly past the old houses. By evening the lamps were lit, and the traveller sat down to read.</p></div>
+      <fieldset><legend>Typeface</legend><div class="seg pairs" data-set="font"></div></fieldset>
+      <div class="slide">Size <output data-out="size"></output><input data-range="size" type="range" min="12" max="36" step="1"></div>
+      <div class="slide">Line height <output data-out="leading"></output><input data-range="leading" type="range" min="1.1" max="2.4" step="0.1"></div>
+      <fieldset><legend>Page margins</legend><div class="seg" data-set="edge"><button value="narrow">Narrow</button><button value="normal">Normal</button><button value="wide">Wide</button></div></fieldset>
+      <p>These change the text of EPUB books. A PDF keeps its own layout.</p>
+    </section>
+    <section data-page="goals">
+      <div class="slide">Daily goal <output></output><input data-goal="minutes" type="range" min="0" max="120" step="5"></div>
+      <fieldset><legend>Reading days</legend><div class="seg" id="goals-days" data-goal="days"></div></fieldset>
+      <fieldset><legend>One missed day a week</legend><div class="seg" data-goal="free"><button value="true">Forgive it</button><button value="false">Ends the streak</button></div></fieldset>
+      <p>A new goal counts from today. Days already past keep the goal they had.</p>
+      <h3>Focus timer</h3>
+      <div class="slide">Read for <output></output><input data-goal="focus" type="range" min="5" max="90" step="5"></div>
+      <div class="slide">Break <output></output><input data-goal="rest" type="range" min="1" max="30" step="1"></div>
+      <label class="check"><input type="checkbox" data-goal="lock"> Lock the screen while reading</label>
+      <h3>Counting</h3>
+      <fieldset><legend>Count my reading time</legend><div class="seg" data-goal="on"><button value="true">On</button><button value="false">Off</button></div></fieldset>
+      <p>Time counts while a book is in front and you are using it, and stops after three quiet minutes. It is kept with your books and never sent anywhere.</p>
+    </section>
+    <section data-page="ai" id="chat-set">
+        <label>Model <select id="ai-model" disabled></select></label>
+        <p id="ai-now" role="status"></p>
+        <h3>Local AI</h3>
+        <p>Chez moi finds Llama, Ollama and LM Studio by itself when they are running. Fill these in only if yours is somewhere else.</p>
+        <label>AI address <input id="ai-url" type="url" placeholder="Find automatically"></label>
+        <label>Bridge address <input id="bridge-url" type="url"></label>
+        <p id="bridge-state"></p>
+        <button id="ai-connect" type="button" class="solid">Connect</button> <button id="bridge-off" type="button" class="quiet" hidden>Disconnect bridge</button>
+        <h3>Claude Code and Codex</h3>
+        <p>If these are on this computer and signed in, Chez moi can use them without an API key. Questions count towards your own plan. They get no access to your files or apps.</p>
+        <div id="agent-list"></div>
+        <button id="agent-find" type="button" class="quiet"><svg><use href="#i-refresh-cw"/></svg>Look again</button>
+        <h3>API keys</h3>
+        <p>Or connect with your own API key. Questions are charged to your API account with Anthropic or OpenAI.</p>
+        <div id="key-list"></div>
+        <label class="check"><input id="key-keep" type="checkbox"> Remember keys in this browser</label>
+        <p>A key is sent only to its own service. When you choose Claude Code, Codex or an online model, your question goes to that company with the sentence, its paragraph, the book’s title, author and chapter, and the chat so far. Local models keep all of this on your computer.</p>
+        <h3>Writing style</h3>
+        <p>How answers in English are written. You can use both. Chez moi gives the rules to the AI, so the AI does not need to know them by name. It then checks the answer and asks once for a simpler one if needed.</p>
+        <label class="check"><input type="checkbox" data-style="plain"> Plain English</label>
+        <label class="check"><input type="checkbox" data-style="ste"> Simplified Technical English</label>
+        <p>The second follows the main principles of ASD-STE100: one idea in a sentence, 20 words at most, active voice, simple tenses, and one meaning for each word. It does not check the standard’s own dictionary, so it is not certified. Read the standard at <a href="https://www.asd-ste100.org/" target="_blank" rel="noopener noreferrer">asd-ste100.org</a>.</p>
+        <h3>Prompts</h3>
+        <p>General is the system prompt for every question. Each of the others is what its button asks. The sentence and its paragraph are always sent. Clear a box to use the original.</p>
+        <div id="prompt-list"></div>
+        <button id="prompt-reset" type="button" class="quiet">Restore originals</button>
+    </section>
+    <section data-page="library">
+      <h3>Library folder</h3>
+      <div class="tile"><svg><use href="#i-folder-open"/></svg><div><b id="set-folder"></b><p id="set-count"></p></div><button id="set-dir" class="quiet" data-dir><span></span></button></div>
+      <h3>Notes</h3>
+      <p id="set-saved"></p>
+    </section>
+    <section data-page="help">
+      <div id="keys"><h3>Keyboard shortcuts</h3><div id="keys-list"></div></div>
+    </section>
+    <section data-page="about">
+      <div id="about-top"><img src="../icons/icon-192.png" alt="" width="64" height="64"><div><b>Library</b><p id="set-version"></p></div></div>
+      <p>A reader for EPUB and PDF books that works offline. Your books, notes and reading time stay in your Library folder, or in this browser if there is no folder. Chez moi has no account, no adverts and no tracking.</p>
+      <h3>Made with</h3>
+      <p><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener noreferrer">PDF.js</a> by Mozilla shows PDFs (Apache License 2.0). The icons are from <a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">Lucide</a> (ISC License).</p>
+    </section>
+    </div>
+  </div>
+  <button class="settings-close" aria-label="Close settings" title="Close settings"><svg><use href="#i-x"/></svg></button>
+</dialog>
+<dialog id="edit" class="dialog" aria-labelledby="edit-title"><form id="edit-form">
+  <div class="head"><h2 id="edit-title">Edit book</h2><button type="button" id="edit-close" aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
+  <label class="field">Title <input id="edit-name" autocomplete="off" spellcheck="false"></label>
+  <label class="field">Author <input id="edit-author" autocomplete="off" spellcheck="false" placeholder="Not known"></label>
+  <div class="field"><span id="edit-dir-name">Dewey subject</span><button type="button" id="edit-dir" class="choice" aria-haspopup="listbox" aria-expanded="false" aria-describedby="edit-dir-name"><svg><use href="#i-tag"/></svg><span></span><svg><use href="#i-chevron-down"/></svg></button></div>
+  <div class="field ai"><button type="button" id="edit-ai" class="quiet"><svg><use href="#i-sparkles"/></svg><span>Suggest with AI</span></button><small id="edit-ai-note"></small></div>
+  <p id="edit-say" role="status" hidden></p>
+  <p class="file">Will be saved as <b id="edit-file"></b></p>
+  <div class="ends"><button type="button" id="edit-no" class="quiet">Cancel</button><button id="edit-save" class="solid">Save</button></div>
+</form></dialog>
+<dialog id="dewey" class="dialog" aria-labelledby="dewey-title">
+  <div class="head"><h2 id="dewey-title">About Dewey numbers</h2><button id="dewey-close" aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div id="dewey-body" tabindex="0" role="group" aria-labelledby="dewey-title">
+    <p>The Dewey Decimal system gives every subject a number, so books on the same subject stand together. Most public libraries use it. Chez moi uses the number at the start of a folder’s name.</p>
+    <h3>How a number works</h3>
+    <p>Each digit narrows the subject.</p>
+    <ol class="steps"><li><b>600</b><span>Technology, one of ten main classes</span></li><li><b>610</b><span>Medicine, a division of it</span></li><li><b>616</b><span>Diseases, a section of medicine</span></li><li><b>616.8</b><span>Diseases of the nervous system. More digits after the point narrow it again</span></li></ol>
+    <h3>How Chez moi chooses a folder</h3>
+    <ul class="plain"><li>It looks for your own folder with the same three digits, then the same first two. A book numbered 616 goes to your <b>610 Medicine</b> folder.</li><li>If you have none, it suggests the division’s folder. The folder is made only when you file a book in it.</li><li>Statistics has its own number, <b>519</b>, inside Mathematics. A Burmese title goes to <b>495 Burmese</b>, inside Other languages.</li><li>A book whose subject is not known goes to <b>000 General</b> until you decide.</li></ul>
+    <p>A number follows the book’s main subject, not how good or how hard it is. Some books fit two places. Choose the one where you would look first.</p>
+    <h3>The ten classes</h3>
+    <div id="dewey-classes"></div>
+    <p class="small">Dewey and Dewey Decimal Classification are trademarks of OCLC. Chez moi is not connected with OCLC, and the names above are Chez moi’s own short labels.</p>
+  </div>
+</dialog>
+<div id="drop" hidden><div><svg aria-hidden="true"><use href="#i-inbox"/></svg><b></b><small></small></div></div>
+<input id="file" type="file" accept=".epub,.pdf,.mobi,.azw,.azw3,.fb2,.djvu,.cbz,.cbr,application/epub+zip,application/pdf" multiple hidden>
+</body>
+</html>

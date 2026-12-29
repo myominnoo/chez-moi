@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chez moi</title>
+<meta name="description" content="Your folders, days, and habits in one place.">
+<meta name="theme-color" content="#e4dfea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="lib/shared-ui/shared-ui.css">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<svg hidden aria-hidden="true">
+  <!-- The icons that shared-ui does not have. Lucide, https://lucide.dev, ISC License. See lib/shared-ui/LUCIDE-LICENSE.txt. -->
+  <defs>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
+  </defs>
+</svg>
+
+<header id="top">
+  <button id="brand" aria-label="Chez moi, Home"><img src="icons/icon.svg" alt="" width="40" height="40"><span>Chez moi</span></button>
+  <nav id="places" class="g cap" aria-label="Main"><button data-place="home"><svg aria-hidden="true"><use href="#i-house"/></svg>Home</button><button data-place="folders"><svg aria-hidden="true"><use href="#i-folder"/></svg>Folders<b id="badge" hidden></b></button><a href="library/"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</a></nav>
+  <div class="g cap"><button data-light></button><button data-settings aria-label="Settings" title="Settings"><svg aria-hidden="true"><use href="#i-settings"/></svg></button></div>
+</header>
+
+<main>
+  <section id="home" hidden>
+    <h1 id="hello"></h1>
+    <a class="card app" id="now" hidden><svg aria-hidden="true"><use href="#i-book-open"/></svg><span><small>Continue to read</small><b></b><small></small></span><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <h2>Open</h2>
+    <div class="grid">
+      <a class="card app" id="open-library" href="library/"><svg aria-hidden="true"><use href="#i-library"/></svg><span><b>Library</b><small id="library-line"></small></span><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a class="card app" id="open-obsidian"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg><span><b>Obsidian</b><small id="obsidian-line"></small></span><svg aria-hidden="true"><use href="#i-external-link"/></svg></a>
+    </div>
+    <h2>Folders</h2>
+    <div id="summary"></div>
+  </section>
+
+  <section id="folders" hidden>
+    <div id="start"></div>
+    <div id="work" hidden>
+      <div class="bar"><h1 id="folder-name"></h1><button class="quiet" id="add"><svg aria-hidden="true"><use href="#i-file-plus"/></svg>Add files</button><button id="rescan" aria-label="Scan the folder again" title="Scan the folder again"><svg aria-hidden="true"><use href="#i-refresh-cw"/></svg></button></div>
+      <div id="tabs" class="tabs"><button data-tab="review">To sort</button><button data-tab="files">All files</button><button data-tab="past">History</button></div>
+      <div id="body"></div>
+    </div>
+  </section>
+</main>
+<input id="pick" type="file" multiple hidden>
+<div id="drop" hidden><p>Drop the files to copy them into the Inbox</p></div>
+<datalist id="subs"></datalist>
+
+<dialog class="dialog settings" id="settings" aria-labelledby="set-title">
+  <nav class="settings-nav" aria-labelledby="set-title"><h2 id="set-title">Settings</h2>
+    <button data-part="look"><svg aria-hidden="true"><use href="#i-sun-moon"/></svg><span>Appearance</span></button>
+    <button data-part="folder"><svg aria-hidden="true"><use href="#i-folder"/></svg><span>Folder</span></button>
+    <button data-part="ai"><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span>AI</span></button>
+    <button data-part="apps"><svg aria-hidden="true"><use href="#i-external-link"/></svg><span>Apps</span></button>
+    <button data-part="about"><svg aria-hidden="true"><use href="#i-info"/></svg><span>About</span></button>
+  </nav>
+  <div class="settings-main">
+    <div class="bar"><button class="settings-back" aria-label="All settings" title="All settings"><svg aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h2 class="settings-name" id="set-name"></h2></div>
+    <div class="settings-body" tabindex="0" role="group" aria-labelledby="set-name">
+      <section data-page="look">
+        <fieldset><legend>Light</legend><div class="seg swatches" id="lights"><button value="auto"><svg aria-hidden="true"><use href="#i-sun-moon"/></svg>Auto</button><button value="light">Day</button><button value="sepia">Sepia</button><button value="dark">Night</button></div></fieldset>
+        <p id="auto-say" class="soft"></p>
+      </section>
+      <section data-page="folder">
+        <div class="tile"><svg aria-hidden="true"><use href="#i-folder"/></svg><div><b id="set-folder"></b><p>The app keeps its history in <code>.chez-moi</code> in this folder.</p></div><button class="quiet" id="change">Select</button></div>
+      </section>
+      <section data-page="ai">
+        <label class="field">Model<select id="model"></select></label>
+        <p id="ai-say" class="soft" role="status"></p>
+        <div class="row"><button class="quiet" id="ai-check"><svg aria-hidden="true"><use href="#i-refresh-cw"/></svg>Connect again</button><a class="quiet" href="library/?settings=ai">Keys and connection</a></div>
+        <p class="soft">The Library uses the same model and keys.</p>
+        <label class="check"><input type="checkbox" id="contents">Let the AI read the start of text files</label>
+        <p class="soft">The AI always gets the name, size, and date of each file that you sort. With this option, it also gets the first 600 characters of text files.</p>
+      </section>
+      <section data-page="apps">
+        <label class="field">Obsidian vault<input id="vault" placeholder="The last vault that you opened" autocomplete="off" spellcheck="false"></label>
+        <p class="soft">Write the name as Obsidian shows it. To use the preset folder as a vault, open Obsidian and select “Open folder as vault”.</p>
+      </section>
+      <section data-page="about"><p>Chez moi <span id="version"></span></p><p class="soft">Your files stay on this computer. Only the AI that you select gets data about them.</p><button class="quiet" id="install" hidden><svg aria-hidden="true"><use href="#i-download"/></svg>Install app</button></section>
+    </div>
+  </div>
+  <button class="settings-close" aria-label="Close settings" title="Close settings"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,53 @@
+// The network is first, so updates arrive immediately. The cache supplies the files when the app is offline.
+importScripts('core/version.js');
+const CACHE = 'chez-moi-' + self.CHEZ_MOI, UI = 'lib/shared-ui/';
+const SHELL = [
+  './', 'app.css', 'library/', 'library/app.css', 'library/books/guide.epub',
+  'core/ai.js', 'core/bridge.js', 'core/cloud.js', 'core/db.js', 'core/disk.js', 'core/dom.js', 'core/folders.js', 'core/light.js', 'core/streak.js', 'core/version.js',
+  'js/ai.js', 'js/app.js', 'js/home.js', 'js/para.js', 'js/reading.js',
+  'library/js/annotate.js', 'library/js/app.js', 'library/js/arrive.js', 'library/js/book.js', 'library/js/bridge.js', 'library/js/catalog.js', 'library/js/chat.js', 'library/js/dewey.js', 'library/js/edit.js', 'library/js/epub.js', 'library/js/export.js', 'library/js/focus.js', 'library/js/folder.js', 'library/js/library.js', 'library/js/lock.js', 'library/js/lookup.js', 'library/js/mover.js', 'library/js/names.js', 'library/js/notefile.js', 'library/js/organise.js', 'library/js/pages.js', 'library/js/pdf.js', 'library/js/picker.js', 'library/js/plain.js', 'library/js/prefs.js', 'library/js/reader.js', 'library/js/roll.js', 'library/js/settings.js', 'library/js/shelf.js', 'library/js/shortcuts.js', 'library/js/store.js', 'library/js/text.js', 'library/js/time.js', 'library/js/timepage.js', 'library/js/turn.js', 'library/js/vault.js', 'library/js/view.js',
+  'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'
+];
+// The PDF viewer is large and never changes under this name, so it has a cache of its own that outlives updates.
+const LIB = 'lib/pdfjs-6.5.438/', PDF = 'chez-moi-pdf-6.5.438', at = f => new URL(f, self.registration.scope).href;
+self.addEventListener('message', e => { if (e.data === 'keep-pdf') e.waitUntil(keep().catch(() => {})); });
+async function keep() {
+  const c = await caches.open(PDF),
+    base = new URL(LIB, self.registration.scope).href,
+    had = new Set((await c.keys()).map(r => r.url));
+  const todo = (await (await fetch(base + 'files.json')).json()).map(f => base + f).filter(u => !had.has(u));
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let u; (u = todo.shift());) {
+      const r = await fetch(u);
+      if (r.ok) await c.put(u, r);
+    }
+  }));
+}
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const shared = await (await fetch(UI + 'files.json', { cache: 'no-cache' })).json(), cache = await caches.open(CACHE);
+  await cache.addAll([...SHELL, UI + 'files.json', ...shared.map(f => UI + f)].map(f => new Request(f, { cache: 'no-cache' })));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('chez-moi-') && k !== CACHE && k !== PDF) await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || /^\/(api\/|mcp$)/.test(url.pathname)) return;
+  if (url.href.startsWith(at(LIB)) && !url.href.endsWith('files.json')) return e.respondWith((async () => {
+    const cache = await caches.open(PDF), had = await cache.match(url.href);
+    if (had) return had;
+    const r = await fetch(e.request);
+    if (r.status === 200) e.waitUntil(cache.put(url.href, r.clone()));
+    return r;
+  })());
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
+    if (r.ok && !r.redirected) {
+      const copy = r.clone();
+      e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
+    }
+    return r;
+  }).catch(async () => await caches.match(e.request, { ignoreSearch: true })
+    || (e.request.mode === 'navigate' ? caches.match(at(url.href.startsWith(at('library')) ? 'library/' : './')) : Response.error())));
+});
