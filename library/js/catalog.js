@@ -1,5 +1,6 @@
 // Suggests a name and a folder for each book: first from the file and Open Library, then, for the gaps, from an AI whose answers are checked.
-import { openBook, BOOK } from './book.js';
+import { BOOK } from './book.js';
+import { opening } from '../../core/opening.js';
 import { vault, entry, read, edit, update } from './vault.js';
 import {
   guess,
@@ -162,19 +163,6 @@ export const declined = () => Object.keys(memo.declined).length;
 export const again = () => keep(d => { d.declined = {}; });
 
 /* AI cataloguing */
-async function opening(file, name) {
-  const b = await openBook(file, { name });
-  let text = '';
-  try {
-    for (let i = 0; i < Math.min(b.spine.length, 12) && text.length < 3500; i++) text += (await b.text(i))
-      .replace(/\s+/g, ' ')
-      .trim()
-      + '\n';
-  } finally {
-    b.close();
-  }
-  return text.slice(0, 3500).trim();
-}
 const SCHEMA = {
   type: 'object',
   properties: {
@@ -226,7 +214,7 @@ export async function catalogue(rows, folder, complete, by, signal, tell) {
     tell(++n, rows.length, r);
     try {
       const name = nameOf(r.path),
-        text = await opening(await folder.file(r.path), name),
+        text = await opening(await folder.file(r.path), name, 3500),
         source = [name, r.f.title, r.f.author, text].join('\n');
       const got = { ...check(await complete(question(name, r.f, text), { signal, schema: SCHEMA }), source), by },
         { year, lang, ddc, summary } = got;

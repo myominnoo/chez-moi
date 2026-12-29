@@ -61,6 +61,13 @@ document.body.insertAdjacentHTML('beforeend', `
       <fieldset><legend>One missed day a week</legend><div class="seg" data-goal="free"><button value="true">Forgive it</button><button value="false">Ends the streak</button></div></fieldset>
       <p>A new goal starts today. Earlier days keep the goal that they had.</p>
       </div></details>
+      ${fold('set-goals', 'Sleep, exercise, and diet')}
+      <div class="slide">Sleep <output></output><input data-goal="sleep" type="range" min="0" max="12" step="0.5"></div>
+      <div class="slide">Exercise <output></output><input data-goal="move" type="range" min="0" max="180" step="5"></div>
+      <div class="slide">Fruit and vegetables <output></output><input data-goal="plants" type="range" min="0" max="12" step="1"></div>
+      <div class="slide">Water <output></output><input data-goal="water" type="range" min="0" max="16" step="1"></div>
+      <p>These are general values, not medical advice. Set the goals that are correct for you.</p>
+      </div></details>
       ${fold('set-goals', 'Focus timer')}
       <div class="slide">Read for <output></output><input data-goal="focus" type="range" min="5" max="90" step="5"></div>
       <div class="slide">Break <output></output><input data-goal="rest" type="range" min="1" max="30" step="1"></div>
@@ -80,8 +87,8 @@ document.body.insertAdjacentHTML('beforeend', `
       <p id="ai-goes"></p>
       <div class="folds">
       ${fold('set-ai', 'Files')}
-      <label class="check"><input type="checkbox" id="contents"> Let the AI read the start of text files</label>
-      <p>The AI always gets the name, size, and date of each file that you sort. With this option, it also gets the first 600 characters of text files.</p>
+      <label class="check"><input type="checkbox" id="contents"> Let the AI read the first pages</label>
+      <p>The AI always gets the name, size, and date of each file that you sort. With this option, it also gets text from the first pages of PDFs, EPUBs, and text files, up to 1,200 characters. A PDF of scanned pages has no text.</p>
       </div></details>
       ${fold('set-ai', 'Local AI')}
       <p>The app finds Llama, Ollama, and LM Studio when they run. Write an address only if yours is in a different place.</p>

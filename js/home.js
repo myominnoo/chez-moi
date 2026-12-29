@@ -1,8 +1,9 @@
 // The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
 // file moves. Thus the history is correct also when the window closes during the work.
-import { dirAt, extOf, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
+import { dirAt, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
 import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
+import { opening, readable } from '../core/opening.js';
 import { clean, rename } from './para.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
@@ -110,13 +111,17 @@ export async function scan() {
   }
   Object.assign(home, next);
 }
-// The start of a text file, for the AI. The app reads it only when the user permits it.
-const TEXT = /^\.(txt|md|markdown|csv|tsv|json|rtf|html?|log|tex)$/i;
-export const startText = async file => TEXT.test(extOf(file.name)) ? (await file.slice(0, 2400).text()).replace(/\s+/g, ' ').slice(0, 600) : '';
+// The text at the start of a file in the home folder, for the AI. The app reads it only when the person permits it.
 export async function startOf(f) {
-  if (!TEXT.test(extOf(f.name))) return '';
-  const h = await find(home.handle, f.path);
-  return h ? startText(await h.getFile()) : '';
+  const h = readable(f.name) && await find(home.handle, f.path);
+  return h ? opening(await h.getFile(), f.name) : '';
+}
+// One file or folder of the home folder, as an item that can move. Gives null when the app must not move it.
+export async function itemAt(path) {
+  const h = await find(home.handle, path);
+  if (h) return look(h, path);
+  const dir = await dirAt(home.handle, path).catch(() => null);
+  return dir && whole(dir, path);
 }
 
 /* Moves */
@@ -125,8 +130,11 @@ async function log(change) {
   const batches = (await readJSON(home.handle, LOG))?.batches || [];
   await write(home.handle, LOG, JSON.stringify({ version: 1, batches: change(batches).slice(-KEEP) }, null, 1));
 }
+const inLibrary = path => !!home.dirs.library && `${path}/`.startsWith(`${home.dirs.library}/`);
 // The place for one item in the home folder, or '' when its folder is not there. item: { name, folder, books }.
 export function target(item, r) {
+  // The person selected this place. The Library puts a new book in its Inbox.
+  if (r.to) return inLibrary(r.to) ? join(home.dirs.library, LIBRARY_INBOX, nameOf(r.to)) : r.to;
   if (r.keep) return join(home.dirs.inbox, item.folder ? clean(item.name) || 'Folder' : rename(item.name, item.name));
   const dir = home.dirs[r.part];
   if (!dir || r.part === INBOX.id) return '';
@@ -188,7 +196,8 @@ export const apply = rows => alone(async () => {
   for (const { item, ...r } of rows) {
     const wanted = target(item, r);
     if (!wanted) { failed.push({ path: item.path, error: 'It has no folder.' }); continue; }
-    const to = await free(home.handle, wanted, promised, item.folder);
+    // Only the capital letters change, so the file must not get a number.
+    const to = fold(wanted) === fold(item.path) ? wanted : await free(home.handle, wanted, promised, item.folder);
     promised.add(fold(to));
     if (item.folder) folders.push(to);
     for (const p of item.folder ? item.paths : ['']) jobs.push({ item, from: join(item.path, p), to: join(to, p) });
@@ -207,6 +216,24 @@ export const apply = rows => alone(async () => {
   for (const item of new Set(done.map(j => j.item))) if (item.folder) await clear(item.path);
   return { id, moved: new Set(done.map(j => j.item)).size, failed };
 });
+// Tells why an item must stay in its place, or gives ''.
+export const fixed = path => Object.values(home.dirs).includes(path) ? 'This folder is a part of the structure, so it stays in its place.'
+  : inLibrary(path) ? 'The Library moves its own books. Select Edit in Library.' : '';
+// Moves one file or folder to a folder that the person selected. Gives { id, to }, or null when there is nothing to do.
+export async function relocate(path, dir, name = nameOf(path)) {
+  if (fixed(path)) throw new Error(fixed(path));
+  if (!dir) throw new Error('Select a folder. A file does not stay at the top of the home folder.');
+  if (`${dir}/`.startsWith(`${path}/`)) throw new Error('A folder cannot go into itself.');
+  if (join(dir, name) === path) return null;
+  const item = await itemAt(path);
+  if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, empty folders, and very large folders.');
+  if (inLibrary(dir) && !(item.folder ? item.books : isBook(item.name))) throw new Error('The Library is only for books.');
+  const { id, failed } = await apply([{ item, to: join(dir, name) }]);
+  if (!id) throw new Error(failed[0]?.error || 'The item did not move.');
+  if (failed.length) throw new Error(`${failed.length} of the files did not move. ${failed[0].error}`);
+  const batch = (await history()).find(b => b.id === id), first = batch.moves[0];
+  return { id, to: item.folder ? batch.folders[0] : first.to };
+}
 // Moves the files of one batch back. A file that is not there now, or whose old place is in use, stays in its place.
 export const undo = id => alone(async () => {
   if (!await allow()) throw new Error('The app does not have permission to change this folder.');

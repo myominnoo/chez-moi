@@ -803,7 +803,7 @@ const away = keep => async (items, about) => {
     return false;
   }
   await hand({ items, about, keep });
-  location.href = '../#folders';
+  location.href = '../#sort';
 };
 const adding = adder({ library: true, ready: () => !lock.on, books: items => addFiles(items.flatMap(i => i.files.map(f => f.file))), place: away(false), keep: away(true) });
 $$('[data-pick]').forEach(b => b.onclick = adding.open);
@@ -851,6 +851,12 @@ if (wish?.book) folder.loaded.then(async () => {
   for (let n = 0; n < 60 && !folder.info(wish.book); n++) await new Promise(r => setTimeout(r, 150));
   const f = folder.info(wish.book);
   if (f) await folder.open(f);
+  else toast('The Library did not find this book. Scan the folder again.');
+}).catch(fail);
+else if (wish?.edit) folder.loaded.then(async () => {
+  for (let n = 0; n < 60 && !folder.info(wish.edit); n++) await new Promise(r => setTimeout(r, 150));
+  const f = folder.info(wish.edit);
+  if (f) await edit.open(f);
   else toast('The Library did not find this book. Scan the folder again.');
 }).catch(fail);
 else if (wish) library.go(wish);

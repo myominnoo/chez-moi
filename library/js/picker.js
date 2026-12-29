@@ -55,14 +55,14 @@ const box = el('div', 'picker');
 box.popover = 'auto';
 box.innerHTML = '<label><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" role="combobox" aria-expanded="true" aria-controls="pick-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" aria-label="Search subjects" placeholder="Number, subject or word"></label><ul id="pick-list" role="listbox" aria-label="Folders"></ul>';
 const input = box.querySelector('input'), list = box.querySelector('ul');
-let now, dirs = [], take, from, at = 0;
+let now, dirs = [], take, from, at = 0, books = true;
 
 function groups(q) {
   const mine = [...new Set([...dirs, now].filter(Boolean))].sort(),
     held = new Set(mine.map(d => d.slice(0, 3))),
     out = [
       ['Your folders', mine],
-      ...DIVISIONS.map((l, c) => [
+      ...!books ? [] : DIVISIONS.map((l, c) => [
         `${c}00 ${CLASSES[c]}`,
         [
           ...l,
@@ -86,6 +86,7 @@ function groups(q) {
     .sort((a, b) => b.s - a.s || a.g - b.g)
     .map(x => x.d),
     res = hits.length ? [['', hits]] : [];
+  if (!books) return res;
   // A number with a name makes a folder of its own.
   const own = q.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
   if (isDewey(own) && !hits.some(d => d.toLowerCase() === own.toLowerCase())) res.push(['New folder', [own]]);
@@ -110,20 +111,20 @@ function draw() {
   list.replaceChildren(...groups(q).filter(([, l]) => l.length).flatMap(([head, l]) => [
     ...head ? [Object.assign(el('li', 'sec', head), { role: 'presentation' })] : [],
     ...l.map(d => {
-      const li = el('li'), name = isDewey(d) ? d.slice(4) : d;
+      const li = el('li'), number = books && isDewey(d), name = number ? d.slice(4) : books ? d : d.split('/').join(' › ');
       li.role = 'option';
       li.id = `pick-${n++}`;
       li.dataset.dir = d;
       li.setAttribute('aria-selected', d === now);
-      if (isDewey(d)) li.append(el('b', '', d.slice(0, 3)));
+      if (number) li.append(el('b', '', d.slice(0, 3)));
       li.append(el('span', '', name));
       if (d === now) li.insertAdjacentHTML('beforeend', icon('check'));
-      else if (q && dirs.includes(d)) li.append(el('small', '', 'your folder'));
+      else if (books && q && dirs.includes(d)) li.append(el('small', '', 'your folder'));
       return li;
     })
   ]));
   if (!n) list.append(
-    el('li', 'none', 'No subject matches. Try another word, or type a number and a name, such as “616 Diseases”.')
+    el('li', 'none', books ? 'No subject matches. Try another word, or type a number and a name, such as “616 Diseases”.' : 'No folder matches. Try a different word.')
   );
   mark(q ? 0 : Math.max(0, options().findIndex(o => o.dataset.dir === now)));
 }
@@ -161,11 +162,13 @@ box.addEventListener('toggle', e => {
 });
 
 // anchor: the button it opens from. onPick(folder) runs only when a different folder is chosen.
-export function pickFolder(anchor, { folders, current = '', onPick }) {
+// books: false shows only the folders in the list, without the Dewey subjects.
+export function pickFolder(anchor, { folders, current = '', onPick, books: subjects = true }) {
   // The top layer keeps it above the page, but only a child of an open dialog can be used while the dialog is.
   (anchor.closest('dialog') || document.body).append(box);
   from = anchor;
   dirs = folders;
+  books = subjects;
   now = current;
   take = onPick;
   input.value = '';

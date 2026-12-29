@@ -106,6 +106,9 @@ export function explain(dirs = []) {
   box.showModal();
   $('#dewey-body').scrollTop = 0;
 }
-$('#dewey-close').onclick = () => box.close();
-box.onclick = e => { if (e.target === box) box.close(); };
-addEventListener('hashchange', () => box.close());
+// Folders also uses the subjects, and that page does not have this dialog.
+if (box) {
+  $('#dewey-close').onclick = () => box.close();
+  box.onclick = e => { if (e.target === box) box.close(); };
+  addEventListener('hashchange', () => box.close());
+}

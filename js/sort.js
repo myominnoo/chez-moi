@@ -6,6 +6,7 @@ import { label, owner } from '../core/ai.js';
 import * as store from '../core/folders.js';
 import { isBook, PARTS } from '../core/folders.js';
 import { described } from '../core/add.js';
+import { opening, readable } from '../core/opening.js';
 import { enter } from '../core/frame.js';
 import { ai, suggest } from './ai.js';
 import { names } from '../core/catalog.js';
@@ -19,6 +20,8 @@ const FEW = 5, MANY = 200;
 export async function sorter({ settings, save, rescan }) {
   // By path. A plan is { part, sub, name, why, by, sure, pick }.
   let plans = new Map((await store.get('plans').catch(() => null) || []).filter(([, p]) => !p.part || PARTS.some(x => x.id === p.part)));
+  // Why the AI gave no place, by path.
+  const missed = new Map();
   let abouts = new Map(await store.get('abouts').catch(() => null) || []);
   let drops = [], all = false, working = null, said = '', queue = Promise.resolve(), shown = 0;
   const items = () => [...drops, ...home.waiting], visible = () => items().slice(0, all ? MANY : FEW);
@@ -46,7 +49,7 @@ export async function sorter({ settings, save, rescan }) {
   async function permit(m, n) {
     const to = owner(m), agreed = `${m.base} ${m.id} ${settings.contents}`;
     if (!to || settings.agreedAll === agreed) return true;
-    const text = `${label(m)} gets the name, size, and date of ${count(n, 'item')}, your descriptions, and the names of your subfolders. For a folder, it also gets the names of some files.${settings.contents ? ' It also gets the first 600 characters of text files.' : ' It does not get the contents.'}`;
+    const text = `${label(m)} gets the name, size, and date of ${count(n, 'item')}, your descriptions, and the names of your subfolders. For a folder, it also gets the names of some files.${settings.contents ? ' It also gets text from the first pages of PDFs, EPUBs, and text files, up to 1,200 characters each.' : ' It does not get the contents.'}`;
     if (await ask({ title: `Send data to ${to}?`, text, yes: 'Send' }) !== true) return false;
     await save({ agreedAll: agreed });
     return true;
@@ -62,10 +65,19 @@ export async function sorter({ settings, save, rescan }) {
     draw();
     try {
       const rows = [];
-      for (const i of list) rows.push({ ...i, about: abouts.get(i.path) || '', start: settings.contents && !i.folder ? await (i.fresh ? disk.startText(i.files[0].file) : disk.startOf(i)).catch(() => '') : '' });
+      for (const i of list) {
+        if (settings.contents && !i.folder && readable(i.name)) said = `The app reads the first pages of ${i.name}…`;
+        status();
+        rows.push({ ...i, about: abouts.get(i.path) || '', start: await startOf(i) });
+        stop.signal.throwIfAborted();
+      }
+      said = `${label(m)} examines ${count(list.length, 'item')}…`;
+      draw();
+      for (const r of rows) missed.set(r.path, noPlace(r));
       const linked = await disk.linked();
       let got = 0;
       await suggest(m, rows, home.subs, { signal: stop.signal, linked, found(answers, done) {
+        for (const path of answers.keys()) missed.delete(path);
         for (const [path, a] of answers) if (again || plans.get(path)?.by !== 'You') plans.set(path, { ...a, pick: a.sure });
         got += answers.size;
         said = `${done} of ${count(list.length, 'item')} examined`;
@@ -79,6 +91,18 @@ export async function sorter({ settings, save, rescan }) {
       working = null;
       draw();
     }
+  }
+  const startOf = i => settings.contents && !i.folder ? (i.fresh ? opening(i.files[0].file, i.name) : disk.startOf(i)).catch(e => { console.warn(i.name, e); return ''; }) : Promise.resolve('');
+  const noPlace = r => /\.pdf$/i.test(r.name) && settings.contents && !r.start ? 'The app found no text in this PDF. Possibly it is a scan. Write a description, or select a folder.' : 'The AI did not find a folder for this item. Write a longer description, or select a folder.';
+  // A suggestion for one file, for the Edit window. Gives { part, sub, name, why, sure }, or null when the person does not permit the AI.
+  async function advise(item, about, signal) {
+    const m = ai.model;
+    if (!m || !await permit(m, 1)) return null;
+    const row = { ...item, about, start: await startOf(item) };
+    let got;
+    signal.throwIfAborted();
+    await suggest(m, [row], home.subs, { signal, linked: await disk.linked(), found: a => { got = a.get(item.path); } });
+    return got || { part: '', why: noPlace(row) };
   }
   async function askAI() {
     // Items that have an answer from AI or from the person are not sent again, unless all of them have one.
@@ -164,7 +188,7 @@ export async function sorter({ settings, save, rescan }) {
       x.onclick = () => { drops = drops.filter(d => d !== i); plans.delete(i.path); draw(); };
       head.append(x);
     }
-    const why = el('p', `why${plan.part && !plan.sure && plan.by !== 'You' ? ' doubt' : ''}`, plan.part ? plan.by === 'You' ? 'You selected this folder.' : `${plan.why} ${plan.sure ? '' : 'Examine this one.'} (${plan.by})` : 'There is no suggestion. Select a folder.');
+    const why = el('p', `why${plan.part && !plan.sure && plan.by !== 'You' ? ' doubt' : ''}`, plan.part ? plan.by === 'You' ? 'You selected this folder.' : `${plan.why} ${plan.sure ? '' : 'Examine this one.'} (${plan.by})` : missed.get(i.path) || 'There is no suggestion. Select a folder.');
     const to = el('div', 'to'), field = (name, input, className = '') => { const l = el('label', `field ${className}`, name); l.append(input); return l; };
     const part = el('select'), sub = Object.assign(el('input'), { value: plan.sub, placeholder: 'None' }), name = Object.assign(el('input'), { value: plan.name });
     const about = Object.assign(el('input'), { value: abouts.get(i.path) || '', maxLength: 300, placeholder: 'It helps the AI to find the place' });
@@ -217,6 +241,10 @@ export async function sorter({ settings, save, rescan }) {
     go.lastChild.textContent = n ? `Approve ${count(n, 'item')}` : 'Approve';
     go.disabled = !n || !!working;
     if (!working) open.lastChild.textContent = wait ? 'Suggest with AI' : 'Suggest again';
+    const can = items().slice(0, MANY).filter(i => plans.get(i.path)?.part), tick = $('#select-all');
+    tick.disabled = !can.length || !!working;
+    tick.checked = !!can.length && can.every(i => plans.get(i.path).pick);
+    tick.indeterminate = !tick.checked && can.some(i => plans.get(i.path).pick);
     $('#actions .say').textContent = working ? said : ai.model ? `${count(items().length, 'item')} to sort` : ai.checked ? 'No AI is selected. Refer to Settings, AI.' : 'The app looks for AI.';
   }
   function notes() {
@@ -243,7 +271,19 @@ export async function sorter({ settings, save, rescan }) {
     open.disabled = !working && !ai.model;
     open.onclick = () => working ? working.abort() : askAI().catch(trouble);
     go.onclick = approve;
-    bar.append(say, open, go);
+    const every = el('label', 'check'), tick = Object.assign(el('input'), { type: 'checkbox', id: 'select-all' });
+    // An item without a folder cannot move, so it stays without a mark. The list shows all items that are selected.
+    tick.onchange = () => {
+      const on = tick.checked;
+      if (on) all = true;
+      for (const i of items().slice(0, MANY)) { const p = plans.get(i.path); if (p?.part) plans.set(i.path, { ...p, pick: on }); }
+      keep();
+      draw();
+      $('#select-all').focus();
+    };
+    every.append(tick, 'Select all');
+    every.title = 'Select all items that have a folder';
+    bar.append(every, say, open, go);
     rows.append(...visible().map(row));
     const more = [];
     if (list.length > FEW) {
@@ -261,6 +301,6 @@ export async function sorter({ settings, save, rescan }) {
     const again = now && [...rows.children].find(r => r.dataset.path === path)?.querySelectorAll('input,select')[index];
     if (again) { if (again.type !== 'checkbox' && again.tagName === 'INPUT') again.value = text; again.focus(); }
   }
-  return { add, toInbox, toLibrary, count: () => items().length, sync, draw, undo, working: () => !!working,
+  return { add, advise, toInbox, toLibrary, count: () => items().length, sync, draw, undo, working: () => !!working,
     reset() { working?.abort(); drops = []; plans = new Map(); abouts = new Map(); all = false; } };
 }

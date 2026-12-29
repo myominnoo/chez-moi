@@ -30,7 +30,10 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   const page = $('#organise'),
     body = $('#org-body'),
     bar = $('#org-bar'),
-    opt = { online: true, every: false, auto: false, ...prefs.get('organise', {}) };
+    // Before version 2, two of the options were off, and each change saved all of them.
+    usual = { online: true, every: true, auto: true, version: 2 },
+    known = prefs.get('organise', {}),
+    opt = { ...usual, ...known.version && known };
   let tab = 'review',
     rows = [],
     edits = new Map(),
@@ -193,7 +196,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       r => {
         const was = edits.get(r.path);
         r.first = r.name;
-        r.tick = !r.doubt && r.change;
+        r.tick = r.change;
         if (was && was.base === join(r.dir, r.name)) Object.assign(r, was.now);
         r.base = was?.base ?? join(r.dir, r.first);
         return r;

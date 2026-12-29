@@ -15,16 +15,18 @@ import { startAI } from './ai.js';
 import { adder, handed } from '../core/add.js';
 import { canOpen } from '../core/mac.js';
 import { browser } from './browse.js';
+import { editor } from './edit.js';
 import { past, results } from './find.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
-import { drawTrackers, startTrackers } from './trackers.js';
+import { forget } from './days.js';
+import { drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, once, trouble } from '../core/ui.js';
 
-// Home shows the day. Folders sorts and opens files: tab is 'review' (To sort), 'files' (Browse), or 'past' (History).
-let tab = '', query = '';
+// Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
+let query = '';
 const ready = () => home.open && !disk.lacking().length;
-const sort = await sorter({ settings: options, save: saveOptions, rescan: found => rescan(found) }), browse = browser({ noteLink });
+const sort = await sorter({ settings: options, save: saveOptions, rescan: found => rescan(found) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, move: (...a) => shiftTo(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
 const box = adder({
   ready() {
     if (ready()) return true;
@@ -35,7 +37,7 @@ const box = adder({
   books: (items, progress) => sort.toLibrary(items, progress),
   async place(items, about) {
     if (!await sort.add(items, about)) return false;
-    to('folders', 'review');
+    to('sort');
   },
   keep: (items, about, progress) => sort.toInbox(items, about, progress),
 });
@@ -56,7 +58,7 @@ $('#set-dir').onclick = async () => {
   else { panel.close(); to('home'); }
   panel.refresh();
 };
-startTrackers(() => panel.open('goals'));
+startTrackers(() => panel.open('goals'), trouble);
 addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => { location.href = 'library/'; }] }));
 
 /* The Library and Obsidian */
@@ -94,35 +96,29 @@ async function current() {
   $('#now-cover').replaceChildren(coverOf(book.title, book.author, coverUrl));
 }
 $('#later').onclick = () => { sessionStorage.libraryGo = JSON.stringify({ place: 'all', status: 'later' }); };
-$('#open-sort').onclick = () => to('folders', 'review');
+$('#open-sort').onclick = () => to('sort');
+$('#sort-back').onclick = () => to('home');
 
 /* Places */
 let place = '';
-const at = () => location.hash === '#folders' ? 'folders' : 'home';
+const at = () => ({ '#folders': 'folders', '#sort': 'sort' })[location.hash] || 'home';
 // One change of the side menu and the content. Only a new place has motion.
 function go() {
-  // Folders opens the items that wait. If there are none, it opens the columns.
-  if (at() === 'folders' && !tab) tab = sort.count() ? 'review' : 'files';
-  const now = at() === 'home' ? 'home' : tab, fresh = place && now !== place;
+  const now = at(), fresh = place && now !== place, page = { home: '#home', sort: '#sorting', folders: '#folders' };
   place = now;
   const change = () => {
-    $('#home').hidden = now !== 'home';
-    $('#folders').hidden = now === 'home';
-    $$('#side-nav [data-tab]').forEach(b => { b.hidden = now === 'home'; b.setAttribute('aria-current', b.dataset.tab === now); });
-    $('#side-nav [data-place=home]').setAttribute('aria-current', now === 'home');
-    $('#side-nav [data-place=folders]').classList.toggle('on', now !== 'home');
+    for (const [name, box] of Object.entries(page)) $(box).hidden = name !== now;
+    $$('#side-nav [data-place]').forEach(b => b.setAttribute('aria-current', b.dataset.place === (now === 'folders' ? now : 'home')));
     draw();
   };
   if (!fresh) return change();
   menu(false);
   tools(() => flip($('#side-nav'), 'app', change));
   $('.scroll').scrollTop = 0;
-  enter(...now === 'home' ? $('#home').children : [$('#folder-name'), ...$('#sort').children, ...$('#body').children]);
+  enter(...now === 'sort' ? [$('#sorting>.top'), ...$('#sort').children] : $(page[now]).children);
 }
-// Without a part, Folders selects its first part again.
-const to = (where, part = '') => { tab = part; if (at() === where) go(); else location.hash = where === 'home' ? '' : where; };
+const to = where => { if (at() === where) go(); else location.hash = where === 'home' ? '' : where; };
 $$('#side-nav [data-place]').forEach(b => { b.onclick = () => to(b.dataset.place); });
-$$('#side-nav [data-tab]').forEach(b => { b.onclick = () => to('folders', b.dataset.tab); });
 $$('.brand').forEach(b => { b.onclick = e => { e.preventDefault(); to('home'); }; });
 addEventListener('hashchange', go);
 // On a narrow window, the side menu opens above the content.
@@ -136,8 +132,8 @@ $('#frame').onkeydown = e => { if (e.key === 'Escape' && $('#frame').classList.c
 // A search looks through all files.
 $('#find').oninput = e => {
   query = e.target.value;
-  if (query && place !== 'files') to('folders', 'files');
-  else if (place === 'files') draw();
+  if (query && place !== 'folders') to('folders');
+  else if (place === 'folders') draw();
 };
 
 /* The home folder */
@@ -152,8 +148,9 @@ async function rescan(found) {
   sort.sync();
   draw();
   checkVault(home.handle).catch(trouble);
+  loadTrackers().catch(trouble);
   current().catch(console.warn);
-  if (place === 'files' && !query) browse.refresh().catch(trouble);
+  if (place === 'folders' && !query) browse.refresh().catch(trouble);
   parcel();
 }
 let linked;
@@ -167,12 +164,12 @@ async function parcel() {
   try {
     if (got.keep) await sort.toInbox(got.items, got.about);
     else if (!await sort.add(got.items, got.about)) return box.add(async () => got.items);
-    to('folders', 'review');
+    to('sort');
   } catch (e) { trouble(e); }
 }
 const choose = once(async () => {
   if (sort.working()) return toast('Stop the AI first.');
-  if (await disk.choose()) { browse.reset(); sort.reset(); prefs.load(null); query = $('#find').value = ''; }
+  if (await disk.choose()) { forget(); browse.reset(); sort.reset(); prefs.load(null); query = $('#find').value = ''; }
   await rescan();
 });
 const reopen = once(async () => {
@@ -181,6 +178,20 @@ const reopen = once(async () => {
 });
 const preset = once(async () => { await disk.create(); await rescan(); toast('The folders are ready.'); });
 $('#rescan').onclick = once(() => rescan());
+$('#open-past').onclick = () => {
+  const open = $('#open-past').getAttribute('aria-expanded') !== 'true';
+  $('#open-past').setAttribute('aria-expanded', open);
+  draw();
+  if (open) enter($('#past'));
+};
+// Moves or renames one item for the columns and the Edit window.
+const shiftTo = once(async (path, dir, name) => {
+  const r = await disk.relocate(path, dir, name);
+  if (!r) return;
+  browse.moved(path, r.to);
+  await rescan();
+  toast(`The new place is ${r.to.split('/').join(' › ')}.`, { label: 'Undo', run: () => sort.undo([r.id]) });
+});
 /* Drawing */
 function draw() {
   const on = ready();
@@ -190,20 +201,20 @@ function draw() {
   $('#rescan').hidden = !home.open;
   $('#setup').hidden = on;
   $('#open-sort').hidden = $('#trackers').hidden = !on;
-  $('#sort').hidden = !on || place !== 'review';
   if (!on) $('#setup').replaceChildren(begin());
-  else sort.draw();
+  if (on) sort.draw();
+  else $('#sort').replaceChildren(el('p', 'note', 'Open your home folder first.'));
   if ($('#folders').hidden) return;
-  $('#folder-name').textContent = { review: 'To sort', files: 'Browse', past: 'History' }[tab];
-  $('#folders').classList.toggle('wide', tab === 'files' && !query);
+  $('#open-past').hidden = !on;
+  $('#past').hidden = !on || $('#open-past').getAttribute('aria-expanded') !== 'true';
+  if (!$('#past').hidden) past($('#past'), sort.undo).catch(trouble);
+  $('#folders').classList.toggle('wide', !query);
   if (!on) {
     const card = el('div', 'card empty'), b = button('Go to Home', 'house', 'solid');
     b.onclick = () => to('home');
     card.append(el('h2', '', 'Open your home folder first'), b);
     $('#body').replaceChildren(card);
-  } else if (tab === 'review') $('#body').replaceChildren();
-  else if (tab === 'past') past(sort.undo, () => tab === 'past' && !$('#folders').hidden).catch(trouble);
-  else if (query) results(query, path => { query = $('#find').value = ''; draw(); browse.show(path).catch(trouble); });
+  } else if (query) results(query, path => { query = $('#find').value = ''; draw(); browse.show(path).catch(trouble); });
   else if (!browse.box.isConnected) {
     $('#body').replaceChildren(browse.box);
     browse.refresh().catch(trouble);

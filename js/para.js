@@ -23,7 +23,7 @@ const tidy = text => text.replace(/_+/g, ' ').replace(/^[\s,.–-]+|[\s,–-]+$/
 const numbers = text => (text.match(/\d+/g) || []).map(Number).sort().join();
 // Names from a camera or a scanner say nothing, so the title can replace them when the person gave a description.
 const EMPTY = /^\d{3}apple$|^(img|dsc[a-z]?|pxl|scan(ned)?|image|photo|screenshot|document|untitled|new folder|untitled folder|download)[\s_-]*[\d\s_()-]*$/i;
-export function nameFor(old, title, { folder = false, about = '' } = {}) {
+export function nameFor(old, title, { folder = false, about = '', start = '' } = {}) {
   const extOf = name => folder ? '' : typeEnd(name), stemOf = name => name.slice(0, name.length - extOf(name).length);
   // Obsidian finds a note by its name.
   if (!folder && isNote(old)) return old;
@@ -35,8 +35,8 @@ export function nameFor(old, title, { folder = false, about = '' } = {}) {
   // A title that loses or invents a number, or loses a word with a capital letter, is not safe. Then the old words stay.
   const parts = text => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean), kept = parts(words.toLowerCase());
   const lost = parts(rest).slice(1).some(w => /^\p{Lu}/u.test(w) && !kept.includes(w.toLowerCase()));
-  const known = parts(`${rest} ${about}`).join(' ').match(/\d+/g) || [], made = (words.match(/\d+/g) || []).some(n => !known.some(k => +k === +n));
-  const safe = about && EMPTY.test(rest) ? !made : !lost && !made && (about || numbers(words) === numbers(rest)) && (rest.match(/\d+/g) || []).every(n => (words.match(/\d+/g) || []).some(w => +w === +n));
+  const known = parts(`${rest} ${about} ${start}`).join(' ').match(/\d+/g) || [], made = (words.match(/\d+/g) || []).some(n => !known.some(k => +k === +n));
+  const proof = about || start, safe = proof && EMPTY.test(rest) ? !made : !lost && !made && (proof || numbers(words) === numbers(rest)) && (rest.match(/\d+/g) || []).every(n => (words.match(/\d+/g) || []).some(w => +w === +n));
   if (!/\p{L}/u.test(words) || !safe) words = rest;
   words = words.replace(/^\p{Ll}/u, c => c.toUpperCase());
   const name = [found?.date, words].filter(Boolean).join(' ');
@@ -86,7 +86,10 @@ const ABOUT = `
 
 "about" is the description that the person wrote. It is more important than the name. Use it for "what", "folder", and "title".
 An item with "folder": true is a folder with files. The folder stays complete, so select one place for all of it, and give it one title. "inside" has the names of some files in it.`;
-export const system = files => files.some(f => f.about || f.folder) ? SYSTEM + ABOUT : SYSTEM;
+const START = `
+
+"start" is text from the first pages of the file. Use it for "what", "folder", and "title", because the name can be unclear. "sure" is true when the text shows clearly what the file is.`;
+export const system = files => SYSTEM + (files.some(f => f.about || f.folder) ? ABOUT : '') + (files.some(f => f.start) ? START : '');
 const anyFolder = files => files.some(f => f.folder);
 
 export function question(files, subs) {

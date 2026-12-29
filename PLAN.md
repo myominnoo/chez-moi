@@ -9,8 +9,8 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 | Part | Status |
 |---|---|
 | 1. Folders | Built. A test on a real folder is necessary. |
-| 2. Life trackers | Reading is built. The others are plans. |
-| 3. Day manager | Not started |
+| 2. Life trackers | Built |
+| 3. Day manager | Built |
 | 4. Library and Obsidian | The Library is built. A test with your books is necessary. The home folder can be the Obsidian vault. |
 
 ## Start and test
@@ -28,7 +28,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - The Library always uses `03 Resources/30 Library` in the home folder. A person cannot select a different folder there.
 - Only the Library sorts books. Other parts put books in `03 Resources/30 Library/Inbox`.
 - The home folder is also the Obsidian vault. Notes stay beside the files of the same subject. The user has Obsidian only on a Mac, so sync to a phone is not a problem.
-- The Library and Obsidian are not PARA parts. The Library is a folder in Resources. The Journal, `02 Areas/20 Journal`, will have one note for each day.
+- The Library and Obsidian are not PARA parts. The Library is a folder in Resources. The Journal, `02 Areas/20 Journal`, has one note for each day.
 - An online AI model is used only after the person selects it. The model and the keys are the same in all parts.
 - The app does not use the PARA folders in Google Drive. The user selects one home folder.
 - AI is a local model, Claude Code or Codex through the bridge (`localhost:8330`), or Claude or ChatGPT with an API key.
@@ -38,24 +38,36 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Home, Folders, and the + button
 
-Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. Two small buttons open the items to sort and Obsidian. The reading tracker works. Sleep, exercise, diet, and the journal are only plans on the page. Later Home also shows the day manager.
+Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. Two small buttons open the items to sort and Obsidian. Cards for sleep, exercise, diet, and the journal are below them, and then the day manager. The arrows and the calendar select a different day.
 
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
 1. A short description is necessary for files and folders. The AI uses it more than the name. It is optional for items that are already in the home folder.
 2. Books need no description. They go to the Inbox of the Library, and Organise finds the name and the subject.
 3. "Find a place" puts the items at the top of the list "To sort". "Keep in Inbox" copies them to the Inbox, and the app keeps the description.
-4. The Library sends items that are not books to Folders.
+4. The Library sends items that are not books to the list "To sort".
 
-Folders has three parts:
+The button "To sort" on Home opens the list of the new items, the files and folders in the Inbox, and loose files. It shows the first 5 items, and a button shows all. "Select all" selects each item that has a place. Each item shows the full path. The label "Copy" is for new items, and "Move" is for items that are already in the home folder.
+Folders has two parts:
 
-- **To sort**: the new items, the files and folders in the Inbox, and loose files. It shows the first 5 items, and a button shows all. Each item shows the full path. The label "Copy" is for new items, and "Move" is for items that are already in the home folder.
-- **Browse**: columns, as in Finder. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
-- **History**: all copies and moves, with undo.
+- **Columns**, as in Finder. A person can drag a file to a different folder. "Edit" changes the name and the folder, and "Suggest with AI" completes the two fields. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
+- **History**: a short list of all copies and moves, with undo. A button opens it.
+
+The AI gets the name, the description, and up to 1,200 characters from the first pages of a text file, a PDF, or an EPUB. A setting stops this. A scan has no text, so the app tells the person to write a description.
 
 The app changes nothing in the home folder before the approval, except when the user selects "Keep in Inbox" or adds a book. Undo moves copies to the Inbox, and it moves other items back. It deletes no file.
 
 A folder is one item, and it stays complete. It can become a new project. The app does not take code repositories, apps, or folders with more than 5000 files.
+
+## Trackers and the day manager
+
+- One file for each month has the days: `.chez-moi/days/YYYY-MM.json` in the home folder. All windows and the two addresses of the app use it.
+- **Sleep** has two times. **Exercise** has buttons for 10, 20, and 30 minutes. **Diet** counts meals, fruit and vegetables, and water. The **journal** has three questions.
+- The person sets the goals in Settings. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
+- A streak counts the days in a row with the goal. Today does not end a streak.
+- The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
+- The graph is like a Git tree. The day is the main line, each area is a branch, and each block is a commit. Sleep, exercise, and reading are also on it. Reading has only a total, because the Library does not save the time of day.
+- About one second after a change, the app writes the day to `YYYY-MM-DD.md` in the Journal. It writes only between its two marks. All other text in the note stays. If a person writes between the marks, that text moves below them.
 
 ## Files in Mac apps
 
@@ -118,7 +130,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | Folder | Content |
 |---|---|
 | `core/` | Code that all parts share: files, storage, home folder, AI, bridge, the + dialog, the Settings window, dates |
-| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files |
+| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files, `edit.js` changes one file, `days.js` saves the days and writes the notes, `habits.js` has the cards and the calendar, `daylog.js` has the timer and the graph |
 | `library/` | Book library and reader |
 | `lib/` | `shared-ui` and the PDF viewer |
 | `tools/bridge.py` | The local server: the app, the AI, and MCP for AI tools |
@@ -144,25 +156,27 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] History and undo
 - [x] Columns with a preview, and a search
 - [x] Open a file in its Mac app, and show it in Finder
+- [x] Move files between columns with the mouse
+- [x] Change the name and the folder of one file, with AI
+- [x] Read the first pages of a file for the AI
 - [x] Folder catalog and naming rules for small AI models
 - [x] Suggestions from clear words in file names, without AI
 - [ ] Test on a real folder of the user
 
 ## Part 2: Life trackers
 
-- [ ] Daily entry for diet, sleep, and exercise
+- [x] Daily entry for diet, sleep, and exercise
 - [x] Reading: the time of today, the goal, the streak, and the week, on Home
-- [~] The page shows the plans for sleep, exercise, diet, and the journal
-- [ ] One thing I am grateful for, one meaningful moment, one lesson learned
-- [ ] Calendar and streaks
-- [ ] Write each day to an Obsidian note in `02 Areas/20 Journal`
+- [x] One thing I am grateful for, one meaningful moment, one lesson learned
+- [x] Calendar and streaks
+- [x] Write each day to an Obsidian note in `02 Areas/20 Journal`
 
 ## Part 3: Day manager
 
-- [ ] Start and stop a timer
-- [ ] Add and change a time block
-- [ ] Day graph like a Git tree: the day is the main line, each area is a branch, each time block is a commit
-- [ ] Show habits and reading on the graph
+- [x] Start and stop a timer
+- [x] Add and change a time block
+- [x] Day graph like a Git tree: the day is the main line, each area is a branch, each time block is a commit
+- [x] Show habits and reading on the graph
 
 ## Part 4: Library and Obsidian
 

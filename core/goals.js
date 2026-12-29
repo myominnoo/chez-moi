@@ -5,7 +5,7 @@ import { $, $$, el } from './dom.js';
 import * as prefs from './prefs.js';
 import { date, day, logged, step } from './streak.js';
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-export const goals = { on: true, minutes: 20, days: [0, 1, 2, 3, 4, 5, 6], free: true, focus: 25, rest: 5, lock: false, log: [], ...prefs.get('goals', {}) };
+export const goals = { on: true, minutes: 20, days: [0, 1, 2, 3, 4, 5, 6], free: true, sleep: 8, move: 30, plants: 5, water: 8, focus: 25, rest: 5, lock: false, log: [], ...prefs.get('goals', {}) };
 let changed = () => {};
 export const onGoals = fn => { changed = fn; };
 export function setGoals(change) {
@@ -41,7 +41,7 @@ function draw() {
     if (g.type === 'checkbox') g.checked = v;
     else if (g.localName === 'input') {
       setRange(g, v);
-      const t = !v ? 'No goal' : `${v} minutes`;
+      const t = !v ? 'No goal' : `${v} ${{ sleep: 'h', plants: 'a day', water: +v === 1 ? 'glass' : 'glasses' }[g.dataset.goal] || 'minutes'}`;
       g.setAttribute('aria-valuetext', t);
       g.closest('.slide').querySelector('output').textContent = t;
     } else g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', g.dataset.goal === 'days' ? v.includes(+b.value) : String(v) === b.value));

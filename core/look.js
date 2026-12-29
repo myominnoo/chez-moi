@@ -11,11 +11,11 @@ const FACES = {
   sans: ['Sans', 'system-ui,sans-serif'],
   verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
 };
-export const look = { theme: 'auto', when: 'both', from: '20:00', to: '07:00', view: 'single', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', version: 2 };
+export const look = { theme: 'auto', when: 'both', from: '20:00', to: '07:00', view: 'double', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', version: 3 };
 // Before there was Auto, every change saved the light as well, chosen or not. One that only matched the computer becomes Auto.
 const auto = v => v && !v.when && v.theme === (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') ? { ...v, theme: 'auto' } : v;
-// The first usual size was 19. Each change saved it, so 19 without a version is not a choice of the person.
-const older = v => { const now = auto(v); return now && !now.version ? { ...now, version: 2, ...now.size === 19 && { size: 20 } } : now; };
+// Each change saves all values, so an old usual value is not a choice of the person. Before version 2 the size was 19, and before version 3 the view was one page.
+const older = v => { const now = auto(v), n = now?.version || 1; return now && n < 3 ? { ...now, version: 3, ...n < 2 && now.size === 19 && { size: 20 }, ...now.view === 'single' && { view: 'double' } } : now; };
 Object.assign(look, older(prefs.get('reading', {})));
 export const full = () => ({ ...look, theme: document.documentElement.dataset.theme, stack: (FACES[look.font] || FACES.serif)[1] });
 

@@ -1,13 +1,13 @@
 // The columns of the Folders page. Each folder opens a new column, and a file shows a preview in the last column.
-// The page only reads. A Mac app opens a file through the bridge (core/mac.js).
-import { icon, toast } from '../lib/shared-ui/js/index.js';
+// A person can drag an item to a different folder. A Mac app opens a file through the bridge (core/mac.js).
+import { icon } from '../lib/shared-ui/js/index.js';
 import { $, count, el } from '../core/dom.js';
 import { dirAt, extOf, fileAt, join, nameOf } from '../core/disk.js';
 import { isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
-import { hidden, home, isBundle } from './home.js';
+import { hidden, history, home, isBundle } from './home.js';
 const MOST = 1000, TEXT = 100000;
 const KINDS = [
   ['image', /\.(jpe?g|png|gif|webp|avif|bmp|svg|ico)$/i], ['pdf', /\.pdf$/i], ['audio', /\.(mp3|m4a|wav|aac|flac|ogg|opus)$/i], ['video', /\.(mp4|m4v|mov|webm)$/i],
@@ -17,8 +17,10 @@ const KINDS = [
 const kindOf = name => KINDS.find(([, test]) => test.test(name))?.[0] || '';
 const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(2)} GB`;
 
-// tools: { noteLink(path): a link to Obsidian, or '' }
-export function browser({ noteLink }) {
+const TYPE = 'text/x-chez-moi', WAIT = 800;
+
+// tools: { noteLink(path): a link to Obsidian, or '', move(path, dir), edit(path, now), undo(ids) }
+export function browser({ noteLink, move, edit, undo }) {
   const box = el('div'), crumbs = el('nav', 'crumbs'), strip = el('div', 'columns');
   box.id = 'browse';
   crumbs.setAttribute('aria-label', 'Path');
@@ -42,6 +44,8 @@ export function browser({ noteLink }) {
       b.append(el('span', '', e.name), ...e.folder ? [icon('chevron-right')] : []);
       b.title = e.name;
       b.dataset.path = e.path;
+      if (e.folder) b.dataset.folder = '1';
+      b.draggable = !Object.values(home.dirs).includes(e.path);
       b.onclick = () => (e.folder ? open(e.path) : show(e.path, e.bundle)).catch(trouble);
       col.append(b);
     }
@@ -125,6 +129,20 @@ export function browser({ noteLink }) {
       a.append(icon('notebook-pen'), 'Open in Obsidian');
       acts.append(a);
     }
+    if (inLibrary) {
+      if (/\.(epub|pdf)$/i.test(name)) {
+        const b = button('Edit in Library', 'pencil');
+        b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ edit: path.slice(home.dirs.library.length + 1) }); location.href = 'library/'; };
+        acts.append(b);
+      }
+    } else if (f) {
+      const change = button('Edit', 'pencil'), ask = button('Suggest with AI', 'sparkles');
+      change.dataset.edit = '';
+      ask.dataset.edit = 'ai';
+      change.onclick = () => edit(path);
+      ask.onclick = () => edit(path, true);
+      acts.append(change, ask);
+    }
     const app = button('Open', 'external-link', acts.children.length ? 'quiet' : 'solid'), finder = button('Show in Finder', 'folder');
     app.dataset.mac = 'open';
     finder.dataset.mac = 'show';
@@ -137,6 +155,16 @@ export function browser({ noteLink }) {
     acts.append(app, finder);
     const facts = f ? [extOf(name).slice(1).toUpperCase(), size(f.size), new Date(f.lastModified).toLocaleDateString([], { dateStyle: 'medium' })] : ['Package'];
     side.append(view, el('h2', '', name), el('p', 'note', facts.filter(Boolean).join(', ')), acts);
+    // The last change of this file.
+    const batch = (await history().catch(() => [])).findLast(b => !b.undone && b.moves.some(m => m.to === path));
+    if (mine !== job) return;
+    if (batch) {
+      const m = batch.moves.find(m => m.to === path), p = el('p', 'note came'), back = button('Undo', 'undo-2', 'link');
+      p.append(`${batch.added ? 'The app copied it here' : `It came from ${m.from.split('/').join(' › ')}`}, ${new Date(batch.time).toLocaleDateString([], { dateStyle: 'medium' })}. `, back);
+      back.title = batch.moves.length > 1 ? `Undo this change for ${count(batch.moves.length, 'file')}` : 'Undo this change';
+      back.onclick = () => undo([batch.id]);
+      side.append(p);
+    }
     if (!canOpen()) side.append(el('p', 'note', 'To open files in Mac apps, start the bridge: double-click “Start Chez Moi” in the folder of the app.'));
     strip.querySelector('.preview')?.remove();
     strip.append(side);
@@ -144,6 +172,49 @@ export function browser({ noteLink }) {
     enter(side);
     last();
   }
+  /* Drag and drop. The Edit window does the same work without a mouse. */
+  let held = '', over = null, timer = 0;
+  // The folder below the pointer: a folder in a column, or the folder of the column.
+  const spot = e => { const row = e.target.closest?.('.entry[data-folder]'), col = e.target.closest?.('.column:not(.preview)'); return row || col; };
+  const fits = to => { const dir = to?.dataset.path; return !!dir && dir !== held && dir !== held.split('/').slice(0, -1).join('/') && !`${dir}/`.startsWith(`${held}/`); };
+  function aim(to) {
+    if (over === to) return;
+    clearTimeout(timer);
+    over?.classList.remove('drop');
+    over = to;
+    over?.classList.add('drop');
+    // A folder opens when the pointer waits on it.
+    if (over?.dataset.folder) timer = setTimeout(() => open(over.dataset.path).catch(trouble), WAIT);
+  }
+  const end = () => { aim(null); held = ''; strip.classList.remove('moving'); };
+  strip.ondragstart = e => {
+    const b = e.target.closest?.('.entry');
+    if (!b) return;
+    held = b.dataset.path;
+    e.dataTransfer.setData(TYPE, held);
+    e.dataTransfer.effectAllowed = 'move';
+    strip.classList.add('moving');
+    // The list can change during the drag, and then the page does not get the event of the strip.
+    b.addEventListener('dragend', end, { once: true });
+  };
+  strip.ondragover = e => {
+    if (!held || !e.dataTransfer.types.includes(TYPE)) return;
+    let to = spot(e);
+    // A folder that cannot take the item is not a place for it, but it can open.
+    aim(fits(to) || to?.dataset.folder ? to : null);
+    if (!fits(to)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+  strip.ondragleave = e => { if (!strip.contains(e.relatedTarget)) aim(null); };
+  strip.ondrop = e => {
+    const to = spot(e), path = held;
+    if (!path || !fits(to)) return;
+    e.preventDefault();
+    const dir = to.dataset.path;
+    end();
+    move(path, dir);
+  };
   strip.onkeydown = e => {
     const b = e.target.closest('.entry');
     if (!b || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -163,14 +234,17 @@ export function browser({ noteLink }) {
     box,
     open,
     show,
-    // After a scan, the same place opens again. If it is not there now, the first column opens.
+    // After a scan, the same place opens again. If it is not there now, the nearest folder above it opens.
     async refresh() {
-      const was = file, folder = at;
-      try { await (was ? show(was) : open(folder)); } catch (e) {
-        if (e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e;
-        await open('');
-        if (folder) toast('That place is not there now.');
-      }
+      const gone = e => { if (e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e; return true; };
+      let folder = at;
+      if (file && !await show(file).catch(gone)) return;
+      while (await open(folder).catch(gone) && folder) folder = folder.split('/').slice(0, -1).join('/');
+    },
+    // An item has a new place. If it is open, the columns follow it.
+    moved(from, to) {
+      const next = p => p === from ? to : p.startsWith(`${from}/`) ? to + p.slice(from.length) : p;
+      if (file && next(file) !== file) { file = next(file); at = file.split('/').slice(0, -1).join('/'); } else at = next(at);
     },
     reset() { at = file = ''; free(); strip.replaceChildren(); },
   };

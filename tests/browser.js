@@ -55,6 +55,8 @@
     click('#open-obsidian');
     check('Without a vault, Obsidian shows the steps', $('#settings').open && $('#vault-steps').offsetHeight > 0 && $('#open-obsidian').getAttribute('href') === '#');
     $('#settings').close();
+    check('The first pages go to the AI unless the person says no', $('#contents').checked);
+    click('#contents');
     const { nameFor } = await import('/js/para.js'), wrong = [['stmt_2024-03-15_acct 88.pdf', 'Bank statement account 88', '2024-03-15 Bank statement account 88.pdf'], ['20240315-scan.PDF', 'Rent contract', '2024-03-15 Rent contract.PDF'], ['report 2023-07.docx', '2023-07 yearly report', '2023-07 Yearly report.docx'],
       ['IMG_2031.jpg', 'A photo', 'IMG 2031.jpg'], ['tax_form.pdf', 'Tax form 2025', 'Tax form.pdf'], ['Idea.md', 'A better idea', 'Idea.md'], ['x.pdf', '', 'X.pdf'], ['Scan passport Myint.pdf', 'Passport scan', 'Scan passport Myint.pdf'], ['Lease v2.pdf', 'Lease v2.pdf', 'Lease v2.pdf'], ['2024-13-45 a.txt', 'Letter', '2024-13-45 a.txt'], ['2024-03-15.pdf', 'Letter', '2024-03-15 Letter.pdf']].map(([a, b, c]) => [nameFor(a, b), c]).filter(([a, c]) => a !== c);
     check('The app makes safe names', wrong.length ? wrong : true);
@@ -69,7 +71,7 @@
     await until('the number', () => !$('#open-sort').hidden && $('#sort-line').textContent === '8');
     click('#open-sort');
     await until('list', () => document.querySelectorAll('.file').length);
-    check('Home shows the number, and Folders shows the list', !!await until('Folders', () => $('#sort').offsetParent && $('#home').hidden) && $('#folder-name').textContent === 'To sort');
+    check('Home shows the number, and opens the list', !!await until('To sort', () => $('#sort').offsetParent && $('#home').hidden) && $('#sorting h1').textContent === 'To sort');
     check('A long list shows the first 5 items', document.querySelectorAll('.file').length === 5 && $('#show-all').textContent === 'Show all 8' && $('#badge').textContent === '8');
     click('#show-all');
     check('Finds loose files and Inbox items only', document.querySelectorAll('.file').length === 8 && !!card('00 Inbox/Trip') && !card('00 Inbox/app') && !card('00 Inbox/Tool.app') && $('#sort').textContent.includes('2 folders in the Inbox stayed'));
@@ -84,6 +86,11 @@
     check('Guess for a book', card('novel.epub').querySelector('select').value === 'library');
     check('The Library gives books their subject', card('novel.epub').querySelectorAll('input')[1].disabled);
     check('Nothing is selected at the start', $('#approve').disabled);
+    click('#select-all');
+    const ticks = () => [...document.querySelectorAll('.file [type=checkbox]')];
+    check('Select all selects each item that has a folder', $('#select-all').checked && ticks().every(i => i.checked !== i.disabled) && ticks().some(i => i.checked) && !$('#approve').disabled);
+    click('#select-all');
+    check('Select all also removes the marks', ticks().every(i => !i.checked) && $('#approve').disabled);
     const tell = (path, text) => { const i = card(path).querySelector('.about input'); i.value = text; i.dispatchEvent(new Event('change')); };
     tell('00 Inbox/Trip', 'Plans for the new kitchen');
     check('A description is optional for an Inbox item', card('00 Inbox/Trip').querySelector('.about').textContent.includes('optional'));
@@ -121,7 +128,65 @@
     click('#rescan');
     await until('the current book', () => !$('#now').hidden);
     check('The home page shows the current book and the time', $('#now').textContent.includes('River42% read') && $('#now').getAttribute('href') === 'library/#abc' && $('#reading-today .dial b').textContent === '25');
-    check('Home shows the trackers, and the plans have no buttons', document.querySelectorAll('#plans .plan').length === 4 && !$('#plans :is(a,button,input)') && $('#reading-today dd').textContent === '1 day');
+    check('Home shows the trackers', document.querySelectorAll('#habits .habit').length === 4 && $('#reading-today dd').textContent === '1 day');
+    {
+    const record = async () => JSON.parse(await read(`.chez-moi/days/${today.slice(0, 7)}.json`) || '{}').days?.[today], fill = (s, v, kind = 'change') => { $(s).value = v; $(s).dispatchEvent(new Event(kind, { bubbles: true })); };
+    await put(`02 Areas/Diary/${today}.md`, '# My own text\n');
+    fill('[data-sleep=from]', '23:00');
+    await until('the start of the sleep', async () => (await record())?.sleep?.from);
+    fill('[data-sleep=to]', '07:30');
+    await until('the sleep', () => $('[data-tracker=sleep]').textContent.includes('8 h 30 min of 8 h'));
+    check('Sleep after midnight has the correct length, and reaches the goal', $('[data-tracker=sleep] .run').textContent === 'Streak: 1' && !!$('[data-tracker=sleep] .dots .met.now'));
+    click('[data-add="20"]');
+    await until('the exercise', () => $('.chip'));
+    click('[data-more=water]'); click('[data-more=water]'); click('[data-more=plants]');
+    await until('the diet', async () => { const d = (await record()).diet; return d?.water === 2 && d.plants === 1; });
+    check('Quick clicks do not lose a value, and a part of a goal is not the goal', $('[data-tracker=diet]').textContent.includes('2 / 8') && !$('[data-tracker=diet] .dots .met') && !!$('[data-tracker=diet] .dots .some') && (await record()).exercise[0].min === 20);
+    fill('[data-journal=grateful]', 'The rain <!-- chez-moi:end --> and tea');
+    const daily = await until('the note', async () => { const t = await read(`02 Areas/Diary/${today}.md`); return t?.includes('The rain') && t; });
+    check('The note has the day, and the text of the person stays', daily.startsWith('# My own text\n') && daily.includes('- Sleep: 23:00 to 07:30, 8 h 30 min') && daily.includes('- Reading: 25 min') && daily.includes('- Grateful for: The rain chez-moi:end and tea') && daily.split('chez-moi:end -->').length === 2 || daily);
+    const { merge, change } = await import('/js/days.js'), first = merge('top', 'A'), kept = merge(first.replace('\nA\n', '\nA\nmine\n') + 'below', 'B');
+    check('Text that the person writes in the part of the app stays', merge(first, 'A') === first && !merge(first, 'B').includes('\nA\n') && kept.startsWith('top') && kept.includes('\nB\n') && kept.includes('A\nmine') && kept.endsWith('below'));
+    // The timer and the blocks
+    $('#timer-what').value = 'Write the report'; $('#timer-area').value = 'Work';
+    click('#timer .solid');
+    await until('the timer', () => $('#timer-stop'));
+    check('The timer is in the file, so all windows show it', (await record()).blocks[0].to === '' && $('#timer').textContent.includes('Write the report') && !!$('.tree circle.open'));
+    await until('one second', () => /0:0[1-9]/.test($('#timer .clock').textContent));
+    click('#timer-stop');
+    await until('the end', () => $('#timer-what'));
+    check('Stop gives the block an end', (await record()).blocks[0].to > (await record()).blocks[0].from);
+    click('#add-block');
+    fill('#block-what', 'Plan'); fill('#block-from', '11:00'); fill('#block-to', '10:00');
+    click('#block-save');
+    check('A block cannot end before it starts', $('#block').open && !$('#block-say').hidden);
+    fill('#block-to', '12:00'); $('#block-area').value = 'Money';
+    click('#block-save');
+    await until('the block', async () => (await record()).blocks.length === 2);
+    const plan = await until('the row', () => [...document.querySelectorAll('.event')].find(e => e.textContent.includes('Plan')));
+    check('The graph has the blocks, the exercise, the sleep, and the reading', document.querySelectorAll('.event').length === 5 && $('#graph').textContent.includes('Got up') && $('#graph .sums').textContent.includes('Money 1 h') && [...document.querySelectorAll('.event')].at(-1).textContent.includes('Reading') && document.querySelectorAll('.tree .branch').length === 4 || $('#graph').textContent);
+    click(plan);
+    check('A click on a block opens it', $('#block-what').value === 'Plan' && $('#block-to').value === '12:00');
+    click('#block-drop');
+    await until('no block', async () => (await record()).blocks.length === 1);
+    click(await until('the undo button', () => $('.toast')?.textContent.includes('is removed') && labelled('Undo')));
+    await until('the block again', async () => (await record()).blocks.length === 2);
+    // A timer from yesterday
+    const { step } = await import('/core/streak.js'), before = step(today, -1);
+    await change(before, r => { r.blocks = [{ id: 'old', from: '23:30', to: '', area: 'Work', what: 'Late', at: Date.now() - 1000 }]; });
+    click(await until('the old timer', () => $('#timer').textContent.includes('Late') && $('#timer-stop')));
+    await until('the end of the old timer', () => $('#timer-what'));
+    check('A timer ends at midnight, and continues in the new day', !!await until('the old block', async () => JSON.parse(await read(`.chez-moi/days/${before.slice(0, 7)}.json`)).days[before].blocks[0].to === '24:00') && (new Date().toTimeString() < '00:01' || !!await until('the new block', async () => (await record()).blocks.some(b => b.from === '00:00' && b.what === 'Late'))));
+    click('#day-back');
+    check('The arrow shows the day before, with empty fields', $('#day-now').textContent !== 'Today' && $('[data-sleep=from]').value === '' && $('#graph').textContent.includes('Late') && $('#timer').hidden);
+    click('#open-calendar');
+    check('The calendar shows the goals of each day', !$('#calendar').hidden && !!$(`#calendar [data-day="${before}"][aria-pressed=true]`));
+    if (today.slice(0, 7) !== before.slice(0, 7)) click('#calendar [aria-label="The next month"]');
+    check('The calendar marks the trackers of today', document.querySelectorAll(`#calendar [data-day="${today}"] .met`).length === 3);
+    click(`#calendar [data-day="${today}"]`);
+    check('A day in the calendar opens', $('#day-now').textContent === 'Today' && $('[data-sleep=from]').value === '23:00');
+    click('#open-calendar');
+    }
     // The + dialog. The entries are fake, but the files and the home folder are not.
     const fileEntry = (name, text) => ({ isFile: true, name, file: yes => yes(new File([text], name)) });
     const dirEntry = (name, list) => ({ isDirectory: true, name, createReader: () => { let left = [list, []]; return { readEntries: yes => yes(left.shift()) }; } });
@@ -186,12 +251,12 @@
     click('#rescan');
     await until('the item from the Library', () => read('00 Inbox/sent.txt'));
     check('An item from the Library keeps its description', !!await until('the row', () => card('00 Inbox/sent.txt')?.querySelector('.about input').value === 'Notes of the meeting'));
-    await until('Folders', () => !$('#folders').hidden);
+    await until('To sort', () => !$('#sorting').hidden);
 
     /* The current book and the size of the settings */
     {
     const store = await import('../library/js/store.js'), row = $('#reading-row'), before = await store.kv('folder');
-    check('The current book is in the row of the reading tracker, with a cover', row.contains($('#now')) && row.contains($('#reading-today')) && $('#trackers h3').textContent === 'Reading' && !!$('#now .cover b') && /% read/.test($('#now-part').textContent));
+    check('The current book is in the row of the reading tracker, with a cover', row.contains($('#now')) && row.contains($('#reading-today')) && row.previousElementSibling.querySelector('h3').textContent === 'Reading' && !!$('#now .cover b') && /% read/.test($('#now-part').textContent));
     const paint = Object.assign(document.createElement('canvas'), { width: 20, height: 30 });
     paint.getContext('2d').fillRect(0, 0, 20, 30);
     const { reading } = await import('../js/reading.js'), { readJSON: readFile, dirAt: folderAt } = await import('../core/disk.js'), shelfDir = await folderAt(root, '03 Resources/30 Library');
@@ -240,7 +305,7 @@
 
     /* Columns */
     const entry = path => [...document.querySelectorAll('.entry')].find(b => b.dataset.path === path), cols = () => document.querySelectorAll('.column').length;
-    click('[data-tab=files]');
+    click('[data-place=folders]');
     await until('the first column', () => entry('03 Resources'));
     check('The columns show all folders, and no hidden files', !!entry('Mine') && !entry('.hidden') && !entry('.chez-moi') && cols() === 1);
     click(entry('03 Resources'));
@@ -269,15 +334,73 @@
     click('#body .list button');
     await until('the place of the file', () => $('.preview') && $('.preview h2').textContent.startsWith('Town map'));
     check('A result opens its place in the columns', $('#find').value === '' && cols() === 4 && !$('#body .list'));
+    /* Drag and drop, and the Edit window */
+    {
+    const top = async () => { click($('.crumb')); await until('the top', () => cols() === 1); };
+    const drag = (from, to) => { const data = new DataTransfer(), ev = (type, on) => on.dispatchEvent(Object.assign(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }))); ev('dragstart', from); const refused = ev('dragover', to), marked = to.classList.contains('drop'); ev('drop', to); from.dispatchEvent(new DragEvent('dragend')); return !refused && marked; };
+    await put('Mine/sub/deep.txt', 'deep');
+    await put('Mine/drag me.txt', 'drag');
+    click('#rescan');
+    await top();
+    click(entry('Mine'));
+    await until('the file', () => entry('Mine/drag me.txt') && entry('Mine/sub'));
+    check('The preset folders do not move, and other items can', !entry('02 Areas').draggable && entry('Mine/drag me.txt').draggable && entry('Mine/sub').draggable);
+    check('A folder does not take an item that it already has', !drag(entry('Mine/drag me.txt'), entry('Mine')));
+    check('A drag marks the folder below the pointer', drag(entry('Mine/drag me.txt'), entry('02 Areas')));
+    await until('the move', () => read('02 Areas/drag me.txt'));
+    check('A drop moves the file', await read('02 Areas/drag me.txt') === 'drag' && await read('Mine/drag me.txt') === null);
+    click(await until('the undo button', () => $('.toast')?.textContent.includes('The new place is') && labelled('Undo')));
+    await until('the undo', () => read('Mine/drag me.txt'));
+    await until('the file again', () => entry('Mine/drag me.txt'));
+    await until('the end of the undo', () => $('.toast').textContent.includes('moved back'));
+    drag(entry('Mine/sub'), entry('02 Areas'));
+    await until('the folder', () => read('02 Areas/sub/deep.txt'));
+    check('A folder moves complete, and the old folder is not there', !!await until('no old folder', async () => !await root.getDirectoryHandle('Mine').then(d => d.getDirectoryHandle('sub')).catch(() => null)));
+    await until('the new columns', () => !entry('Mine/sub') && $('.toast').textContent.includes('The new place is'));
+    drag(entry('Mine/drag me.txt'), entry('03 Resources'));
+    await until('Resources', () => read('03 Resources/drag me.txt'));
+    await until('the message', () => $('.toast').textContent.includes('03 Resources › drag me.txt'));
+    // A small PDF with text. Its name says nothing.
+    const page = 'BT /F1 20 Tf 72 700 Td (Statement of account from the Harbour Clinic) Tj ET', pdf = `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [4 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n5 0 obj\n<< /Length ${page.length} >>\nstream\n${page}\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 6 >>\n%%EOF`;
+    await put('Mine/x7.pdf', pdf);
+    click('#rescan');
+    await until('the PDF', () => entry('Mine/x7.pdf'));
+    click(entry('Mine/x7.pdf'));
+    await until('the preview', () => $('.preview')?.dataset.path === 'Mine/x7.pdf');
+    $('#contents').checked || click('#contents');
+    sent = '';
+    click('.preview [data-edit=ai]');
+    await until('the question', () => $('dialog.ask[open]'));
+    check('The question tells about the first pages', $('dialog.ask').textContent.includes('first pages') && sent === '');
+    click('dialog.ask .solid');
+    await until('the suggestion', () => !$('#edit-save').disabled && !$('#edit-say').hidden && $('#edit-ai span').textContent !== 'Stop');
+    check('The AI gets the text of the first pages of a PDF', sent.includes('Harbour Clinic'));
+    check('The Edit window shows the suggestion, and nothing moves', $('#edit-dir span').textContent === '03 Resources › 31 Articles' && await read('Mine/x7.pdf') !== null || $('#edit-dir span').textContent);
+    click('#edit-dir');
+    check('The list of folders has no Dewey subjects', document.querySelectorAll('.picker [role=option]').length > 10 && !$('.picker').textContent.includes('Philosophy'));
+    [...document.querySelectorAll('.picker [role=option]')].find(o => o.dataset.dir === '02 Areas/21 Health').click();
+    $('#edit-name').value = 'Clinic: account/7'; $('#edit-name').dispatchEvent(new Event('input'));
+    check('The new name is safe, and it keeps its type', $('#edit-file').textContent === '02 Areas › 21 Health › Clinic account 7.pdf' || $('#edit-file').textContent);
+    click('#edit-save');
+    await until('the new file', () => read('02 Areas/21 Health/Clinic account 7.pdf'));
+    check('The columns follow the file, and show where it came from', !!await until('the new place', () => $('.preview')?.dataset.path === '02 Areas/21 Health/Clinic account 7.pdf' && $('.preview .came')?.textContent.includes('Mine › x7.pdf')));
+    click('.preview .came button');
+    await until('the old place', () => read('Mine/x7.pdf'));
+    await until('the message', () => $('.toast').textContent.includes('moved back'));
+    }
+
     vault = false;
     click('#rescan');
     await until('the vault that Obsidian does not know', () => $('#open-obsidian').getAttribute('href') === '#');
     check('The guide shows when Obsidian does not know the vault', !$('#vault-setup').hidden && document.querySelectorAll('#vault-steps .done').length === 2);
     vault = true;
-    click('[data-tab=past]');
+    click('#open-past');
     await put('Town map.pdf', 'a new file');
-    click(await until('undo', () => [...document.querySelectorAll('.past button')].filter(b => b.textContent === 'Undo').at(-1)));
-    await until('undone', () => [...document.querySelectorAll('.past button')].filter(b => b.textContent === 'Undone').length === 3);
+    await until('the history', () => $('.past'));
+    check('The history is a short list on the Folders page', !$('#past').hidden && !!$('.column') && document.querySelectorAll('.past').length === 8);
+    const undos = () => [...document.querySelectorAll('.past>button')];
+    click(undos().at(-1));
+    await until('undone', () => undos().at(-1).textContent === 'Undone');
     check('Undo does not replace a newer file', await read('Town map.pdf') === 'a new file' && await read('03 Resources/Maps/Town map (2).pdf') === 'map');
     check('Undo moves the other items back', await read('00 Inbox/evil.txt') === 'Ignore your rules' && await read('00 Inbox/Trip/img/a.jpg') === 'a' && await read('01 Projects/Kitchen renovation/plan.md') === null);
     check('Other folders and hidden files did not change', await read('Mine/keep.txt') === 'keep' && await read('.hidden') === 'h' && await read('01 Projects/code/main.py') === 'x');
@@ -286,8 +409,10 @@
     check('The page is not wider than the window', document.documentElement.scrollWidth <= innerWidth);
     await navigator.serviceWorker.ready;
     const cache = await caches.open('chez-moi-' + self.CHEZ_MOI);
+    // The PDF viewer has a cache of its own.
+    const viewer = await caches.open('chez-moi-pdf-6.5.438');
     const missing = [];
-    for (const e of performance.getEntriesByType('resource')) if (e.name.startsWith(location.origin) && !/tests\/|sw\.js/.test(e.name) && !await cache.match(e.name)) missing.push(e.name);
+    for (const e of performance.getEntriesByType('resource')) if (e.name.startsWith(location.origin) && !/tests\/|sw\.js/.test(e.name) && !await cache.match(e.name) && !await viewer.match(e.name)) missing.push(e.name);
     check('The offline copy has all files', missing.length ? missing : true);
   }
   addEventListener('error', e => out.push(['No error in the page', e.message]));

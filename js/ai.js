@@ -13,7 +13,8 @@ export function startAI(changed) {
 }
 // Sends the files in small groups. found() gets the suggestions of each group as soon as they arrive.
 export async function suggest(model, files, subs, { signal, linked, found }) {
-  const size = isLocal(model) ? SMALL : SIZE;
+  // The text of the first pages is long, so a local model gets fewer files at a time.
+  const size = !isLocal(model) ? SIZE : files.some(f => f.start?.length > 400) ? 2 : SMALL;
   for (let i = 0; i < files.length; i += size) {
     const group = files.slice(i, i + size);
     const text = await complete(model, [{ role: 'system', content: system(group) }, { role: 'user', content: question(group, subs) }], { signal, schema: schema(group, subs) });
