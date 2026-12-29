@@ -229,7 +229,9 @@ export async function sorter({ settings, save, rescan }) {
     const box = $('#sort'), list = items();
     $('#badge').hidden = !list.length;
     $('#badge').textContent = list.length;
-    $('#sort-line').textContent = list.length ? `${count(list.length, 'item')} without a place` : 'All files are in a folder';
+    $('#sort-line').hidden = !list.length;
+    $('#sort-line').textContent = list.length;
+    $('#open-sort').title = list.length ? `${count(list.length, 'item')} without a place` : 'All files are in a folder';
     // A new drawing keeps the field that the person uses, with its text.
     const now = box.contains(document.activeElement) && document.activeElement.closest('.file') && document.activeElement, path = now && now.closest('.file').dataset.path, index = now ? [...now.closest('.file').querySelectorAll('input,select')].indexOf(now) : -1, text = now?.value;
     if (!list.length) return void box.replaceChildren(el('p', 'note', 'All files are in a folder. Select + to add files.'), ...notes());

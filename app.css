@@ -4,8 +4,19 @@ h1 { font: 600 28px/1.2 var(--serif); }
 #folder-name { margin-bottom: 18px; }
 #folder .row { border-top: .5px solid var(--line); padding-top: 8px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
-button.card.app { font: inherit; text-align: left; justify-content: flex-start; width: 100%; }
-#cards { margin-top: 20px; }
+#top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+#top a { text-decoration: none; }
+#cards:has(>:not([hidden])) { margin-top: 20px; }
+#trackers { margin-top: 28px; }
+#trackers h2 { font: 600 20px var(--serif); margin: 0 0 12px; }
+#plans { list-style: none; margin: 12px 0 0; padding: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1240px) { #plans { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 599px) { #plans { grid-template-columns: 1fr; } }
+/* A plan is not ready, so it does not look like a card that a person can select. */
+.plan { display: flex; gap: 14px; padding: 16px 18px; border: 1.5px dashed var(--line); border-radius: 20px; }
+.plan>svg { flex: none; width: 22px; height: 22px; margin-top: 2px; color: var(--soft); }
+.plan b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.plan .tag { font-style: normal; color: var(--soft); }
 .card.app { display: flex; align-items: center; gap: 16px; padding: 20px; color: inherit; text-decoration: none; transition: box-shadow .25s,transform .45s var(--spring),scale .4s var(--spring); }
 .card.app:hover { box-shadow: 0 0 0 1px var(--accent),0 14px 30px -18px var(--drop); transform: translateY(-3px); }
 .card.app:active { scale: .985; }

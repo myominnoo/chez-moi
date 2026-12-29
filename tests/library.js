@@ -197,7 +197,7 @@ async function settings() {
     for (let i = 0; i < 40; i++) less.click();
     const end = [saved().size, less.disabled, more.disabled];
     for (let i = 0; i < 7; i++) more.click();
-    return same([size, ...end, saved().size], [20, 12, true, false, 19]);
+    return same([size, ...end, saved().size], [21, 12, true, false, 19]);
   });
   await check('each light changes the page and is saved', async () => {
     const seen = [];
@@ -229,6 +229,15 @@ async function settings() {
     await wait(300);
     return !box.open;
   });
+  await check('the settings show each AI connection', async () => {
+    $('#tools [data-settings]').click();
+    choose('ai');
+    await until(() => $$('#ai-links li').length >= 5, 'the connections');
+    const plain = $('[data-style=plain]').checked;
+    $('.settings-close').click();
+    await until(() => !box.open, 'the closed window');
+    return plain;
+  });
   await check('the L key goes to the next light', async () => {
     press('l');
     await until(() => document.documentElement.dataset.theme === 'sepia', 'Sepia');
@@ -245,6 +254,18 @@ async function epub() {
     await until(() => $('#pct').textContent !== first, 'the next page');
     $('#prev').click();
     await until(() => $('#pct').textContent === first, 'the first page');
+  });
+  await check('the reading time counts, and stops when the window is not in front', async () => {
+    const show = $('#session'), secs = () => show.children[1].textContent.split(':').reduce((n, v) => n * 60 + +v, 0);
+    press('ArrowRight');
+    await until(() => !show.hidden && show.classList.contains('on') && secs() > 0, 'the count', 6000);
+    document.hasFocus = () => false;
+    await until(() => /Paused/.test(show.textContent), 'the pause', 4000);
+    const at = secs();
+    await wait(1500);
+    const held = secs() === at;
+    delete document.hasFocus;
+    return held;
   });
   await check('Contents goes to a chapter', async () => {
     $('#b-toc').click();

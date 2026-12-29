@@ -20,7 +20,7 @@ const STE = `Follow these controlled-English rules:
 - Use at most six sentences in a paragraph. Use a list for steps.
 Example. Before: "Having been subjected to sustained pressure, the valve may subsequently exhibit leakage." After: "The valve was under pressure for a long time. The valve can leak."`;
 export const ABOUT = 'If the reader asks: ASD-STE100, or Simplified Technical English, is a controlled form of English first made for aircraft maintenance manuals. It has writing rules and a dictionary of approved words, so that readers everywhere understand a text in one way.';
-let on = { plain: false, ste: false, ...prefs.get('style', {}) };
+let on = { plain: true, ste: false, ...prefs.get('style', {}) };
 const SWAPS = {
   utilise: 'use',
   utilize: 'use',
@@ -88,7 +88,7 @@ boxes.forEach(b => b.onchange = () => {
   prefs.save('style', on);
 });
 prefs.on('style', v => {
-  on = { plain: false, ste: false, ...v };
+  on = { plain: true, ste: false, ...v };
   show();
 });
 show();

@@ -7,8 +7,7 @@ import { checkVault, noteLink, onVault, vaultLink, vaultName, vaultOK } from '..
 import { options, saveOptions } from '../core/options.js';
 import * as prefs from '../core/prefs.js';
 import { initSettings } from '../core/settings.js';
-import { mod, named } from '../core/shortcuts.js';
-import { span } from '../core/streak.js';
+import { common } from '../core/shortcuts.js';
 import * as disk from './home.js';
 import { home } from './home.js';
 import { startAI } from './ai.js';
@@ -18,6 +17,7 @@ import { browser } from './browse.js';
 import { past, results } from './find.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
+import { drawTrackers, startTrackers } from './trackers.js';
 import { button, once, trouble } from '../core/ui.js';
 
 // Home shows the day. Folders sorts and opens files: tab is 'review' (To sort), 'files' (Browse), or 'past' (History).
@@ -55,21 +55,14 @@ $('#set-dir').onclick = async () => {
   else { panel.close(); to('home'); }
   panel.refresh();
 };
-addEventListener('keydown', e => {
-  const key = named(e), typing = e.target.closest?.('input,textarea,select'), find = () => $('#find').focus();
-  if ($('dialog[open]:not(#settings)')) return;
-  const act = mod(e) ? { '/': () => panel.toggle('help'), ',': () => panel.toggle(), ...!panel.isOpen && { f: find, o: box.open } }[key]
-    : typing || e.metaKey || e.ctrlKey || e.altKey ? null : { '?': () => panel.toggle('help'), ...!panel.isOpen && { '/': find } }[key];
-  if (!act) return;
-  e.preventDefault();
-  act();
-});
+startTrackers(() => panel.open('goals'));
+addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => { location.href = 'library/'; }] }));
 
 /* The Library and Obsidian */
 onVault(() => {
   const ok = vaultOK();
   $('#open-obsidian').href = vaultLink() || '#';
-  $('#obsidian-line').textContent = ok ? `Your vault “${vaultName()}”` : 'Your home folder is not a vault yet. See the steps';
+  $('#open-obsidian').title = ok ? `Open your vault “${vaultName()}”` : 'Your home folder is not a vault yet. See the steps';
 });
 $('#open-obsidian').onclick = e => {
   if (vaultOK()) return;
@@ -83,14 +76,15 @@ async function current() {
   const folder = await partFolder(home.handle, 'library');
   // The settings of the reader are in the Library folder.
   prefs.load(folder).catch(console.warn);
-  const { book, today, next } = await reading(folder), time = today >= 60 && `${span(today)} today`;
+  const { book, seconds, next } = await reading(folder);
+  drawTrackers(seconds);
   $('#later').hidden = !next.length;
   $('#later small').textContent = `${count(next.length, 'book')}: ${next.slice(0, 3).join(', ')}${next.length > 3 ? ', and more' : ''}`;
-  if (!book && !time) return;
+  if (!book) return;
   $('#now').hidden = false;
-  $('#now').href = book ? `library/#${book.id}` : 'library/';
-  $('#now b').textContent = book ? book.title : 'Library';
-  $('#now small').textContent = [book?.author, book && `${book.percent}% read`, time].filter(Boolean).join(', ');
+  $('#now').href = `library/#${book.id}`;
+  $('#now b').textContent = book.title;
+  $('#now small').textContent = [book.author, `${book.percent}% read`].filter(Boolean).join(', ');
 }
 $('#later').onclick = () => { sessionStorage.libraryGo = JSON.stringify({ place: 'all', status: 'later' }); };
 $('#open-sort').onclick = () => to('folders', 'review');
@@ -188,7 +182,7 @@ function draw() {
   $('#folder-info').title = home.name;
   $('#rescan').hidden = !home.open;
   $('#setup').hidden = on;
-  $('#open-sort').hidden = !on;
+  $('#open-sort').hidden = $('#trackers').hidden = !on;
   $('#sort').hidden = !on || place !== 'review';
   if (!on) $('#setup').replaceChildren(begin());
   else sort.draw();

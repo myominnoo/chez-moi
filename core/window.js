@@ -60,6 +60,8 @@ document.body.insertAdjacentHTML('beforeend', `
       <p>The app counts time while a book is open and you use it. It stops after three minutes without activity. The time stays with your books, and the app does not send it.</p>
     </section>
     <section data-page="ai" id="chat-set">
+      <h3>Connections</h3>
+      <ul id="ai-links"></ul>
       <label>Model <select id="ai-model" disabled></select></label>
       <p id="ai-now" role="status"></p>
       <p id="ai-goes"></p>
@@ -105,6 +107,9 @@ document.body.insertAdjacentHTML('beforeend', `
       <div id="about-top"><img src="${icon}" alt="" width="64" height="64"><div><b>Chez moi</b><p id="set-version"></p></div></div>
       <p>Chez moi keeps your folders, books, and notes in order. It works offline. Your files, notes, and reading time stay in your home folder. There is no account, no advertising, and no tracking.</p>
       <p>Only the AI that you select gets data about your files.</p>
+      <h3>Reset</h3>
+      <p>Remove all settings, goals, and keys, and all data of the app in this browser. Your files, notes, and history in the home folder stay.</p>
+      <button id="reset" type="button" class="quiet">${u('trash-2')}Reset everything</button>
       <h3>Made with</h3>
       <p><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener noreferrer">PDF.js</a> by Mozilla shows PDFs (Apache License 2.0). The icons are from <a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">Lucide</a> (ISC License).</p>
     </section>

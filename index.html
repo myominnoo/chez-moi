@@ -20,6 +20,9 @@
 <svg hidden aria-hidden="true">
   <!-- The icons that shared-ui does not have. Lucide, https://lucide.dev, ISC License. See lib/shared-ui/LUCIDE-LICENSE.txt. -->
   <defs>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
+    <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></symbol>
     <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>
     <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
     <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
@@ -50,14 +53,16 @@
 <main id="frame" class="frame">
   <div class="scroll">
   <section id="home" hidden>
-    <h1 id="hello">Chez moi</h1>
+    <div id="top"><h1 id="hello">Chez moi</h1>
+      <div class="row"><button class="quiet" id="open-sort" hidden><svg aria-hidden="true"><use href="#i-inbox"/></svg>To sort<b class="count" id="sort-line" hidden></b></button><a class="quiet" id="open-obsidian" href="#"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Obsidian</a></div></div>
     <div id="setup" hidden></div>
     <div id="cards" class="grid">
       <a class="card app" id="now" hidden><svg aria-hidden="true"><use href="#i-book-open"/></svg><span><b></b><small></small></span><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
-      <button class="card app" id="open-sort" hidden><svg aria-hidden="true"><use href="#i-inbox"/></svg><span><b>To sort</b><small id="sort-line"></small></span><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
       <a class="card app" id="later" href="library/" hidden><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span><b>Reading List</b><small></small></span><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
-      <a class="card app" id="open-obsidian" href="#"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg><span><b>Obsidian</b><small id="obsidian-line"></small></span><svg aria-hidden="true"><use href="#i-external-link"/></svg></a>
     </div>
+    <section id="trackers" aria-labelledby="trackers-title"><h2 id="trackers-title">Trackers</h2>
+      <div id="reading-today"></div>
+      <ul id="plans" class="grid"></ul></section>
   </section>
 
   <section id="folders" hidden>

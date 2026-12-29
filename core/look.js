@@ -11,9 +11,11 @@ const FACES = {
   sans: ['Sans', 'system-ui,sans-serif'],
   verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
 };
-export const look = { theme: 'auto', when: 'both', from: '20:00', to: '07:00', view: 'single', font: 'serif', size: 19, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal' };
+export const look = { theme: 'auto', when: 'both', from: '20:00', to: '07:00', view: 'single', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', version: 2 };
 // Before there was Auto, every change saved the light as well, chosen or not. One that only matched the computer becomes Auto.
-const older = v => v && !v.when && v.theme === (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') ? { ...v, theme: 'auto' } : v;
+const auto = v => v && !v.when && v.theme === (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') ? { ...v, theme: 'auto' } : v;
+// The first usual size was 19. Each change saved it, so 19 without a version is not a choice of the person.
+const older = v => { const now = auto(v); return now && !now.version ? { ...now, version: 2, ...now.size === 19 && { size: 20 } } : now; };
 Object.assign(look, older(prefs.get('reading', {})));
 export const full = () => ({ ...look, theme: document.documentElement.dataset.theme, stack: (FACES[look.font] || FACES.serif)[1] });
 

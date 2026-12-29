@@ -9,7 +9,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 | Part | Status |
 |---|---|
 | 1. Folders | Built. A test on a real folder is necessary. |
-| 2. Life trackers | Not started |
+| 2. Life trackers | Reading is built. The others are plans. |
 | 3. Day manager | Not started |
 | 4. Library and Obsidian | The Library is built. A test with your books is necessary. The home folder can be the Obsidian vault. |
 
@@ -38,7 +38,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Home, Folders, and the + button
 
-Home shows the day: the number of items to sort, the current book, the Reading List, and Obsidian. Later it also shows the trackers and the day manager.
+Home shows the day: the current book, the Reading List, and the trackers. Two small buttons open the items to sort and Obsidian. The reading tracker works. Sleep, exercise, diet, and the journal are only plans on the page. Later Home also shows the day manager.
 
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
@@ -68,6 +68,18 @@ A web page cannot open a Mac app, so the bridge does it. Browse has the buttons 
 ## Settings
 
 All pages have the same Settings window. `core/window.js` has its HTML, and `core/settings.js` opens it. The preferences for reading and AI are in `.chez-moi/settings.json` in the Library folder. The newer copy is used.
+
+The usual text size is 20, the usual line height is 1.6, and the usual writing style is Plain English. The AI part shows the state of each connection.
+
+"Reset everything" is in About. It saves the last reading place and time in the Library folder, and removes the settings there. Then `reset.html` removes all data of the app from the browser. It does not change files, books in the home folder, notes, or history.
+
+## Shortcuts
+
+The function `common` in `core/shortcuts.js` does the shortcuts that are the same on all pages. The keys 1, 2, and 3 open Home, Folders, and the Library. The other keys are for an open book.
+
+## Reading time
+
+The time counts while a book is open, the window is in front, and the person uses it. It stops after three minutes without activity. The reader shows the time since the book opened, and "Paused" when it stops.
 
 ## Look and motion
 
@@ -137,7 +149,8 @@ In this test, the 2B model was better with names than with numbers in the catalo
 ## Part 2: Life trackers
 
 - [ ] Daily entry for diet, sleep, and exercise
-- [~] Reading time from the Library. The home page shows the time of today. The tracker is not started.
+- [x] Reading: the time of today, the goal, the streak, and the week, on Home
+- [~] The page shows the plans for sleep, exercise, diet, and the journal
 - [ ] One thing I am grateful for, one meaningful moment, one lesson learned
 - [ ] Calendar and streaks
 - [ ] Write each day to an Obsidian note in `02 Areas/20 Journal`

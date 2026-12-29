@@ -2,10 +2,10 @@
 // It also finds the AI for the page. All pages use the same model (core/ai.js).
 import './window.js';
 import { ask, toast } from '../lib/shared-ui/js/index.js';
-import { $, $$, icon } from './dom.js';
+import { $, $$, count, el, icon } from './dom.js';
 import { bridge, connect, disconnect } from './bridge.js';
 import * as cloud from './cloud.js';
-import { ai, choose as remember, COMPANY, conf, keep, load, owner, pick as best, search } from './ai.js';
+import { ai, choose as remember, COMPANY, conf, isLocal, keep, load, owner, pick as best, search } from './ai.js';
 
 // used(model or null) reports the AI in use. told(text) gets the state in words. seen() is true while the page shows its own AI panel.
 // dropped() runs when the person removes the key of the model in use.
@@ -19,7 +19,7 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     clearTimeout(timer);
     // A different page can have a new address or a new model.
     load();
-    if (!choice && !quiet) say('Looking for an AI…');
+    if (!choice && !quiet) say('The app looks for AI…');
     if (!bridge.on && !localStorage.chezMoiBridgeOff) await connect();
     $('#bridge-state').textContent = bridge.on
       ? `Bridge connected at ${bridge.url}. AI tools can read and add notes.`
@@ -30,6 +30,7 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     const up = await search(quiet);
     agentRows();
     keyRows();
+    status(up);
     const all = up.flatMap(s => s.list), pick = $('#ai-model');
     // An online model is used only when the reader picked it, never as a stand-in.
     choice = best(all, choice);
@@ -69,6 +70,25 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     );
     if (watched()) timer = setTimeout(() => { if (watched() && !choice) link(true); }, 5000);
     return false;
+  }
+  // One line for each connection, so the person sees what is ready.
+  function status(up) {
+    const local = up.filter(s => s.list.length && isLocal(s.list[0])), rows = [
+      ['Local AI', local.length > 0, local.length ? `Connected: ${local.map(s => `${s.server} (${count(s.list.length, 'model')})`).join(', ')}` : 'Not connected. Start Llama, Ollama, or LM Studio.'],
+      ['Bridge', bridge.on, bridge.on ? 'Connected' : bridge.blocked ? 'The browser blocks it' : localStorage.chezMoiBridgeOff ? 'You disconnected it' : 'Not connected'],
+      ...bridge.on && ai.agents || !bridge.on ? [['claude', 'Claude Code'], ['codex', 'Codex']].map(([id, name]) => {
+        const a = ai.agents?.find(a => a.id === id), ok = a?.state === 'ready';
+        return [name, ok, ok ? `Connected, with ${a.plan || 'your account'}` : !bridge.on ? 'Needs the bridge' : a?.state === 'signed-out' ? 'Sign in first' : 'Not found on this computer'];
+      }) : [],
+      ...Object.entries(cloud.SERVICES).map(([id, s]) => [`${s.name}, with an API key`, !!cloud.key(id) && !trouble[id], !cloud.key(id) ? 'No key' : trouble[id] || 'Connected']),
+    ];
+    $('#ai-links').replaceChildren(...rows.map(([name, ok, text]) => {
+      const li = el('li', ok ? 'on' : '');
+      li.innerHTML = icon(ok ? 'circle-check' : 'circle');
+      li.append(el('b', '', name), el('span', '', text));
+      return li;
+    }));
+    $('#ai-connect').textContent = local.length ? 'Connect again' : 'Connect';
   }
   const name = () =>
     say(

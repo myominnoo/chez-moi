@@ -11,6 +11,7 @@ import { options, saveOptions } from './options.js';
 import './goals.js';
 import './plain.js';
 import './prompts.js';
+import { reset } from './reset.js';
 import './shortcuts.js';
 import { once, trouble } from './ui.js';
 
@@ -44,6 +45,7 @@ export function initSettings({ library, change, ai, before }) {
   $('#contents').checked = options.contents;
   $('#contents').onchange = e => saveOptions({ contents: e.target.checked }).catch(err => toast(`The settings were not saved. ${err.message}`));
   $('#change').onclick = once(async () => { await change(); setup.refresh(); });
+  $('#reset').onclick = once(reset);
   setup.lookup = initLookup();
   return setup;
 }

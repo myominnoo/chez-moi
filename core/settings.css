@@ -8,6 +8,14 @@
 #auto-light .seg { max-width: 400px; }
 #chat-set label { display: block; margin-bottom: 12px; color: var(--soft); }
 #chat-set :is(input,select,textarea) { margin-top: 4px; color: var(--ink); }
+#ai-links { list-style: none; margin: 0 0 18px; padding: 0; }
+#ai-links li { display: grid; grid-template-columns: 18px minmax(120px,190px) minmax(0,1fr); align-items: center; gap: 12px; min-height: 40px; border-bottom: .5px solid var(--line); font-size: 14px; }
+#ai-links li:last-child { border: 0; }
+#ai-links svg { width: 18px; height: 18px; color: var(--soft); }
+#ai-links b { font-weight: 600; color: var(--ink); }
+#ai-links span { color: var(--soft); overflow-wrap: anywhere; }
+#ai-links .on svg { color: var(--accent); }
+#ai-links .on span { color: var(--ink); }
 #key-list, #agent-list { display: grid; gap: 10px; margin-bottom: 12px; }
 [data-service], [data-agent] {
   background: var(--card);

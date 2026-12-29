@@ -2,6 +2,7 @@
 import { $, $$, el, icon } from '../../core/dom.js';
 import * as time from './time.js';
 import { goals, onGoals, setGoals } from '../../core/goals.js';
+import { todayCard } from '../../core/today.js';
 import * as shelf from './shelf.js';
 import { setRange } from '../../lib/shared-ui/js/index.js';
 import { arrive, RISE } from './arrive.js';
@@ -105,9 +106,8 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
     const mine = ++job, { days: read, books } = time.all(), recs = await shelf.list().catch(() => []);
     if (mine !== job) return;
     const box = $('#time-body'),
-      { s, goal, run } = today(),
+      { goal } = today(),
       k0 = day(),
-      free = !rule(goals, k0).days.includes(weekday(k0)),
       parts = [];
     const known = Object.values(books).filter(b => b.s >= 30).sort((a, b) => b.last.localeCompare(a.last) || b.s - a.s),
       faces = new Map(known.map(b => [b.id, face(recs.find(r => r.id === b.id), b.id)]));
@@ -138,56 +138,8 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
       parts.push(d);
     }
     const any = Object.keys(read).length > 0;
-    const top = el('div', 'today'), dial = el('div', 'dial'), share = goal ? Math.min(1, s / goal) : 0;
-    dial.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="53"/><circle cx="60" cy="60" r="53" pathLength="100" style="stroke-dashoffset:${100 - share * 100}"${share ? '' : ' hidden'}/></svg>`;
-    const mid = el('p');
-    mid.append(el('b', '', Math.floor(s / 60)), el('span', '', goal ? `of ${goal / 60} min` : 'minutes'));
-    dial.append(mid);
-    const say = el('div');
-    say.append(
-      el(
-        'h3',
-        '',
-        !goal
-          ? 'Read today'
-          : s >= goal
-          ? 'Goal reached'
-          : free
-          ? 'A day off'
-          : `${Math.ceil((goal - s) / 60)} min to go today`
-      ),
-      el(
-        'p',
-        'soft',
-        !goal
-          ? 'Set a daily goal to keep a streak.'
-          : s >= goal
-          ? 'Anything more today is extra.'
-          : free
-          ? 'Your streak is safe. Reading today still counts towards it.'
-          : run.now
-          ? `Reach it to make ${days(run.now + 1)} in a row.`
-          : 'Reach it to start a streak.'
-      )
-    );
-    const stats = el('dl'),
-      week = Object.entries(read).filter(([k]) => k >= monday(k0) && k <= k0).reduce((n, [, v]) => n + v, 0);
-    for (const [i, name, v] of [
-      ...goal ? [['flame', 'Streak', days(run.now)], ['circle-check', 'Longest', days(run.best)]] : [],
-      ['clock', 'This week', span(week)]
-    ]) {
-      const d = el('div'), t = el('dt');
-      t.innerHTML = icon(i);
-      t.append(name);
-      d.append(t, el('dd', '', v));
-      stats.append(d);
-    }
-    say.append(stats);
-    const set = el('button', 'quiet');
-    set.innerHTML = icon('target') + 'Goals';
-    set.onclick = () => settings('goals');
-    top.append(dial, say, set);
-    if (goals.on) parts.push(top);
+    const { card, share } = todayCard(read, goals, () => settings('goals'));
+    if (goals.on) parts.push(card);
     const was = share0;
     share0 = share;
     if (!any) {

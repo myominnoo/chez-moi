@@ -118,13 +118,19 @@ addEventListener('pagehide', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    tick();
+    tick(!behind);
+    behind = true;
     flush();
-  } else last = Date.now();
+  } else back();
 });
+// A click in the page of a book moves the focus to a frame. Then the window is still in front, and the count continues.
+let behind = false;
+const back = () => { if (behind && document.hasFocus()) { behind = false; last = Date.now(); } };
+addEventListener('blur', () => setTimeout(() => { if (!behind && !document.hasFocus()) { tick(true); behind = true; } }));
+addEventListener('focus', back);
 
 /* Counting */
-let book = null, active = 0, last = 0, clock, wrote = 0, top = null, passed = () => {}, counting = () => true;
+let book = null, active = 0, last = 0, clock, spent = 0, shown = 0, wrote = 0, top = null, passed = () => {}, counting = () => true;
 export const setup = o => {
   counting = o.counting;
   passed = o.passed;
@@ -142,11 +148,21 @@ function put(s, p) {
   pending.books[book.id] = book.title;
   sum = null;
 }
-function tick() {
+const live = () => !document.hidden && document.hasFocus() && Date.now() - active <= IDLE && counting();
+// The time since the book opened, for the reader page: { on, seconds, live }. Between two ticks, it adds the seconds that count now.
+export function session() {
+  if (!book) return { on: false, seconds: 0, live: false };
+  const now = live();
+  shown = Math.max(shown, spent + (now ? Math.min(Date.now() - last, TICK) / 1000 : 0));
+  return { on: counting(), seconds: shown, live: now };
+}
+// left: the window was in front until now, so its last seconds count.
+function tick(left = false) {
   if (!book) return;
   const now = Date.now(), gone = Math.min(now - last, 3 * TICK) / 1000;
   last = now;
-  if (gone <= 0 || document.hidden || !document.hasFocus() || now - active > IDLE || !counting()) return;
+  if (gone <= 0 || !left && !live() || now - active > IDLE || !counting()) return;
+  spent += gone;
   const before = all().days[day()] || 0;
   put(gone, 0);
   passed(before, before + gone);
@@ -161,7 +177,8 @@ export function begin(id, title) {
   book = { id, title };
   active = last = wrote = Date.now();
   top = null;
-  clock = setInterval(tick, TICK);
+  spent = shown = 0;
+  clock = setInterval(() => tick(), TICK);
 }
 export function end() {
   if (!book) return;

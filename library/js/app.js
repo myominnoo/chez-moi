@@ -13,13 +13,14 @@ import { initChat } from './chat.js';
 import { initOrganise } from './organise.js';
 import { initEdit } from './edit.js';
 import { glide, loadIcons, setRange, shift, steppers, swap, theme, toast } from '../../lib/shared-ui/js/index.js';
-import { mac, mod, named } from '../../core/shortcuts.js';
+import { common, fullscreen, mac, mod, named } from '../../core/shortcuts.js';
 import { drawLook, full, look as settings, setLook as set, startLook } from '../../core/look.js';
 import { initSettings } from '../../core/settings.js';
 import { initLock } from './lock.js';
 import { initTime } from './timepage.js';
 import { initFocus } from './focus.js';
 import * as time from './time.js';
+import { day, span } from '../../core/streak.js';
 import { adder, hand } from '../../core/add.js';
 import { homeFolder, pickHome } from '../../core/folders.js';
 import { initBridge, sharePage, sync } from './bridge.js';
@@ -52,7 +53,7 @@ const resize = d =>
   set(
     book?.fixed
       ? d ? { zoom: zoomBy(d) } : { zoom: 1, fit: 'page' }
-      : { size: d ? Math.max(12, Math.min(36, settings.size + d)) : 19 }
+      : { size: d ? Math.max(12, Math.min(36, settings.size + d)) : 20 }
   );
 $('#zoom-less').onclick = () => resize(-1);
 $('#zoom-more').onclick = () => resize(1);
@@ -195,6 +196,7 @@ async function openBook(id) {
     time.begin(id, rec.title || b.title);
     time.reached(reader.progress(), 0);
     focus.opened(toast);
+    clock();
     if (wanted?.book === id) {
       const n = wanted.note;
       wanted = null;
@@ -219,12 +221,30 @@ function jump(go) {
   mark(reader.position());
   return go().catch(fail);
 }
+// The reading time since the book opened. It stops while the window is not in front, and after three minutes without activity.
+let ticking;
+function clock() {
+  clearInterval(ticking);
+  const box = $('#session'), draw = () => {
+    const { on, seconds, live } = time.session(), s = Math.floor(seconds), two = n => String(n).padStart(2, '0'), today = time.all().days[day()] || 0;
+    box.hidden = !on || !book;
+    if (box.hidden) return;
+    box.classList.toggle('on', live);
+    box.children[1].textContent = `${s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${two(s % 60)}`;
+    box.children[2].textContent = live ? `${span(today)} today` : 'Paused';
+    box.title = live ? 'The app counts your reading time.' : 'The time stopped, because the book is not in use. Go back to the page to continue.';
+  };
+  draw();
+  if (book) ticking = setInterval(draw, 1000);
+}
 const stirred = () => {
   time.stir();
   focus?.stir();
 };
 function leave() {
   time.end();
+  clearInterval(ticking);
+  $('#session').hidden = true;
   lock.unlock();
   const id = bookId;
   browsing = null;
@@ -391,7 +411,6 @@ reader.addEventListener('counted', e => {
 });
 addEventListener('resize', scale);
 if (!document.fullscreenEnabled) $('#full').hidden = true;
-const fullscreen = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.();
 $('#full').onclick = fullscreen;
 document.addEventListener('fullscreenchange', () => {
   const on = !!document.fullscreenElement;
@@ -430,11 +449,7 @@ function keys(e) {
   stirred();
   if (e.defaultPrevented || e.isComposing) return;
   const key = named(e),
-    at = e.target,
-    find = () => {
-      $('#find').focus();
-      $('#find').select();
-    };
+    at = e.target;
   const typing = /^(input|textarea|select|option)$/.test(at.localName), sliding = typing && at.type === 'range';
   let act, again = false; // again: holding the key down repeats it
   if (lock.on) {
@@ -466,17 +481,13 @@ function keys(e) {
     return go?.();
   }
   if ($('dialog[open]:not(#settings)')) return;
-  if (mod(e) && key === '/') act = () => setup.toggle('help');
-  else if (mod(e) && key === ',') act = () => setup.toggle();
-  else if (setup.isOpen) {
-    if (key !== '?' || typing) return;
-    act = () => setup.toggle('help');
-  } else if (mod(e)) {
-    act = !book
-      ? { f: find, o: adding.open }[key]
-      : { '+': () => resize(1), '=': () => resize(1), '-': () => resize(-1), 0: () => resize(0) }[key];
+  // The shortcuts of all pages. The rest is for an open book.
+  if (common(e, { panel: setup, add: adding.open, book: !!book, go: [() => { location.href = '../'; }, () => { location.href = '../#folders'; }, () => $('[data-home]').click()] })) return;
+  if (setup.isOpen || !book) return;
+  if (mod(e)) {
+    act = { '+': () => resize(1), '=': () => resize(1), '-': () => resize(-1), 0: () => resize(0) }[key];
     again = '+=-'.includes(key);
-    if (book && !typing) {
+    if (!typing) {
       act ||= {
         Home: () => ends(false),
         End: () => ends(true),
@@ -489,9 +500,6 @@ function keys(e) {
         $('#mark-copy').click();
     }
   } else if (e.altKey && !e.ctrlKey && !e.metaKey) { if (book && !mac && !typing && key === 'ArrowLeft') act = () => $('#home').click(); } else if (e.metaKey || e.ctrlKey || e.altKey || typing && !(sliding && key === 'Escape')) return;
-  else if (key === '?') act = () => setup.toggle('help');
-  else if (key === 'l') act = theme.next;
-  else if (!book) act = { '/': find }[key];
   else {
     const turn = d => () => reader.turn(d),
       on = d => () => reader.forth(d),
@@ -514,7 +522,6 @@ function keys(e) {
       '+': () => resize(1),
       '=': () => resize(1),
       '-': () => resize(-1),
-      f: fullscreen,
       p: () => $('#b-focus').click(),
       k: () => lock.lock(),
       t: () => panel('#contents'),

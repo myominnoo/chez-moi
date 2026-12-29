@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reset · Chez moi</title>
+<style>body { font: 17px/1.5 system-ui,sans-serif; display: grid; place-items: center; min-height: 90vh; color-scheme: light dark; }</style>
+<p id="say">The app removes its data from this browser…</p>
+<script type="module">
+// Only the button in Settings starts this. A link to this page removes nothing.
+if (sessionStorage.chezMoiReset !== '1') location.replace('./');
+else try {
+  const gone = name => new Promise((yes, no) => {
+    const r = indexedDB.deleteDatabase(name);
+    r.onsuccess = yes;
+    r.onerror = () => no(r.error);
+    r.onblocked = () => { document.querySelector('#say').textContent = 'Close the other windows of Chez moi to continue.'; };
+  });
+  for (const name of ['chez-moi', 'chez-moi-library']) await gone(name);
+  localStorage.clear();
+  // Without a network, the app needs its offline copy to start again.
+  if (navigator.onLine) {
+    for (const k of await caches.keys()) if (k.startsWith('chez-moi')) await caches.delete(k);
+    await (await navigator.serviceWorker?.getRegistration())?.unregister();
+  }
+  sessionStorage.clear();
+  // The other windows start again, too.
+  new BroadcastChannel('chez-moi').postMessage('home');
+  location.replace('./');
+} catch (e) { document.querySelector('#say').textContent = `The reset is not complete. Reload this page. ${e.message}`; }
+</script>
+</html>

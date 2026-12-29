@@ -66,14 +66,14 @@
     check('Obsidian link with a vault', !!await until('the link', () => $('#open-obsidian').getAttribute('href') === 'obsidian://open?vault=My%20notes%20%26%20more'));
     click(await until('select', () => labelled('Select folder')));
     click(await until('create', () => labelled('Create folders')));
-    await until('the number', () => !$('#open-sort').hidden && $('#sort-line').textContent === '8 items without a place');
+    await until('the number', () => !$('#open-sort').hidden && $('#sort-line').textContent === '8');
     click('#open-sort');
     await until('list', () => document.querySelectorAll('.file').length);
     check('Home shows the number, and Folders shows the list', !!await until('Folders', () => $('#sort').offsetParent && $('#home').hidden) && $('#folder-name').textContent === 'To sort');
     check('A long list shows the first 5 items', document.querySelectorAll('.file').length === 5 && $('#show-all').textContent === 'Show all 8' && $('#badge').textContent === '8');
     click('#show-all');
     check('Finds loose files and Inbox items only', document.querySelectorAll('.file').length === 8 && !!card('00 Inbox/Trip') && !card('00 Inbox/app') && !card('00 Inbox/Tool.app') && $('#sort').textContent.includes('2 folders in the Inbox stayed'));
-    check('Items in the home folder have the label Move', [...document.querySelectorAll('.tag')].every(e => e.textContent === 'Move'));
+    check('Items in the home folder have the label Move', [...document.querySelectorAll('#sort .tag')].every(e => e.textContent === 'Move'));
     check('The Library and the Journal are in PARA folders', !!await (async () => { let d = await root.getDirectoryHandle('03 Resources'); await d.getDirectoryHandle('30 Library'); d = await root.getDirectoryHandle('02 Areas'); return d.getDirectoryHandle('Diary'); })());
     $('#vault').value = ''; $('#vault').dispatchEvent(new Event('change'));
     check('The guide shows when the folder is not a vault', !$('#vault-setup').hidden && !$('#vault-steps .done'));
@@ -120,7 +120,8 @@
     await put('03 Resources/30 Library/.chez-moi/reading/0a1b2c3d.json', JSON.stringify({ days: { [today]: { abc: { s: 1500 } } } }));
     click('#rescan');
     await until('the current book', () => !$('#now').hidden);
-    check('The home page shows the current book and the time', $('#now').textContent.includes('River42% read') && $('#now').getAttribute('href') === 'library/#abc' && $('#now').textContent.includes('25'));
+    check('The home page shows the current book and the time', $('#now').textContent.includes('River42% read') && $('#now').getAttribute('href') === 'library/#abc' && $('#reading-today .dial b').textContent === '25');
+    check('Home shows the trackers, and the plans have no buttons', document.querySelectorAll('#plans .plan').length === 4 && !$('#plans :is(a,button,input)') && $('#reading-today dd').textContent === '1 day');
     // The + dialog. The entries are fake, but the files and the home folder are not.
     const fileEntry = (name, text) => ({ isFile: true, name, file: yes => yes(new File([text], name)) });
     const dirEntry = (name, list) => ({ isDirectory: true, name, createReader: () => { let left = [list, []]; return { readEntries: yes => yes(left.shift()) }; } });
@@ -129,6 +130,8 @@
     await until('Home', () => !$('#home').hidden);
     click('#add');
     check('The + button opens the dialog', $('#adder').open && $('#adder').dataset.step === 'empty');
+    const zone = { width: $('#adder').offsetWidth, height: $('#adder').offsetHeight };
+    check('The dialog uses about two thirds of the page', zone.width >= Math.min(innerWidth - 40, innerWidth * .65) && zone.height > innerHeight * .6 && $('#adder .zone').offsetHeight > zone.height * .5 || [innerWidth, innerHeight, zone.width, zone.height, $('#adder .zone').offsetHeight]);
     $('#adder').close();
     throwIn([dirEntry('repo', [dirEntry('.git', [fileEntry('HEAD', 'x')])])]);
     await until('the refusal', () => $('.toast')?.textContent.includes('code repository'));
@@ -184,6 +187,21 @@
     await until('the item from the Library', () => read('00 Inbox/sent.txt'));
     check('An item from the Library keeps its description', !!await until('the row', () => card('00 Inbox/sent.txt')?.querySelector('.about input').value === 'Notes of the meeting'));
     await until('Folders', () => !$('#folders').hidden);
+
+    /* Shortcuts */
+    const tap = key => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), was = document.documentElement.dataset.theme;
+    tap('l');
+    check('The L key changes the light on this page', !!await until('the light', () => document.documentElement.dataset.theme !== was));
+    tap('1');
+    await until('Home', () => !$('#home').hidden);
+    tap('2');
+    check('The number keys go to the pages', !!await until('Folders', () => !$('#folders').hidden));
+    const guard = document.createElement('iframe');
+    guard.src = 'reset.html';
+    document.body.append(guard);
+    await until('the start page', () => guard.contentWindow.location.pathname === '/' && guard.contentDocument.documentElement.dataset.ready);
+    check('A link to the reset page removes nothing', !!localStorage.library && !!localStorage.chezMoiAI && sessionStorage.chezMoiReset === undefined);
+    guard.remove();
 
     /* Settings */
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', code: 'Slash', bubbles: true }));
