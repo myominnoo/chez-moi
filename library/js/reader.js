@@ -1,5 +1,6 @@
 import { resolve } from './epub.js';
 import { calm, GLIDE } from '../../lib/shared-ui/js/index.js';
+import { el } from '../../core/dom.js';
 import { Fold, sheet, Turner } from './turn.js';
 // Lays one chapter at a time out in CSS columns inside a script-free iframe.
 const SHELL = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; media-src blob: data:; font-src blob: data:; style-src 'unsafe-inline'"><style id="book"></style><style id="user"></style></head><body></body></html>`;
@@ -310,6 +311,8 @@ export class Reader extends Turner {
       }
     }
     d.body.replaceChildren();
+    this.head(this.main, this.page);
+    this.copies.forEach(c => this.good(c) && this.head(c, this.page));
     this.dispatchEvent(new CustomEvent('counted', { detail: count }));
   }
   measure(flow) { return Math.max(1, Math.ceil((flow.scrollWidth + this.gap - 2) / this.step)); }
@@ -465,13 +468,18 @@ export class Reader extends Turner {
       box = getComputedStyle(this.stage),
       pad = (...k) => k.reduce((n, p) => n + parseFloat(box['padding' + p]), 0);
     const W = this.stage.clientWidth - pad('Left', 'Right'), H = this.stage.clientHeight - pad('Top', 'Bottom');
-    const cols = s.view === 'double' && W >= 700 ? 2 : 1,
-      gap = (W < 600 ? { narrow: 28, wide: 76 }[s.edge] : { narrow: 44, wide: 150 }[s.edge]) || (W < 600 ? 44 : 72);
-    const colW = Math.floor(Math.min(cols === 2 ? 560 : 680, W / cols - gap)),
+    // In full screen the pages use the full width, and the margins become larger with them.
+    const full = W >= 600 && document.documentElement.classList.contains('is-full'), cols = s.view === 'double' && W >= 700 ? 2 : 1,
+      gap = full ? Math.round(W / cols * ({ narrow: .1, wide: .3 }[s.edge] || .2)) : (W < 600 ? { narrow: 28, wide: 76 }[s.edge] : { narrow: 44, wide: 150 }[s.edge]) || (W < 600 ? 44 : 72);
+    const colW = Math.floor(Math.min(full ? Infinity : cols === 2 ? 560 : 680, W / cols - gap)),
       h = Math.max(120, H - (W < 600 ? 28 : 56));
     this.step = cols * (colW + gap);
     this.gap = gap;
     this.cols = cols;
+    // Two pages are two sheets of paper beside each other (app.css).
+    this.stage.dataset.cols = cols;
+    this.stage.style.setProperty('--col', `${colW}px`);
+    this.stage.style.setProperty('--gap', `${gap}px`);
     Object.assign(this.frame.style, { width: this.step + 'px', height: h + 'px' });
     const c = getComputedStyle(document.documentElement),
       ink = c.getPropertyValue('--page-ink'),
@@ -555,7 +563,27 @@ export class Reader extends Turner {
     const e = this.nodes().findLast(e => e.at <= c);
     return e ? this.clamp(Math.floor((this.xOf(e.n, Math.min(c - e.at, e.n.data.length - 1)) + 2) / this.step)) : 0;
   }
+  // The line at the top of each page: the chapter, and the number of the page when all pages have a number.
+  head(s, page) {
+    if (!this.count) return;
+    const sure = this.counted, key = [this.index, page, this.cols, sure, this.count.key].join();
+    if (s.key === key && s.book === this.book) return;
+    Object.assign(s, { key, book: this.book });
+    s.heads ??= [0, 1].map(() => {
+      const h = el('div', 'page-head');
+      h.setAttribute('aria-hidden', 'true');
+      h.append(el('span'), el('span'));
+      s.in.append(h);
+      return h;
+    });
+    const name = this.book.toc[this.entryAt({ i: this.index, p: page })]?.label || this.book.title || '', n = (sure ? this.here(this.sizes()) - this.page + page : 0) * this.cols;
+    s.heads.forEach((h, k) => {
+      h.firstChild.textContent = name;
+      h.lastChild.textContent = sure ? n + k + 1 : '';
+    });
+  }
   settle(slide = true, by = 0, time = .44) {
+    this.head(this.main, this.page);
     this.flow.style.transition = slide && !calm() ? `transform ${time}s ${GLIDE}` : 'none';
     this.flow.style.transform = `translateX(${by - this.page * this.step}px)`;
   }
@@ -583,7 +611,7 @@ export class Reader extends Turner {
   get armed() {
     return this.folds && !!this.flow && [...Array(this.cols).keys()].every(k => this.good(this.copies[k]));
   }
-  pose(c, page) { c.flow.style.transform = `translateX(${-page * this.step}px)`; }
+  pose(c, page) { this.head(c, page); c.flow.style.transform = `translateX(${-page * this.step}px)`; }
   // Makes the copies match the page, once it has been still for a moment.
   reflect() {
     clearTimeout(this.mt);
@@ -646,6 +674,7 @@ export class Reader extends Turner {
     if (inside) {
       this.flow.style.transition = 'none';
       this.flow.style.transform = `translateX(${-next * this.step}px)`;
+      this.head(this.main, next);
     } else this.main.out.classList.add('blank');
     let back = other;
     // The other side of the paper: the next page when two are open, otherwise nothing.

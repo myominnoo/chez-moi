@@ -193,6 +193,14 @@
     check('The review opens the Day tab, and it has the sleep', !$('.part[data-habit=day]').hidden && document.querySelectorAll('.part:not([hidden])').length === 1 && !!$('#sleep').offsetParent && !$('#tab-sleep') && document.querySelectorAll('#review-tabs button').length === 4);
     check('A day without sleep has no entry', $('.sleep-head b').textContent === 'No entry' && !!$('#ring .night.none') && document.querySelectorAll('#ring .knob').length === 2);
     {
+      {
+        const title = () => $('#review-title').textContent, first = title(), off = $('#review-now').disabled;
+        click('#review-back');
+        click('#review-back');
+        const other = title(), key = document.activeElement === $('#review-title');
+        click('#review-now');
+        check('Today in the title bar shows the current day', first === 'Review today' && off && other !== first && key && title() === first && $('#review-now').disabled || [first, off, other, key, title()]);
+      }
       const places = ['day', 'exercise', 'diet', 'journal'].map(id => { click(`#tab-${id}`); const part = $(`.part[data-habit=${id}]`), a = part.getBoundingClientRect(), tabs = $('#review-tabs').getBoundingClientRect(), panel = part.querySelector('.side').getBoundingClientRect(); return [part.offsetWidth, Math.round(a.top - tabs.bottom), innerWidth < 1240 ? 0 : Math.round(panel.width)]; });
       check('All tabs have the same width, the same space at the top, and the same panel', new Set(places.map(String)).size === 1 && places[0][1] >= 20 || places);
       click('#tab-day');
@@ -825,6 +833,7 @@
       const nav = $('#side-nav'), left = () => parseFloat(getComputedStyle($('.scroll')).paddingLeft), press = shiftKey => { document.activeElement?.blur(); dispatchEvent(new KeyboardEvent('keydown', { key: shiftKey ? 'S' : 's', code: 'KeyS', shiftKey, bubbles: true, cancelable: true })); }, full = left();
       press(false);
       await until('the icons', () => nav.offsetWidth === 68);
+      check('The buttons for the size of the menu are at the top', $('#side-size').getBoundingClientRect().bottom < $('#side-nav [data-app=home]').getBoundingClientRect().top);
       const some = left(), named = $('#side-nav [data-app=folders]').title;
       $('#side-hide').click();
       await until('the hidden menu', () => getComputedStyle(nav).visibility === 'hidden');

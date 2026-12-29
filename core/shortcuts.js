@@ -11,7 +11,7 @@ const LIST = [
   ['Notes', [['New note', 'N'], ['New folder', 'Shift+N'], ['Read', 'V'], ['Edit', 'E'], ['Change between Read and Edit', 'Mod+E'], ['Typewriter', 'T', 'Mod+Shift+Enter'], ['Leave the typewriter', 'Esc'], ['Clearer text with AI', 'I', 'Mod+J'], ['Move the note to a folder', 'M'], ['Move through the list', '↓', '↑'], ['Open or close a folder', '→', '←']]],
   ['Write a note', [['Bold', 'Mod+B'], ['Italic', 'Mod+I'], ['Heading', 'Mod+Shift+1'], ['List', 'Mod+Shift+8'], ['Checklist', 'Mod+Shift+9'], ['Quote', 'Mod+Shift+.'], ['Code', 'Mod+Shift+K'], ['Link to a note or a book', 'Mod+K'], ['Undo', 'Mod+Z'], ['Redo', 'Mod+Shift+Z']]],
   ['Search', [['Open the first result', 'Enter'], ['Move through the results', '↓', '↑'], ['Remove the words', 'Esc']]],
-  ['Review of the day', [['Open it, on Home', 'R'], ['New note, on Home', 'N'], ['Day, Exercise, Food, Journal', '1', '2', '3', '4'], ['The day before, or the next day', '[', ']'], ['Add a length to the time block', 'Shift+Click']]],
+  ['Review of the day', [['Open it, on Home', 'R'], ['New note, on Home', 'N'], ['Day, Exercise, Food, Journal', '1', '2', '3', '4'], ['The day before, or the next day', '[', ']'], ['Today', 'T'], ['Add a length to the time block', 'Shift+Click']]],
   [
     'Reading a book',
     [

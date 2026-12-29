@@ -27,6 +27,7 @@ import * as time from './time.js';
 import { day, span } from '../../core/streak.js';
 import { adder, hand } from '../../core/add.js';
 import { homeFolder, pickHome } from '../../core/folders.js';
+import { initCorners } from './corners.js';
 import { initBridge, sharePage, sync } from './bridge.js';
 
 const root = document.documentElement;
@@ -427,6 +428,7 @@ const drawFull = () => {
 };
 onFull(drawFull);
 drawFull();
+initCorners();
 /* Keyboard. The list readers see is in shortcuts.js. */
 // Goes to the nearest entry in the contents that starts on a later or an earlier page.
 function chapter(dir) {

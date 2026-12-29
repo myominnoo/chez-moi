@@ -641,6 +641,30 @@ async function epub() {
     $('#prev').click();
     await until(() => $('#pct').textContent === first, 'the first page');
   });
+  await check('an EPUB shows two separate pages, each with its chapter and its number', async () => {
+    // The panel beside the book takes a part of the width.
+    if (!$('#side').hidden) { $('#b-side').click(); await until(() => $('#side').hidden, 'the closed panel'); await wait(500); }
+    if (innerWidth < 760) return $('#stage').dataset.cols === '1' && !$('.main .page-head')?.offsetHeight;
+    await until(() => $$('.main .page-head span:last-child').every(s => s.textContent), 'the numbers', 9000);
+    const [a, b] = $$('.main .page-head'), [l, r] = [a, b].map(h => h.getBoundingClientRect()), numbers = [a, b].map(h => h.lastChild.textContent).join('–');
+    return same([$('#stage').dataset.cols, a.firstChild.textContent, $('#pct').textContent.startsWith(`${numbers} /`), l.right < r.left], ['2', 'Chapter 1', true, true]);
+  });
+  await check('in full screen, the pages use all the space, and the bars open from the corners', async () => {
+    const root = document.documentElement, seen = q => getComputedStyle($(q)).visibility === 'visible', stage = $('#stage'), was = stage.offsetHeight;
+    root.classList.add('is-full');
+    await until(() => !seen('#reader>header') && !seen('#dock'), 'the hidden bars');
+    const large = [stage.offsetWidth >= innerWidth - 12, stage.offsetHeight >= innerHeight - 12, seen('#corner-top')];
+    $('#corner-top').dispatchEvent(new PointerEvent('pointerenter'));
+    await until(() => seen('#reader>header') && !seen('#dock'), 'the title bar');
+    await until(() => !seen('#reader>header'), 'the end of the title bar');
+    $('#corner-low').dispatchEvent(new PointerEvent('pointerenter'));
+    await until(() => seen('#dock'), 'the page bar');
+    root.classList.remove('is-full');
+    $('#reader').classList.remove('top', 'low');
+    await until(() => stage.offsetHeight === was, 'the usual size');
+    await wait(400);
+    return same([...large, seen('#corner-top') && $('#corner-top').offsetHeight > 0], [true, true, true, false]);
+  });
   await check('the reading time counts, and stops when the window is not in front', async () => {
     const show = $('#session'), secs = () => show.children[1].textContent.split(':').reduce((n, v) => n * 60 + +v, 0);
     press('ArrowRight');

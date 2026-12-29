@@ -11,7 +11,7 @@ import { workout } from './workout.js';
 const TABS = ['day', 'exercise', 'diet', 'journal'].map(id => [id, TRACKERS[id].name, TRACKERS[id].sign]);
 document.body.insertAdjacentHTML('beforeend', `<dialog id="review" class="dialog" aria-labelledby="review-title">
   <header><h2 id="review-title" tabindex="-1" autofocus></h2><small id="review-count" role="status"></small>
-    <button id="review-back" data-keys="[" aria-label="The day before" title="The day before">${u('chevron-left')}</button><button id="review-next" data-keys="]" aria-label="The next day" title="The next day">${u('chevron-right')}</button><button id="review-close" data-keys="Esc" aria-label="Close" title="Close">${u('x')}</button></header>
+    <button id="review-now" class="quiet" data-keys="T" title="Show today (T)">Today</button><button id="review-back" data-keys="[" aria-label="The day before" title="The day before">${u('chevron-left')}</button><button id="review-next" data-keys="]" aria-label="The next day" title="The next day">${u('chevron-right')}</button><button id="review-close" data-keys="Esc" aria-label="Close" title="Close">${u('x')}</button></header>
   <div class="tabs" id="review-tabs" role="tablist" aria-label="Parts of the review">${TABS.map(([id, name, sign]) => `<button type="button" role="tab" id="tab-${id}" data-keys="${TABS.findIndex(t => t[0] === id) + 1}" data-tab="${id}" aria-controls="review-body">${u(sign)}<span>${name}</span><i></i></button>`).join('')}</div>
   <div id="review-body" role="tabpanel"></div></dialog>`);
 const win = $('#review');
@@ -51,12 +51,12 @@ function show(part, focus, way) {
   $('#review-body').scrollTop = 0;
   if (INSIDE[part]) $(`#${part}`).scrollIntoView({ block: 'nearest' });
 }
-// Shows a different day.
-function turn(k) { document.activeElement?.blur(); const way = k > shown ? 1 : -1; shown = k; build(way); pick(k); }
+// Shows a different day. The title gets the focus, so the keys of the review continue to operate.
+function turn(k) { document.activeElement?.blur(); $('#review-title').focus({ preventScroll: true }); const way = k > shown ? 1 : -1; shown = k; build(way); pick(k); }
 // Builds the parts for a different day. For the same day, only the numbers change, so the text of the person stays.
 function build(way = 0) {
   $('#review-title').textContent = `Review ${shown === day() ? 'today' : date(shown).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`;
-  $('#review-next').disabled = shown >= day();
+  $('#review-next').disabled = $('#review-now').disabled = shown >= day();
   const [sport, meal, diary] = ['exercise', 'diet', 'journal'].map(part);
   update = [workout(sport, shown), food(meal, shown), journal(diary, shown, turn)];
   $('#review-body').replaceChildren(dayBox, sport, meal, diary);
@@ -84,11 +84,12 @@ export function startReview(go) {
   };
   $('#review-back').onclick = () => turn(step(shown, -1));
   $('#review-next').onclick = () => turn(step(shown, 1));
+  $('#review-now').onclick = () => turn(day());
   $('#review-close').onclick = () => win.close();
-  // The keys of the review: 1 to 4 for the tabs, and the brackets for the day.
+  // The keys of the review: 1 to 4 for the tabs, the brackets for the day, and T for today.
   win.onkeydown = e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || /^(input|textarea|select)$/.test(e.target.localName)) return;
-    const id = TABS[+e.key - 1]?.[0], b = { '[': '#review-back', ']': '#review-next' }[e.key];
+    const id = TABS[+e.key - 1]?.[0], b = { '[': '#review-back', ']': '#review-next', t: '#review-now' }[e.key];
     if (id) show(id, true); else if (b) $(b).click(); else return;
     e.preventDefault();
   };

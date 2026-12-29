@@ -95,7 +95,7 @@
           <ul id="note-list"></ul>
           <p id="note-empty" class="soft" role="status" hidden></p>
         </div>
-        <div id="note-main"><span id="type-bar" aria-hidden="true"></span><span id="type-guide" aria-hidden="true"></span>
+        <div id="note-main"><span id="type-mark" aria-hidden="true"></span>
           <div id="note-none"><p class="soft">Select a note, or write a new one. Obsidian shows the same notes.</p><button id="note-first" class="quiet"><svg><use href="#i-file-plus"/></svg>New note</button></div>
           <div id="note-marks" hidden><div class="top"><button id="marks-close" aria-label="Back to the list" title="Back to the list"><svg><use href="#i-chevron-left"/></svg></button><h2 id="marks-title"></h2></div><div id="marks-in"></div></div>
           <div id="note-open" hidden>
@@ -113,6 +113,7 @@
   </div>
   <nav id="side-nav" class="g" aria-label="Main">
     <h1><a class="brand" href="../" title="Go to Chez Moi"><img src="../icons/icon-192.png" alt="" width="38" height="38"><span class="mark">Chez <b>Moi</b></span></a></h1>
+    <div id="side-size" class="row"><button id="side-icons" data-keys="S" aria-controls="side-nav"><svg aria-hidden="true"><use href="#i-chevrons-left"/></svg></button><button id="side-hide" data-keys="Shift+S" aria-label="Hide the menu" title="Hide the menu (Shift+S)"><svg aria-hidden="true"><use href="#i-panel-left-close"/></svg></button></div>
     <a href="../" data-keys="1"><svg aria-hidden="true"><use href="#i-house"/></svg>Home</a>
     <a href="../#folders" data-keys="2"><svg aria-hidden="true"><use href="#i-folder"/></svg>Folders</a>
     <button data-place="all" data-keys="3" data-app="library"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</button>
@@ -124,7 +125,6 @@
       <div class="row"><p id="folder-info" role="status"></p><button id="rescan" aria-label="Rescan the folder" title="Rescan the folder" hidden><svg><use href="#i-refresh-cw"/></svg></button><button id="pick-dir" data-dir><svg><use href="#i-folder-open"/></svg><span>Set up folders</span></button></div>
     </section>
     <button id="install" class="quiet" hidden><svg><use href="#i-download"/></svg>Install app</button>
-    <div id="side-size" class="row"><button id="side-icons" data-keys="S" aria-controls="side-nav"><svg aria-hidden="true"><use href="#i-chevrons-left"/></svg></button><button id="side-hide" data-keys="Shift+S" aria-label="Hide the menu" title="Hide the menu (Shift+S)"><svg aria-hidden="true"><use href="#i-panel-left-close"/></svg></button></div>
   </nav>
   <div id="tools">
     <button id="b-menu" class="g" aria-label="Menu" title="Menu" aria-controls="side-nav" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
@@ -141,6 +141,7 @@
 </main>
 
 <main id="reader" hidden>
+  <button id="corner-top" class="corner" aria-label="Show the tools" title="Tools"><svg><use href="#i-ellipsis-vertical"/></svg></button>
   <header>
     <div class="g cap"><button id="home" data-keys="Mod+[" aria-label="Back to library" title="Back to library"><svg><use href="#i-chevron-left"/></svg></button></div>
     <p class="g cap"><strong id="title"></strong><span id="chapter"></span></p>
@@ -194,6 +195,7 @@
     <fieldset><legend>At 100%, show the</legend><div class="seg" data-set="fit">
       <button value="page"><svg><use href="#i-file"/></svg>Whole page</button><button value="width"><svg><use href="#i-move-horizontal"/></svg>Full width</button></div></fieldset>
   </section>
+  <button id="corner-low" class="corner" aria-label="Show the reading controls" title="Reading controls"><svg><use href="#i-table-of-contents"/></svg></button>
   <nav id="dock" class="g" aria-label="Reading controls">
     <button id="b-toc" data-keys="T" aria-label="Contents" title="Contents (T)" aria-expanded="false"><svg><use href="#i-table-of-contents"/></svg></button>
     <button id="prev" data-keys="←" aria-label="Previous page" title="Previous page"><svg><use href="#i-chevron-left"/></svg></button>

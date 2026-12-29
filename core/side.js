@@ -34,7 +34,7 @@ export const hide = () => size(now() === 'off' ? before : 'off');
 $('#side-icons').onclick = icons;
 $('#side-hide').onclick = hide;
 // In a large window, the menu button shows the hidden menu. In a narrow window, the page opens the menu.
-$('#b-menu').addEventListener('click', e => { if (now() !== 'off' || !roomy.matches) return; e.stopImmediatePropagation(); hide(); $('#side-hide').focus(); }, true);
+$('#b-menu').addEventListener('click', e => { if (now() !== 'off' || !roomy.matches) return; e.stopImmediatePropagation(); hide(); $(now() === 'icons' ? '#side-icons' : '#side-hide').focus(); }, true);
 // During full screen, a different page can change the size.
 addEventListener('pageshow', e => { if (e.persisted) { root.dataset.side = localStorage[KEY] || ''; draw(); } });
 draw();

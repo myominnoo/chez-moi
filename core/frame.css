@@ -140,11 +140,15 @@ body { height: 100dvh; overflow: hidden; }
 #side-nav .row button { border-radius: 12px; }
 #side-nav.glides { position: absolute; }
 /* The size of the menu (core/side.js): full, icons only, or hidden. */
-#side-size { display: flex; gap: 4px; margin-top: 8px; }
-#side-size button { width: 44px; padding: 0; color: var(--soft); }
+#side-size { position: absolute; top: 21px; right: 10px; display: flex; gap: 0; }
+#side-size button { width: 30px; min-width: 0; min-height: 36px; padding: 0; color: var(--soft); }
 #side-size button:hover { color: var(--ink); }
 #side-size svg { width: 18px; height: 18px; }
 @media (min-width:900px) {
+  /* The two buttons are beside the name of the app. */
+  #side-nav h1 { margin-right: 54px; }
+  #side-nav h1 .brand { gap: 8px; padding-inline: 4px 0; }
+  #side-nav h1 .brand img { width: 34px; height: 34px; }
   [data-side=icons] .frame { --side: 68px; }
   [data-side=off] .frame { --side: 0px; }
   [data-side=off] #b-menu { display: inline-flex; padding: 0; }
@@ -157,14 +161,16 @@ body { height: 100dvh; overflow: hidden; }
   .frame.dragging>#side-nav { background: var(--firm); }
   [data-side=off] .frame:not(.dragging)>#side-nav { visibility: hidden; opacity: 0; transform: translateX(-60px); }
   [data-side=icons] .frame:not(.dragging)>#side-nav {
-    h1 { overflow: hidden; }
-    h1 .brand { padding-inline: 3px; font-size: 20px; }
+    h1 { overflow: hidden; margin-right: 0; }
+    h1 .brand { padding-inline: 5px; font-size: 20px; }
     .mark { opacity: 0; }
     &>:is(a,button) { gap: 14px; }
     .count { position: absolute; margin: -22px 0 0 14px; }
     #folder { visibility: hidden; min-height: 0; flex-basis: 0; overflow: hidden; }
     #install { padding: 0; gap: 40px; justify-content: flex-start; padding-left: 12px; overflow: hidden; white-space: nowrap; }
-    #side-size { flex-direction: column; }
+    #side-size { position: static; margin: -6px 0 6px; }
+    #side-size button { width: 44px; }
+    #side-hide { display: none; }
   }
 }
 @media (max-width:899px) { #side-size { display: none; } }

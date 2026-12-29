@@ -4,7 +4,7 @@ import { canFull, enterFull, isFull, keyboard, leaveFull } from '../../core/full
 import { $ } from '../../core/dom.js';
 const root = document.documentElement, HOLD = 1000, HOLD_K = 3000;
 const HIDE = [
-  '#reader>header', '#dock', '#side', '#need', '#margin', '#contents', '#type', '#zooms', '#focus', '#mark'
+  '#reader>header', '#dock', '#side', '#need', '#margin', '#contents', '#type', '#zooms', '#focus', '#mark', '#corner-top', '#corner-low'
 ];
 
 export function initLock({ reader, before, after }) {

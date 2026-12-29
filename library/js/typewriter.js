@@ -61,7 +61,7 @@ const play = name => { try { if (look.volume) SOUNDS[name](ready()); } catch (e)
 
 // edit() shows the editor. can() is true while a note is open.
 export function initTypewriter({ area, edit, can }) {
-  const main = $('#note-main'), button = $('#note-type'), bar = $('#type-bar'), words = $('#note-words'), root = document.documentElement;
+  const main = $('#note-main'), button = $('#note-type'), ink = $('#type-mark'), words = $('#note-words'), root = document.documentElement;
   let on = false, mine = false, wasFull = false, kind = '', last = null, still = false, line = null, x = 0;
   const loud = () => look.write === 'on' && (look.sound === 'all' || on && look.sound === 'mode');
   // On a small window, and without animations, the paper stays in its place.
@@ -85,13 +85,14 @@ export function initTypewriter({ area, edit, can }) {
       if (next) play('line');
       else if (last && last.room > BELL && room <= BELL) play('bell');
     }
-    if (kind === 'key' && look.ink === 'on' && !calm()) strike(moves() ? innerWidth / 2 : r.left);
+    ink.style.left = moves() ? '' : `${r.left}px`;
+    if (kind === 'key' && look.ink === 'on' && !calm()) strike();
     last = { at, place, room };
   }
-  // A type bar hits the paper, and the paper moves a little.
-  function strike(left) {
-    bar.style.left = `${left}px`;
-    bar.animate({ rotate: ['58deg', '0deg', '58deg'], opacity: [0, .8, 0] }, { duration: 110, easing: 'ease-out' });
+  // The mark becomes bright and wide, the ink glows, and the paper moves a little.
+  function strike() {
+    ink.animate({ opacity: [1, .45], transform: ['scaleX(1.7)', 'none'] }, { duration: 320, easing: GLIDE });
+    ink.animate({ opacity: [1, 0], transform: ['scale(.7)', 'none'] }, { duration: 420, easing: GLIDE, pseudoElement: '::before' });
     area.animate({ transform: ['translateY(1.4px)', 'none'] }, { duration: 80, easing: 'ease-out' });
   }
   function number() {
