@@ -149,9 +149,9 @@
     click('#rescan');
     await until('the current book', () => !$('#now').hidden);
     check('The home page shows the current book and the time', $('#now').textContent.includes('River42% read') && $('#now').getAttribute('href') === 'library/#abc' && $('#reading-today .dial b').textContent === '25');
-    check('Home shows the date, and the stats have the days of the grid', $('#hello-now').textContent.includes(String(new Date().getFullYear())) && document.querySelectorAll('.stat').length === 6 && $('.spark').children.length === document.querySelectorAll('[data-tracker=reading] .cell').length && $('[data-stat=reading] b').textContent === '25 min' || $('#stats').textContent);
+    check('Home shows the date, and the stats have the days of the grid', $('#hello-now').textContent.includes(String(new Date().getFullYear())) && document.querySelectorAll('.stat').length === 7 && $('.spark').children.length === document.querySelectorAll('[data-tracker=reading] .cell').length && $('[data-stat=reading] b').textContent === '25 min' || $('#stats').textContent);
     check('The reading card opens the Library', $('#reading-today a').getAttribute('href') === 'library/' && $('#reading-today a').contains($('#reading-today .dial')));
-    check('Home shows the trackers', document.querySelectorAll('#habits .habit').length === 6 && $('#reading-today dd').textContent === '1 day');
+    check('Home shows the trackers', document.querySelectorAll('#habits .habit').length === 7 && $('#reading-today dd').textContent === '1 day');
     {
     const record = async () => JSON.parse(await read(`.chez-moi/days/${today.slice(0, 7)}.json`) || '{}').days?.[today], fill = (s, v, kind = 'change') => { $(s).value = v; $(s).dispatchEvent(new Event(kind, { bubbles: true })); };
     await put(`02 Areas/Diary/${today}.md`, '# My own text\n');
@@ -275,12 +275,30 @@
     fill('[data-journal=grateful]', 'The rain <!-- chez-moi:end --> and tea');
     const daily = await until('the note', async () => { const t = await read(`02 Areas/Diary/${today}.md`); return t?.includes('The rain') && t; });
     check('The note has the day, and the text of the person stays', daily.startsWith('# My own text\n') && daily.includes('- Sleep in the night before: 23:00 to 07:30, 8 h 30 min') && daily.includes('- Reading: 25 min') && daily.includes('- Kettlebell: Rows 10 × 4, Clean 10 × 1') && daily.includes('Curry night: Rice <b> (1 bowl, 200 g), Curry (1 cup)') && daily.includes('- Grateful for: The rain chez-moi:end and tea') && daily.split('chez-moi:end -->').length === 2 || daily);
-    // The AI for the exercise and the journal
+    // The weight, and the AI for the exercise and the journal
     const yes = async () => { const d = await until('the question of the AI', () => $('dialog.ask[open]')), words = d.textContent; click([...d.querySelectorAll('button')].find(b => b.textContent === 'Send')); return words; };
+    {
+      const body = s => `[data-body=${s}]`, words = () => $('#weight').textContent, was = prior;
+      await days.change(was, r => { r.weight = 73; });
+      check('A day without a weight shows the last entry', words().includes('No entry') && words().includes('The last entry is 73 kg') && !words().includes('BMI'));
+      fill(body('weight'), '72.4');
+      await until('the weight', async () => (await record())?.weight === 72.4);
+      fill(body('height'), '180');
+      check('The weight shows the change, and the height gives the BMI', !!await until('the BMI', () => words().includes('72.4 kg') && words().includes('0.6 kg less') && words().includes('(BMI): 22.3')) && !!$('.curve path') && $('.curve').getAttribute('aria-label').includes('2 entries'));
+      fill(body('weight'), '7');
+      await new Promise(r => setTimeout(r, 100));
+      check('The app does not save a weight that is not possible', (await record()).weight === 72.4);
+      fill(body('weight'), '72.4');
+      check('The weight has a row in the grid, in the strip, and in the stats', $(`[data-tracker=weight] [data-day="${today}"]`).dataset.level === '3' && $('[data-tracker=weight] .run').textContent === '2' && $('#strip [data-habit=weight]').textContent === 'Weight72.4 kg' && $('[data-stat=weight] b').textContent === '72.4 kg');
+      click('#strip [data-habit=weight]');
+      check('The weight opens in the Exercise tab', $('#tab-exercise').getAttribute('aria-selected') === 'true' && !!$('#weight').offsetParent && $(body('height')).value === '180');
+      const diary = await import('/js/journal.js');
+      check('The AI for the journal does not get the weight', !diary.context(today).includes('72.4'));
+    }
     click('[data-burn=go]');
     const askMove = await yes();
     await until('the energy', async () => (await record())?.burn?.by);
-    check('The AI estimates the energy of the exercise', askMove.includes('your exercise') && (await record()).burn.low === 200 && (await record()).burn.high === 320 && worked.includes('Walk, 20 minutes') && worked.includes('Rows 4 sets of 10') && $('.burn .big').textContent === '200 to 320 kcal' || worked);
+    check('The AI estimates the energy of the exercise', askMove.includes('your exercise') && (await record()).burn.low === 200 && (await record()).burn.high === 320 && worked.includes('Body weight: 72.4 kg\nHeight: 180 cm') && askMove.includes('your height') && worked.includes('Walk, 20 minutes') && worked.includes('Rows 4 sets of 10') && $('.burn .big').textContent === '200 to 320 kcal' || worked);
     click('[data-kind=Walk]'); click('[data-add="10"]');
     await until('a new estimate after a change', async () => worked.includes('Walk, 10 minutes') && (await record())?.burn?.of === worked);
     click('.chips [aria-label="Remove Walk, 10 minutes"]');
@@ -299,7 +317,7 @@
     click('#review-close');
     click('#strip [data-habit=reading]');
     check('Reading does not open the review', !$('#review').open);
-    check('Home shows the day in six parts', document.querySelectorAll('#strip button').length === 6 && $('#strip').textContent.includes('Kettlebell, 5 of 36 sets') && $('#strip').textContent.includes('1 of 3 answers'));
+    check('Home shows the day in seven parts', document.querySelectorAll('#strip button').length === 7 && $('#strip').textContent.includes('Kettlebell, 5 of 36 sets') && $('#strip').textContent.includes('1 of 3 answers'));
     // The timer and the blocks
     click('#review-day');
     click('#slot-timer');

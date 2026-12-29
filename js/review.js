@@ -26,19 +26,20 @@ function draw() {
   update.forEach(f => f());
   drawDay(shown);
   // The sleep in this review is the night before this day.
-  const has = TABS.map(([id]) => id).filter(id => some(id, shown) || id === 'day' && some('sleep', step(shown, -1)));
+  const has = TABS.map(([id]) => id).filter(id => some(id, shown) || id === 'day' && some('sleep', step(shown, -1)) || id === 'exercise' && some('weight', shown));
   $$('#review-tabs button').forEach(b => { const is = has.includes(b.dataset.tab); b.classList.toggle('has', is); b.querySelector('i').title = is ? 'This part has an entry' : ''; });
   $('#review-count').textContent = `${has.length} of ${TABS.length} parts have an entry`;
 }
-// The sleep is in the Day tab.
+// The sleep is in the Day tab, and the weight is in the Exercise tab.
+const INSIDE = { sleep: 'day', weight: 'exercise' };
 function show(part, focus) {
-  const id = tab = part === 'sleep' ? 'day' : part;
+  const id = tab = INSIDE[part] || part;
   $$('#review-tabs button').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
   $$('#review .part').forEach(p => { p.hidden = p.dataset.habit !== id; });
   if (id === 'day') enterDay();
   $('#review-body').setAttribute('aria-labelledby', `tab-${id}`);
   $('#review-body').scrollTop = 0;
-  if (part === 'sleep') $('#sleep').scrollIntoView({ block: 'nearest' });
+  if (INSIDE[part]) $(`#${part}`).scrollIntoView({ block: 'nearest' });
 }
 // Shows a different day.
 function turn(k) { document.activeElement?.blur(); shown = k; build(); pick(k); }

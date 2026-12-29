@@ -4,6 +4,7 @@ import { el, smooth } from '../core/dom.js';
 import { goals } from '../core/goals.js';
 import { day } from '../core/streak.js';
 import { button, counter, trouble } from '../core/ui.js';
+import { body } from './body.js';
 import { burn } from './burn.js';
 import { before, change, moved, now, of } from './days.js';
 import { doneOf, FIRST, fullOf, KINDS, MOST, MOVES, picture, planOf, PLANS, setsOf, TIMES } from './exercise.js';
@@ -62,8 +63,8 @@ export function workout(box, k) {
   }
   view();
   glide(kinds, '[aria-pressed=true]');
-  const main = el('div', 'stack'), side = el('div', 'stack side'), used = burn(k);
-  main.append(moves, row, mins);
+  const main = el('div', 'stack'), side = el('div', 'stack side'), used = burn(k), mass = body(k);
+  main.append(moves, row, mins, mass.box);
   side.append(plan, chips, out, used.box);
   box.append(kinds, main, side);
   return () => {
@@ -89,5 +90,6 @@ export function workout(box, k) {
     }));
     out.textContent = [sets || !n ? `${sets} of ${most} sets, ${r.plan.reps} repeats each` : '', n ? `${n} ${goals.move ? `of ${goals.move} ` : ''}min` : ''].filter(Boolean).join('. ');
     used.draw();
+    mass.draw();
   };
 }

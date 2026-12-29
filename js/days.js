@@ -54,6 +54,7 @@ export const clock = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${Stri
 export const length = b => Math.max(0, minutes(b.to) - minutes(b.from));
 export const slept = r => r.sleep?.from && r.sleep?.to ? (minutes(r.sleep.to) - minutes(r.sleep.from) + 1440) % 1440 : 0;
 export const moved = r => (r.exercise || []).reduce((n, e) => n + e.min, 0);
+export const kilos = n => `${n.toLocaleString([], { maximumFractionDigits: 1 })} kg`;
 const words = r => Object.values(r.journal || {}).filter(Boolean).length;
 const goal = (r, name) => (r.goals || goals)[name] ?? goals[name];
 // Meals. An old day has only the number of meals.
@@ -100,6 +101,8 @@ export const TRACKERS = {
   reading: { name: 'Reading', sign: 'book-open', part: (r, k) => met(goals, k, readingOf(k)) ? 1 : Math.min(.99, share(readingOf(k), rule(goals, k).minutes * 60)), say: (r, k) => readingOf(k) ? span(readingOf(k)) : '' },
   sleep: { name: 'Sleep', sign: 'moon', part: (r, k) => share(slept(night(k)), goal(night(k), 'sleep') * 60), say: (r, k) => asleep(night(k)) },
   exercise: { name: 'Exercise', sign: 'dumbbell', part: r => Math.max(share(moved(r), goal(r, 'move')), setsOf(r) / fullOf(r)), say: r => [setsOf(r) && `Kettlebell, ${setsOf(r)} of ${fullOf(r)} sets`, moved(r) && `${[...new Set(r.exercise.map(e => e.type))].join(', ')}, ${moved(r)} min`].filter(Boolean).join('. ') },
+  // Any entry fills the cell. The app gives no goal for the weight.
+  weight: { name: 'Weight', sign: 'weight', part: r => r.weight > 0 ? 1 : 0, say: r => r.weight ? kilos(r.weight) : '' },
   diet: { name: 'Food', sign: 'apple', part: r => Math.max(meals(r) / FULL_DAY, meals(r) || r.diet?.plants || r.diet?.water ? .1 : 0), say: r => [meals(r) && `${meals(r)} meal${meals(r) === 1 ? '' : 's'}`, kcal(eaten(r)), !meals(r) && r.diet?.plants && `${r.diet.plants} fruit and vegetables`, !meals(r) && r.diet?.water && `${r.diet.water} water`].filter(Boolean).join(', ') },
   journal: { name: 'Journal', sign: 'notebook-pen', part: r => words(r) / 3, say: r => words(r) ? `${words(r)} of 3 answers` : '' },
   day: { name: 'Day', sign: 'clock', part: (r, k) => { if (!r.blocks?.length) return 0; const h = hours(k); return h.tracked / Math.max(1, h.whole) / MOST; }, say: (r, k) => { if (!r.blocks?.length) return ''; const h = hours(k); return `${span(h.tracked * 60)} of ${span(h.awake * 60)} awake`; } },
@@ -119,13 +122,14 @@ export function row(id) {
 
 /* The note */
 const line = text => String(text).replace(/<!--|-->/g, '').replace(/\s+/g, ' ').trim();
-const empty = r => !slept(r) && !['exercise', 'diet', 'journal'].some(id => TRACKERS[id].part(r) > 0) && !r.blocks?.length;
+const empty = r => !slept(r) && !['exercise', 'weight', 'diet', 'journal'].some(id => TRACKERS[id].part(r) > 0) && !r.blocks?.length;
 function text(k) {
   const r = of(k), d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));
   if (slept(r)) out.push(`- Sleep in the night before: ${r.sleep.from} to ${r.sleep.to}, ${span(slept(r) * 60)}`);
   if (moved(r)) out.push(`- Exercise: ${span(moved(r) * 60)} (${r.exercise.map(e => `${line(e.type)} ${e.min} min`).join(', ')})`);
   if (burned(r)) out.push(`- Energy used in exercise: an estimate of ${kcal(burned(r))}`);
   if (setsOf(r)) out.push(`- Kettlebell: ${MOVES.filter(([id]) => r.sets[id]).map(([id, name]) => `${name} ${planOf(r).reps} × ${doneOf(r, id)}`).join(', ')}`);
+  if (r.weight) out.push(`- Weight: ${kilos(r.weight)}`);
   if (TRACKERS.diet.part(r)) out.push(`- Food: ${meals(r)} meals, ${d.plants || 0} fruit and vegetables, ${d.water || 0} glasses of water${eaten(r) ? `, an estimate of ${kcal(eaten(r))}` : ''}`);
   const n = nutrients((r.meals || []).flatMap(m => m.items));
   if (n) out.push(`- Nutrients, part of the energy: ${MACROS.map(([id, name], i) => `${name} ${shares(n)[i]}% (${Math.round(n[id] || 0)} g)`).join(', ')}`);

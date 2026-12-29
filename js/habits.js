@@ -82,7 +82,7 @@ function grid(focus = false) {
   for (const line of box.querySelectorAll('.habit')) {
     const id = line.dataset.tracker, t = TRACKERS[id], n = row(id), run = line.querySelector('.run');
     run.textContent = n;
-    run.title = `${count(n, 'day')} in a row with the goal`;
+    run.title = `${count(n, 'day')} in a row with ${id === 'weight' ? 'an entry' : 'the goal'}`;
     for (const b of line.querySelectorAll('.cell')) {
       const k = b.dataset.day, on = k === shown && id === mark;
       b.dataset.level = level(id, k);

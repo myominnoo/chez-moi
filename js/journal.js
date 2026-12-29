@@ -26,7 +26,8 @@ const words = j => IDS.map(id => j?.[id]).filter(Boolean);
 export const entries = k => all().filter(d => d !== k && words(of(d).journal).length).reverse();
 // The day in words, as the AI gets it.
 export function context(k) {
-  const r = of(k), day = Object.entries(TRACKERS).filter(([id]) => id !== 'journal').map(([, t]) => [t.name, t.say(r, k)]).filter(([, v]) => v).map(([n, v]) => `- ${n}: ${v}`);
+  // The question for the agreement does not name the weight, so the AI does not get it here.
+  const r = of(k), day = Object.entries(TRACKERS).filter(([id]) => id !== 'journal' && id !== 'weight').map(([, t]) => [t.name, t.say(r, k)]).filter(([, v]) => v).map(([n, v]) => `- ${n}: ${v}`);
   const did = (r.blocks || []).filter(b => b.what).map(b => `- ${b.from} ${b.area}: ${b.what}`), mine = ASK.filter(([id]) => r.journal?.[id]).map(([id]) => `- ${id}: ${r.journal[id]}`);
   const old = entries(k).filter(d => d < k).slice(0, PAST).map(d => `${d}\n${IDS.filter(id => of(d).journal[id]).map(id => `- ${id}: ${of(d).journal[id]}`).join('\n')}`);
   return [`Today is ${k}.`, day.length && `The day:\n${day.join('\n')}`, did.length && `What the person did:\n${did.join('\n')}`, mine.length && `The person wrote today:\n${mine.join('\n')}`, old.length && `Entries of the days before:\n${old.join('\n\n')}`].filter(Boolean).join('\n\n');
