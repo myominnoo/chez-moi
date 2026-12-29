@@ -31,6 +31,8 @@ const spot = t => { const a = t / DAY * 2 * Math.PI; return [100 + R * Math.sin(
 function sleep() {
   const box = part('sleep', TRACKERS.sleep.name, 'moon'), k = shown, wrap = el('div', 'dial-24'), pre = el('div', 'seg'), times = el('div', 'pair');
   // Without an entry, the dial starts at the times of the last night that has one.
+  const week = d => date(d).toLocaleDateString([], { weekday: 'long' });
+  box.querySelector('h3').append(el('small', '', k === day() ? `Last night, ${week(step(k, -1))} to ${week(k)}` : `${week(step(k, -1))} to ${week(k)}`));
   const last = () => all().filter(d => d < k && slept(of(d))).sort().at(-1);
   let from, to, job, held = false;
   const read = () => { const s = of(k).sleep, d = last(), l = slept(of(k)) ? s : d ? of(d).sleep : { from: '23:00', to: '07:00' }; from = minutes(l.from); to = minutes(l.to); };
@@ -104,7 +106,7 @@ function exercise() {
   kind.value = !setsOf(of(shown)) && KINDS.includes(of(shown).exercise?.at(-1)?.type) ? of(shown).exercise.at(-1).type : FIRST;
   box.querySelector('h3').append(kind);
   moves.append(...MOVES.map(([id, name]) => {
-    const b = el('button'), pips = el('span', 'pips'), text = el('span', '', name);
+    const b = el('button'), pips = el('span', 'pips'), text = el('span', 'name', name);
     b.type = 'button';
     b.dataset.move = id;
     pips.append(...Array.from({ length: SETS }, () => el('i')));
@@ -134,7 +136,7 @@ function exercise() {
       const done = r.sets?.[b.dataset.move] || 0;
       b.classList.toggle('on', done === SETS);
       b.querySelectorAll('i').forEach((i, x) => i.classList.toggle('met', x < done));
-      b.setAttribute('aria-label', `${b.children[1].textContent}: ${done} of ${SETS} sets of ${REPEATS}. Add one set`);
+      b.setAttribute('aria-label', `${b.querySelector('.name').textContent}: ${done} of ${SETS} sets of ${REPEATS}. Add one set`);
     });
     full.disabled = sets === FULL;
     none.disabled = !sets;
@@ -170,7 +172,7 @@ function time() {
   const box = part('time', 'Your day', 'clock'), list = el('ol', 'short'), head = el('div');
   box.append(head, list);
   update.push(() => {
-    const all = events(shown);
+    const all = events(shown).filter(e => e.area !== 'Reading');
     head.replaceChildren(sums(all));
     list.replaceChildren(...all.map(e => { const li = el('li'); li.append(el('time', '', e.from || '·'), e.what || e.area); return li; }));
     if (!all.length) list.replaceChildren(el('li', 'soft', 'This day has no time blocks.'));
@@ -180,8 +182,9 @@ function time() {
 
 function draw() {
   update.forEach(f => f());
-  const done = Object.keys(TRACKERS).filter(id => some(id, shown)).length;
-  $('#review-count').textContent = `${done} of 5 habits have an entry`;
+  // The sleep in this review is the night before this day.
+  const done = Object.keys(TRACKERS).filter(id => id !== 'reading' && some(id, id === 'sleep' ? step(shown, -1) : shown)).length;
+  $('#review-count').textContent = `${done} of 4 habits have an entry`;
 }
 // Builds the parts for a different day. For the same day, only the numbers change, so the text of the person stays.
 function build() {
@@ -199,7 +202,7 @@ export function openReview(k, id) {
   shown = k;
   build();
   if (!win.open) win.showModal();
-  const to = id === 'reading' ? 'time' : id, box = to && $(`#review [data-habit=${to}]`);
+  const box = id && $(`#review [data-habit=${id}]`);
   $('#review-body').scrollTop = 0;
   box?.scrollIntoView({ block: 'nearest' });
   $$('#review .part').forEach(p => p.classList.toggle('now', p === box));

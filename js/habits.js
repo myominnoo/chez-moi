@@ -1,12 +1,12 @@
 // The habit grid on Home: one row for each habit, and one column for each day. The strip below it shows one day in words.
-import { icon } from '../lib/shared-ui/js/index.js';
+import { glide, icon } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import { date, day, monday, step } from '../core/streak.js';
 import { button } from '../core/ui.js';
 import { level, of, row, TRACKERS } from './days.js';
 import { openReview } from './review.js';
 const ALL = Object.entries(TRACKERS), narrow = matchMedia('(max-width: 699px)');
-let shown = day(), mark = 'sleep', pick = () => {}, size = localStorage.chezMoiGrid || (narrow.matches ? 'week' : 'month');
+let shown = day(), mark = 'exercise', pick = () => {}, size = localStorage.chezMoiGrid || (narrow.matches ? 'week' : 'month');
 
 const long = k => date(k).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 function days() {
@@ -15,50 +15,83 @@ function days() {
   for (let k = `${month}-01`; k.startsWith(month); k = step(k, 1)) out.push(k);
   return out;
 }
-// One day in words, in five small parts. A click opens that part of the review.
-function strip(k, id) {
-  $('#strip-day').textContent = k === day() ? `Today, ${long(k)}` : long(k);
-  $('#strip').replaceChildren(...ALL.map(([t, { name, sign, say }]) => {
-    const b = el('button', t === id ? 'on' : ''), text = el('span', 'say', name);
-    b.type = 'button';
-    b.dataset.habit = t;
-    b.onclick = () => openReview(k, t);
-    text.append(el('small', '', say(of(k), k) || 'No entry'));
-    b.append(icon(sign), text);
-    return b;
-  }));
+// The Library counts the reading, so there is nothing to write. A night is in the review of the next day.
+function open(k, id) {
+  if (id === 'reading') return $('#reading-row').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const next = step(k, 1);
+  openReview(id === 'sleep' && next <= day() ? next : k, id);
 }
-// focus: the cell gets the keyboard focus again after a new drawing.
-function grid(focus = false) {
-  const list = days(), today = day(), box = $('#cells');
+// One day in words, in five small parts. A click opens that part of the review, or shows the reading tracker.
+// The parts stay on the page, so the highlight can move from one to the other.
+const parts = new Map();
+let told = shown;
+function strip(k, id) {
+  told = k;
+  $('#strip-day').textContent = k === day() ? `Today, ${long(k)}` : long(k);
+  for (const [t, { name, sign, say }] of ALL) {
+    if (!parts.has(t)) {
+      const b = el('button'), text = el('span', 'say'), head = el('span'), small = el('small');
+      b.type = 'button';
+      b.dataset.habit = t;
+      b.onclick = () => open(told, t);
+      text.append(head, small);
+      b.append(icon(sign), text);
+      $('#strip').append(b);
+      parts.set(t, { b, head, small });
+    }
+    // The night of today is not complete, so today shows the last night.
+    const last = t === 'sleep' && k === day(), at = last ? step(k, -1) : k, { b, head, small } = parts.get(t);
+    head.textContent = last ? 'Sleep last night' : name;
+    small.textContent = say(of(at), at) || 'No entry';
+    b.setAttribute('aria-current', t === id);
+  }
+}
+// The cells stay on the page while the days are the same. Thus their colors change with motion.
+let drawn = '';
+function build(list) {
+  const box = $('#cells'), today = day(), head = el('div', 'days'), kind = size === 'week' ? 'short' : 'narrow';
   box.dataset.size = size;
-  box.style.setProperty('--n', list.length);
-  const head = el('div', 'days');
   head.append(el('span'), ...list.map(k => {
-    const s = el('small', k === today ? 'now' : '', size === 'week' ? date(k).toLocaleDateString([], { weekday: 'short' }) : '');
+    const s = el('small', k === today ? 'now' : '', date(k).toLocaleDateString([], { weekday: kind }));
+    s.dataset.head = k;
     s.append(el('b', '', String(+k.slice(8))));
     return s;
   }), el('small', 'run', 'Streak'));
-  box.replaceChildren(head, ...ALL.map(([id, t]) => {
-    const line = el('div', 'habit'), name = el('span', 'name'), n = row(id), run = el('small', 'run', String(n));
+  const rows = ALL.map(([id, t]) => {
+    const line = el('div', 'habit'), name = el('span', 'name');
     line.dataset.tracker = id;
     name.append(icon(t.sign), t.name);
-    run.title = `${count(n, 'day')} in a row with the goal`;
-    line.append(name, ...list.map(k => {
+    line.append(name, ...list.map((k, i) => {
       const b = el('button', 'cell');
       b.type = 'button';
       b.dataset.day = k;
+      b.style.setProperty('--i', i);
+      return b;
+    }), el('small', 'run'));
+    return line;
+  });
+  box.querySelectorAll(':scope>:is(.days,.habit)').forEach(e => e.remove());
+  box.append(head, ...rows);
+}
+// focus: the selected cell gets the keyboard focus.
+function grid(focus = false) {
+  const list = days(), today = day(), box = $('#cells'), key = `${size} ${list[0]} ${today}`;
+  if (key !== drawn) { build(list); drawn = key; }
+  box.querySelectorAll('[data-head]').forEach(s => s.setAttribute('aria-current', s.dataset.head === shown));
+  for (const line of box.querySelectorAll('.habit')) {
+    const id = line.dataset.tracker, t = TRACKERS[id], n = row(id), run = line.querySelector('.run');
+    run.textContent = n;
+    run.title = `${count(n, 'day')} in a row with the goal`;
+    for (const b of line.querySelectorAll('.cell')) {
+      const k = b.dataset.day, on = k === shown && id === mark;
       b.dataset.level = level(id, k);
       b.disabled = k > today;
       // The Tab key goes to one cell only. The arrow keys go to the others.
-      b.tabIndex = k === shown && id === mark ? 0 : -1;
-      b.setAttribute('aria-pressed', k === shown && id === mark);
-      b.classList.toggle('col', k === shown);
+      b.tabIndex = on ? 0 : -1;
+      b.setAttribute('aria-pressed', on);
       b.setAttribute('aria-label', `${t.name}, ${long(k)}: ${t.say(of(k), k) || 'no entry'}`);
-      return b;
-    }), run);
-    return line;
-  }));
+    }
+  }
   if (focus) box.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
 }
 function draw(focus) {
@@ -80,6 +113,10 @@ export function drawHabits(k) {
 }
 export function startHabits(go) {
   pick = go;
+  // Three highlights that move: the selected day, the selected habit, and Week or Month.
+  glide($('#cells'), '[data-head][aria-current=true]');
+  glide($('#strip'), '[aria-current=true]');
+  glide($('#grid-size'), '[aria-pressed=true]');
   const turn = n => {
     if (size === 'week') return pick(step(shown, n * 7));
     const d = date(`${shown.slice(0, 7)}-01`), at = +shown.slice(8);
@@ -94,7 +131,7 @@ export function startHabits(go) {
   $$('#grid-size button').forEach(b => { b.onclick = () => { size = localStorage.chezMoiGrid = b.value; draw(); }; });
   const box = $('#cells'), at = e => e.target.closest('.cell:not(:disabled)'), id = b => b.closest('.habit').dataset.tracker;
   box.onclick = e => { const b = at(e); if (b) { mark = id(b); pick(b.dataset.day); } };
-  box.ondblclick = e => { const b = at(e); if (b) openReview(b.dataset.day, id(b)); };
+  box.ondblclick = e => { const b = at(e); if (b) open(b.dataset.day, id(b)); };
   // The pointer shows a different day for a short time. The selected day comes back after it.
   box.onpointerover = e => { const b = at(e); if (b && e.pointerType === 'mouse') strip(b.dataset.day, id(b)); };
   box.onpointerleave = () => strip(shown, mark);

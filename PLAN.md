@@ -64,8 +64,10 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - One file for each month has the days: `.chez-moi/days/YYYY-MM.json` in the home folder. All windows and the two addresses of the app use it.
 - The **habit grid** has one row for each habit and one column for each day, for a week or a month. The color shows how near the goal is. A strip below it shows one day in words. The pointer shows a different day, and a click selects it.
 - The **review** is one window for one day. It has sleep, exercise, food, the journal, and the time of the day. Each change is saved immediately.
+- A night belongs to the day on which it starts. The review of today thus has the last night, and its color is in the column of yesterday. The file keeps the night in the day of getting up.
+- Reading is not in the review, because the Library counts it. A click on Reading shows the reading tracker.
 - **Sleep** has a dial of 24 hours with two handles, buttons for 5 to 9 hours, and two time fields. A button keeps the time of getting up.
-- **Exercise** starts with nine kettlebell exercises, 4 sets of 10 repeats each. All 36 sets reach the goal. Other types use minutes. The list is in `js/exercise.js`.
+- **Exercise** starts with nine kettlebell exercises, 4 sets of 10 repeats each. All 36 sets reach the goal. Other types use minutes. The list is in `js/exercise.js`, and the pictures are in `art/exercises/` with their license.
 - **Food** has meals. A meal has up to 3 photos, words, or both. Three meals fill the cell of the day. There is no goal for energy.
 - The **journal** has three questions. One answer continues the streak.
 - The person sets the goals in Settings. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
@@ -150,6 +152,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | `core/` | Code that all parts share: files, storage, home folder, AI, bridge, the + dialog, the Settings window, dates |
 | `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files, `edit.js` changes one file, `days.js` saves the days and writes the notes, `habits.js` has the grid, `review.js` has the review window, `exercise.js` has the exercises, `food.js` has the meals, `daylog.js` has the timer and the graph |
 | `library/` | Book library and reader |
+| `art/` | Exercise pictures from Open Exercise Art (CC BY-SA 4.0) |
 | `lib/` | `shared-ui` and the PDF viewer |
 | `tools/bridge.py` | The local server: the app, the AI, and MCP for AI tools |
 | `tests/` | Tests for the pages and the bridge |

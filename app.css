@@ -140,38 +140,50 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #habits .bar { gap: 4px; margin: 0 0 12px; }
 #habits h3 { margin: 0 auto 0 0; }
 #grid-now { min-height: 40px; }
-#grid-size { width: 160px; margin-left: 6px; }
-#grid-size button { min-height: 40px; padding: 0 8px; font-size: 14px; }
-#cells { display: grid; gap: 5px; }
-.days, .habit { display: grid; grid-template-columns: 104px repeat(var(--n), minmax(0, 1fr)) 44px; gap: 4px; align-items: center; }
-.days small { text-align: center; font-size: 11px; line-height: 1.3; color: var(--soft); min-width: 0; }
-.days b { display: block; font-weight: 400; font-variant-numeric: tabular-nums; }
-.days .now b { color: var(--accent); font-weight: 700; }
+#grid-size { width: 168px; margin-left: 6px; }
+#grid-size button { min-height: 38px; padding: 0 8px; font-size: 14px; }
+/* All cells have one size. It comes from the width of a month with 31 days, so the grid keeps its height for each month and week. */
+#habits { container-type: inline-size; --names: 104px; --runs: 44px; --gap: 4px; }
+#cells { --cell: clamp(22px,(100cqw - var(--names) - var(--runs) - 32*var(--gap))/31,36px); display: grid; gap: var(--gap); }
+.days, .habit { display: grid; grid-template-columns: var(--names) repeat(31, minmax(0, 1fr)) var(--runs); gap: var(--gap); align-items: center; }
+[data-size=week]>:is(.days,.habit) { grid-template-columns: var(--names) repeat(7, minmax(0, 1fr)) var(--runs); }
+.days { min-height: 40px; }
+.days small, .habit .run { text-align: center; font-size: 11px; line-height: 1.35; color: var(--soft); min-width: 0; }
+.days b { display: block; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; transition: color .3s; }
+.days .now b, .days [aria-current=true] b { color: var(--accent); font-weight: 700; }
 .habit .name { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .habit .name svg { width: 17px; height: 17px; color: var(--accent); }
-.habit .run { text-align: center; color: var(--soft); font-variant-numeric: tabular-nums; }
-.cell { min-width: 0; min-height: 0; height: 26px; padding: 0; border-radius: 7px; background: var(--fill); }
-[data-size=week] .cell { height: 34px; border-radius: 10px; }
+.run { grid-column: -2; }
+.habit .run { font-size: 13px; font-variant-numeric: tabular-nums; }
+.cell { min-width: 0; min-height: 0; height: var(--cell); padding: 0; border-radius: 7px; background: var(--fill); transition: background-color .5s var(--glide),scale .45s var(--spring),opacity .3s; animation: cell .42s var(--glide) calc(var(--i)*8ms) backwards; }
+[data-size=week] .cell { animation-delay: calc(var(--i)*24ms); }
+@keyframes cell { from { opacity: 0; transform: scale(.7); } }
 .cell[data-level="1"] { background: color-mix(in oklab,var(--accent) 34%,var(--card)); }
 .cell[data-level="2"] { background: color-mix(in oklab,var(--accent) 62%,var(--card)); }
 .cell[data-level="3"] { background: var(--accent); }
-.cell:disabled { opacity: .45; background: none; box-shadow: inset 0 0 0 1px var(--line); }
-.cell.col { box-shadow: 0 0 0 1.5px var(--soft); }
-.cell:hover:not(:disabled), .cell[aria-pressed=true] { box-shadow: 0 0 0 1.5px var(--card),0 0 0 3.5px var(--ink); }
+.cell:disabled { opacity: .4; }
+[data-size=month] .cell:hover:not(:disabled) { scale: 1.14; }
+[data-size=week] .cell:hover:not(:disabled) { scale: 1.03 1.1; }
+/* The selected day is one soft column, and it moves to a new day. */
+#cells>.thumb { height: 100%!important; }
+#cells>.thumb::before { content: ""; position: absolute; inset: -4px -3px -5px; border-radius: 11px; background: color-mix(in srgb,var(--accent) 16%,transparent); }
 #strip-day { margin: 16px 0 8px; font-weight: 600; font-size: 14px; }
 #strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 #strip button { justify-content: flex-start; align-items: flex-start; gap: 9px; min-width: 0; height: 74px; padding: 9px 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); text-align: left; overflow: hidden; }
-#strip button.on { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--accent); }
+#strip>.thumb { border-radius: 14px; background: var(--fill); }
 #strip svg { flex: none; width: 17px; height: 17px; margin-top: 1px; color: var(--accent); }
 #strip .say { min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
 #strip small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; }
 @media (max-width: 1099px) { #strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 699px) {
-  .days, .habit { grid-template-columns: 24px repeat(var(--n), minmax(0, 1fr)) 30px; gap: 3px; }
+  #habits { --names: 24px; --runs: 26px; --gap: 3px; }
   .habit .name { font-size: 0; gap: 0; }
   .days .run { font-size: 0; }
-  [data-size=month] .cell { height: 22px; border-radius: 4px; }
-  [data-size=month] .days { visibility: hidden; height: 0; }
+  [data-size=month] .cell { border-radius: 4px; }
+  [data-size=month] .days small { font-size: 0; }
+  /* A narrow window shows day 1, each fifth day, today, and the selected day. */
+  [data-size=month] .days b { font-size: 10px; }
+  [data-size=month] .days small:not(:nth-child(5n+1),:nth-child(2),.now,[aria-current=true]) b { opacity: 0; }
   #habits>.bar { flex-wrap: wrap; }
 }
 
@@ -188,6 +200,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .part.drop { box-shadow: inset 0 0 0 2.5px var(--accent); }
 .part h3 { display: flex; align-items: center; gap: 9px; min-height: 44px; margin: 0; font: 600 18px var(--serif); }
 .part h3>svg { width: 19px; height: 19px; color: var(--accent); }
+.part h3 small { margin-left: auto; font: 13px system-ui; color: var(--soft); }
 .part h3 select { margin-left: auto; width: auto; font: 15px var(--sans, system-ui); }
 .part p { margin: 0; font-size: 14px; }
 .part p:empty { display: none; }
@@ -206,10 +219,11 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .moves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .moves[hidden], .adds[hidden] { display: none; }
 .moves button { flex-direction: column; justify-content: flex-start; gap: 4px; min-width: 0; padding: 9px 4px 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 1.2; }
-.moves button>span:first-of-type { flex: 1; display: grid; place-items: center; }
+.moves button>.name { flex: 1; display: grid; place-items: center; }
 .moves button.on { background: color-mix(in srgb,var(--accent) 14%,transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.moves svg { width: 50px; height: 50px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.moves .on svg { color: var(--accent); }
+/* The lines of the pictures are thin, so the pictures are large. */
+.pose { width: min(100%,116px); height: 88px; background: currentColor; -webkit-mask: var(--pose) center/contain no-repeat; mask: var(--pose) center/contain no-repeat; }
+.moves .on .pose { color: var(--accent); }
 #review-title:focus { outline: none; }
 .pips { display: flex; gap: 4px; }
 .pips i { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--soft); }

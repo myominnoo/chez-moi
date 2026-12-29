@@ -140,7 +140,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <p>Remove all settings, goals, and keys, and all data of the app in this browser. Your files, notes, and history in the home folder stay.</p>
       <button id="reset" type="button" class="quiet">${u('trash-2')}Reset everything</button>
       <h3>Made with</h3>
-      <p><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener noreferrer">PDF.js</a> by Mozilla shows PDFs (Apache License 2.0). The icons are from <a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">Lucide</a> (ISC License).</p>
+      <p><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener noreferrer">PDF.js</a> by Mozilla shows PDFs (Apache License 2.0). The icons are from <a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">Lucide</a> (ISC License). The exercise pictures are from <a href="https://github.com/AlexMollard/Open-Exercise-Art" target="_blank" rel="noopener noreferrer">Open Exercise Art</a> by Alex Mollard (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>).</p>
     </section>
     </div>
   </div>

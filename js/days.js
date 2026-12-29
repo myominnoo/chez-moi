@@ -58,10 +58,13 @@ export const kcal = e => !e ? '' : `${e[0] === e[1] ? '' : `${e[0].toLocaleStrin
 export const eaten = r => energy((r.meals || []).flatMap(m => m.items));
 const FULL_DAY = 3;
 const share = (n, whole) => whole ? n / whole : n ? 1 : 0;
+// A night belongs to the day on which it starts. The file keeps it in the next day, on which the person writes it.
+const night = k => of(step(k, 1));
+const asleep = r => slept(r) ? `${span(slept(r) * 60)}, ${r.sleep.from} to ${r.sleep.to}` : '';
 // part: 1 or more is the goal. say: the day in some words.
 export const TRACKERS = {
   reading: { name: 'Reading', sign: 'book-open', part: (r, k) => met(goals, k, readingOf(k)) ? 1 : Math.min(.99, share(readingOf(k), rule(goals, k).minutes * 60)), say: (r, k) => readingOf(k) ? span(readingOf(k)) : '' },
-  sleep: { name: 'Sleep', sign: 'moon', part: r => share(slept(r), goal(r, 'sleep') * 60), say: r => slept(r) ? `${span(slept(r) * 60)}, ${r.sleep.from} to ${r.sleep.to}` : '' },
+  sleep: { name: 'Sleep', sign: 'moon', part: (r, k) => share(slept(night(k)), goal(night(k), 'sleep') * 60), say: (r, k) => asleep(night(k)) },
   exercise: { name: 'Exercise', sign: 'dumbbell', part: r => Math.max(share(moved(r), goal(r, 'move')), setsOf(r) / FULL), say: r => [setsOf(r) && `Kettlebell, ${setsOf(r)} of ${FULL} sets`, moved(r) && `${[...new Set(r.exercise.map(e => e.type))].join(', ')}, ${moved(r)} min`].filter(Boolean).join('. ') },
   diet: { name: 'Food', sign: 'apple', part: r => Math.max(meals(r) / FULL_DAY, meals(r) || r.diet?.plants || r.diet?.water ? .1 : 0), say: r => [meals(r) && `${meals(r)} meal${meals(r) === 1 ? '' : 's'}`, kcal(eaten(r)), !meals(r) && r.diet?.plants && `${r.diet.plants} fruit and vegetables`, !meals(r) && r.diet?.water && `${r.diet.water} water`].filter(Boolean).join(', ') },
   journal: { name: 'Journal', sign: 'notebook-pen', part: r => words(r) / 3, say: r => words(r) ? `${words(r)} of 3 answers` : '' },
@@ -80,10 +83,10 @@ export function row(id) {
 
 /* The note */
 const line = text => String(text).replace(/<!--|-->/g, '').replace(/\s+/g, ' ').trim();
-const empty = r => !['sleep', 'exercise', 'diet', 'journal'].some(id => TRACKERS[id].part(r) > 0) && !r.blocks?.length;
+const empty = r => !slept(r) && !['exercise', 'diet', 'journal'].some(id => TRACKERS[id].part(r) > 0) && !r.blocks?.length;
 function text(k) {
   const r = of(k), d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));
-  if (slept(r)) out.push(`- Sleep: ${r.sleep.from} to ${r.sleep.to}, ${span(slept(r) * 60)}`);
+  if (slept(r)) out.push(`- Sleep in the night before: ${r.sleep.from} to ${r.sleep.to}, ${span(slept(r) * 60)}`);
   if (moved(r)) out.push(`- Exercise: ${span(moved(r) * 60)} (${r.exercise.map(e => `${line(e.type)} ${e.min} min`).join(', ')})`);
   if (setsOf(r)) out.push(`- Kettlebell: ${MOVES.filter(([id]) => r.sets[id]).map(([id, name]) => `${name} ${r.sets[id]} × ${REPEATS}`).join(', ')}`);
   if (TRACKERS.diet.part(r)) out.push(`- Food: ${meals(r)} meals, ${d.plants || 0} fruit and vegetables, ${d.water || 0} glasses of water${eaten(r) ? `, an estimate of ${kcal(eaten(r))}` : ''}`);
