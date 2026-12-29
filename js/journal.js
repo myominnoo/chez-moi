@@ -4,7 +4,7 @@ import { el } from '../core/dom.js';
 import { date } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
 import { ai } from './ai.js';
-import { jsonOf, permit, short, unclear } from './consent.js';
+import { jsonOf, permit, short, unclear } from '../core/consent.js';
 import { all, change, of, TRACKERS } from './days.js';
 const ASK = [['grateful', 'One thing I am grateful for'], ['moment', 'One meaningful moment'], ['lesson', 'One lesson learned']], IDS = ASK.map(([id]) => id), NAMES = { grateful: 'Grateful for', moment: 'Moment', lesson: 'Lesson' };
 const PAST = 7, IDEAS = 3, PAGE = 30;

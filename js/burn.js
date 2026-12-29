@@ -5,7 +5,7 @@ import { options, saveOptions } from '../core/options.js';
 import { button, trouble } from '../core/ui.js';
 import { ai } from './ai.js';
 import { weightAt } from './body.js';
-import { agreed, jsonOf, permit, unclear } from './consent.js';
+import { agreed, jsonOf, permit, unclear } from '../core/consent.js';
 import { burned, change, kcal, of } from './days.js';
 import { doneOf, MOVES, planOf, setsOf } from './exercise.js';
 const SYSTEM = `You estimate the energy that a person uses during exercise, for an exercise diary. Use usual MET values, the body weight, the minutes, and the work. For kettlebell sets without a time, use about 40 seconds for each set of 10 repeats, and 60 seconds of rest.

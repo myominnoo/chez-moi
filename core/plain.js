@@ -19,6 +19,7 @@ const STE = `Follow these controlled-English rules:
 - Give an instruction as a command: "Turn the page."
 - Use at most six sentences in a paragraph. Use a list for steps.
 Example. Before: "Having been subjected to sustained pressure, the valve may subsequently exhibit leakage." After: "The valve was under pressure for a long time. The valve can leak."`;
+export const STYLES = { plain: PLAIN, ste: STE };
 export const ABOUT = 'If the reader asks: ASD-STE100, or Simplified Technical English, is a controlled form of English first made for aircraft maintenance manuals. It has writing rules and a dictionary of approved words, so that readers everywhere understand a text in one way.';
 let on = { plain: true, ste: false, ...prefs.get('style', {}) };
 const SWAPS = {
@@ -62,16 +63,16 @@ const sentences = t =>
     .map(s => s.trim())
     .filter(Boolean);
 // What breaks the chosen rules. Quoted words are the book's, so they do not count.
-export function faults(text) {
+export function faults(text, ste = on.ste) {
   if ((text.match(/[a-z]/gi) || []).length < text.replace(/\s/g, '').length * .6) return []; // not in English letters
-  const most = on.ste ? 20 : 25, out = [];
+  const most = ste ? 20 : 25, out = [];
   for (const s of sentences(text)) {
     const own = s.replace(/["“][^"”]*["”]/g, 'quotation'),
       n = own.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length,
       why = [];
     if (n > most) why.push(`${n} words; use at most ${most}`);
-    if (on.ste && /\b(has|have|had)\s+been\s+\w+ing\b/i.test(own)) why.push('use a simple tense');
-    if (on.ste && /\b\w+(n['’]t|['’](re|ve|ll))\b/i.test(own)) why.push('do not use contractions');
+    if (ste && /\b(has|have|had)\s+been\s+\w+ing\b/i.test(own)) why.push('use a simple tense');
+    if (ste && /\b\w+(n['’]t|['’](re|ve|ll))\b/i.test(own)) why.push('do not use contractions');
     for (const [a, b] of Object.entries(SWAPS)) if (
       new RegExp(`\\b${a}\\b`, 'i').test(own)
     ) why.push(`write "${b}", not "${a}"`);

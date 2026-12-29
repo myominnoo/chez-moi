@@ -217,6 +217,8 @@ export function initChat({ context, addNote, toast, show, online }) {
       return page.options;
     },
     owner,
+    // The model that the person selected.
+    async chosen() { if (!page.choice) await link(true); return page.choice; },
     local: () =>
       near().includes(page.choice)
         ? page.choice

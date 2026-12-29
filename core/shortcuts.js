@@ -6,7 +6,9 @@ import { covered, fullscreen } from './full.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const LIST = [
   ['All pages', [['Home', '1'], ['Folders', '2'], ['Library', '3'], ['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Day, Sepia, or Night', 'L'], ['Full screen', 'F'], ['Open Obsidian', 'O'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?'], ['Show the shortcuts on the page', 'Hold+Mod']]],
-  ['Notes in the Library', [['New note', 'N'], ['Edit or Read', 'Mod+E'], ['Bold', 'Mod+B'], ['Italic', 'Mod+I'], ['Link to a note or a book', 'Mod+K']]],
+  ['Library', [['Reading', '4'], ['All books', '5'], ['Notes', '6'], ['Organise', '7'], ['The tab before, or the next tab', '[', ']']]],
+  ['Notes in the Library', [['New note', 'N'], ['New folder', 'Shift+N'], ['Read', 'V'], ['Edit', 'E'], ['Edit and Read side by side', 'D', 'Mod+Shift+E'], ['Change between Read and Edit', 'Mod+E'], ['Clearer text with AI', 'I', 'Mod+J'], ['Move the note to a folder', 'M'], ['Move through the list', '↓', '↑'], ['Open or close a folder', '→', '←']]],
+  ['Write a note', [['Bold', 'Mod+B'], ['Italic', 'Mod+I'], ['Heading', 'Mod+Shift+1'], ['List', 'Mod+Shift+8'], ['Checklist', 'Mod+Shift+9'], ['Quote', 'Mod+Shift+.'], ['Code', 'Mod+Shift+K'], ['Link to a note or a book', 'Mod+K'], ['Undo', 'Mod+Z'], ['Redo', 'Mod+Shift+Z']]],
   ['Search', [['Open the first result', 'Enter'], ['Move through the results', '↓', '↑'], ['Remove the words', 'Esc']]],
   ['Review of the day', [['Open it, on Home', 'R'], ['Day, Exercise, Food, Journal', '1', '2', '3', '4'], ['The day before, or the next day', '[', ']'], ['Add a length to the time block', 'Shift+Click']]],
   [
@@ -61,11 +63,13 @@ export const mod = e => (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
 export function common(e, { panel, add, go, more, book = false }) {
   if (covered()) return true;
   if (e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]:not(#settings)')) return false;
-  const key = named(e), typing = /^(input|textarea|select|option)$/.test(e.target.localName || ''), free = !panel.isOpen && !book;
+  const key = named(e), typing = /^(input|textarea|select|option)$/.test(e.target.localName || '') || !!e.target.isContentEditable, free = !panel.isOpen && !book;
   const find = () => { $('#find').focus(); $('#find').select(); }, help = () => panel.toggle('help');
+  // A capital letter is a different shortcut only on a page that has one.
+  const big = e.shiftKey && more?.[`shift+${key}`];
   const act = mod(e) ? { '/': help, ',': () => panel.toggle(), ...free && { f: find, o: add } }[key]
     : typing || e.metaKey || e.ctrlKey || e.altKey ? null
-    : { '?': help, ...!panel.isOpen && { l: theme.next, f: fullscreen }, ...free && { '/': find, 1: go[0], 2: go[1], 3: go[2], ...more }, o: () => $('[data-obsidian]').click() }[key];
+    : { '?': help, ...!panel.isOpen && { l: theme.next, f: fullscreen }, ...free && { '/': find, 1: go[0], 2: go[1], 3: go[2], ...more, ...big && { [key]: big } }, o: () => $('[data-obsidian]').click() }[key];
   if (!act) return false;
   e.preventDefault();
   if (!e.repeat) act();

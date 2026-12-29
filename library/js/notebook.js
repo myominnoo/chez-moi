@@ -3,7 +3,7 @@
 import { dirAt, dirOf, fileAt, find, fold, free, join, move, nameOf, safeName, stemOf, taken, write } from '../../core/disk.js';
 import { homeFolder, locate } from '../../core/folders.js';
 import { owner } from './notefile.js';
-import { brief, links, relink, tags } from './markdown.js';
+import { brief, links, relink } from './markdown.js';
 const NOTES = 'Notes';
 const MD = /\.md$/i;
 export const titleOf = path => nameOf(path).replace(MD, '');
@@ -15,7 +15,7 @@ export function initNotebook({ folder, changed }) {
   let list = [], dirs = [], ready = false, where = {};
   const at = path => join(NOTES, path), root = () => folder.root();
   const file = async path => { const h = await find(root(), at(path)); return h && h.getFile(); };
-  const make = (path, f, text) => ({ path, title: titleOf(path), dir: dirOf(path), size: f.size, time: f.lastModified, text, tags: tags(text), links: links(text), brief: brief(text), own: !owner(text) });
+  const make = (path, f, text) => ({ path, title: titleOf(path), dir: dirOf(path), size: f.size, time: f.lastModified, text, links: links(text), brief: brief(text), own: !owner(text) });
   const put = n => { list = [...list.filter(x => x.path !== n.path), n]; };
   const tell = () => { list.sort((a, b) => b.time - a.time); changed(); };
   // Reads the folder again. It opens only the files that are new or changed.
@@ -85,7 +85,12 @@ export function initNotebook({ folder, changed }) {
   }
   return {
     refresh, resolve, create, all, full, nameFor,
-    dirs: () => dirs,
+    // All the folders, also a folder that has only folders.
+    dirs() {
+      const out = new Set();
+      for (let d of [...dirs, ...list.map(n => n.dir)]) for (; d && !out.has(d); d = dirOf(d)) out.add(d);
+      return [...out].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    },
     ready: () => ready,
     get: path => list.find(n => n.path === path),
     // Only a link with the correct name can lead there, so the app looks at the other links no more.

@@ -1,6 +1,6 @@
 // Settings of the folders: may the AI read the first pages, the name of a different vault, and the agreement for an online AI.
 import { get, set } from './folders.js';
-export const options = { contents: true, vault: '', agreedAll: '', agreedFood: '', agreedBody: '', agreedJournal: '', weight: '', height: '', bell: '' };
+export const options = { contents: true, vault: '', agreedAll: '', agreedFood: '', agreedBody: '', agreedJournal: '', agreedNotes: '', weight: '', height: '', bell: '' };
 const load = async () => Object.assign(options, await get('settings').catch(() => null));
 await load();
 // Reads first, so a different window does not lose its change.

@@ -185,7 +185,7 @@ async function library() {
 // The person's own notes. Obsidian has the same files, so each check also looks at the file.
 async function ownNotes() {
   const input = (e, v) => { e.focus(); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
-  const area = $('#note-area'), view = $('#note-read'), body = p => read(`Notes/${p}`).catch(() => null), row = t => $$('#note-list button').find(b => $('b', b).textContent === t);
+  const area = $('#note-area'), view = $('#note-read'), body = p => read(`Notes/${p}`).catch(() => null), row = t => $$('#note-list [data-note] button').find(b => $('b', b).textContent === t);
   const title = v => { $('#note-title').value = v; $('#note-title').dispatchEvent(new Event('change')); };
   const mode = v => $(`#note-mode [value=${v}]`).click(), pick = async name => { await until(() => $('.menu-list:popover-open'), 'the menu'); $$('.menu-list:popover-open button').find(b => b.textContent.startsWith(name)).click(); };
   const seen = async t => { await until(() => row(t), t); row(t).click(); await until(() => $('#note-title').value === t, `the note ${t}`); };
@@ -232,7 +232,7 @@ async function ownNotes() {
     if (narrow) $('#note-close').click();
     await seen('Tea');
     mode('read');
-    const kinds = ['.props', '[data-level="1"]', '.to-note', 'code', '.tag', '.task .task, .task ul', '.callout', 'td strong'].filter(s => !$(s, view));
+    const kinds = ['.props', '[data-level="1"]', '.to-note', 'code', '.task .task, .task ul', '.callout', 'td strong'].filter(s => !$(s, view));
     return same([kinds, $$('.to-note', view).length, $$('img,script,a[href^=java]', view).length, view.textContent.includes('hidden'), window.bad ?? 0], [[], 1, 0, false, 0]);
   });
   await check('a click on a task changes only its line', async () => {
@@ -281,20 +281,83 @@ async function ownNotes() {
     input(area, 'a\nb\nc');
     await until(async () => await body('Lines.md') === 'a\r\nb\r\nc', 'the file');
   });
-  await check('a tag and a folder filter the list', async () => {
+  await check('Edit shows the signs only in the line with the cursor', async () => {
+    input(area, '# Head\n**bold** [[Tea|drink]]\n- [ ] task');
+    const lines = $$('.line', area), signs = l => $$('.m', l).filter(m => m.offsetWidth).length;
+    area.setSelectionRange(9, 9);
+    const in2 = lines.map(signs);
+    area.setSelectionRange(1, 1);
+    const in1 = lines.map(signs);
+    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true, cancelable: true }));
+    area.edit(area.selectionStart, area.selectionEnd, 'new');
+    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }));
+    return same([in2, in1, area.value], [[0, 4, 0], [1, 0, 0], '# Head\n**bold** [[Tea|drink]]\n- [ ] task']);
+  });
+  await check('a click in Edit changes a task and follows a link', async () => {
+    area.blur();
+    const click = e => { for (const type of ['mousedown', 'click']) e.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })); };
+    click($('.box', area));
+    const task = area.value.endsWith('- [x] task');
+    click($('.go', area));
+    await until(() => $('#note-title').value === 'Tea', 'the note Tea');
+    await put('Notes/Lines.md', 'a\r\nb\r\nc');
+    return task;
+  });
+  await check('the third view has the full text and the Read view', async () => {
+    mode('both');
+    const both = $('.m', area).offsetWidth > 0 && view.offsetWidth > 0 && area.offsetWidth > 0;
+    mode('edit');
+    return both && view.offsetWidth === 0;
+  });
+  await check('the AI suggests a clearer text, and only a click uses it', async () => {
+    const real = window.fetch, said = [], was = area.value;
+    window.fetch = (url, how) => {
+      if (/\/models/.test(url)) return Promise.resolve(Response.json({ data: [{ id: 'test-1b' }] }));
+      if (!/chat\/completions/.test(url)) return real(url, how);
+      const { messages } = JSON.parse(how.body), part = /^"""\n([\s\S]*)\n"""$/.exec(messages[1].content)[1];
+      said.push(messages[0].content);
+      // The second part loses its link, so the app must keep the old text.
+      const text = part.replace('commence', 'start').replace('[[Lost]]', 'nothing');
+      return Promise.resolve(new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`));
+    };
+    try {
+      const code = '```\ncommence\n```\n', far = 'A line of words. '.repeat(90).trim();
+      input(area, `We commence. [[Tea]]\n\n${code}\n${far} [[Lost]]`);
+      $('#note-ai').click();
+      await until(() => !$('#refine-use').disabled, 'the suggestion');
+      const shown = [$('#refine-out ins').textContent, $('#refine-out del').textContent], before = area.value.startsWith('We commence.');
+      $('#refine-use').click();
+      return same([shown, before, area.value === `We start. [[Tea]]\n\n${code}\n${far} [[Lost]]`, said[0].includes('Use the active voice'), $('#refine-say').textContent.includes('kept one part')], [['start.', 'commence. '], true, true, true, true]);
+    } finally { window.fetch = real; if ($('#refine').open) $('#refine').close(); input(area, was); }
+  });
+  await check('the keys change the page, the view, and the tabs', async () => {
+    const at = () => $('#side-nav [data-place][aria-current=true]')?.dataset.place, tap = k => { document.activeElement?.blur(); press(k); }, now = () => $('#notes-page').dataset.mode;
+    tap('v');
+    const read = now();
+    tap('d');
+    const both = now();
+    tap('e');
+    tap(']');
+    const books = $('[data-notes=books]').getAttribute('aria-pressed');
+    tap('[');
+    tap('5');
+    const all = at();
+    tap('6');
+    return same([read, both, now(), books, all, at()], ['read', 'both', 'edit', 'true', 'all', 'notes']);
+  });
+  await check('the folders of the list open and close, and the search looks in all of them', async () => {
     if (narrow) $('#note-close').click();
-    const all = $$('#note-list li').length;
-    $('#note-tag').click();
-    await pick('green/leaf');
-    const one = $$('#note-list li').length;
-    $('#note-tag').click();
-    await pick('All tags');
-    $('#note-dir').click();
-    await pick('Health');
-    const dir = $$('#note-list li').length;
-    $('#note-dir').click();
-    await pick('All folders');
-    return same([all, one, dir, $$('#note-list li').length], [4, 1, 1, 4]);
+    const rows = () => $$('#note-list [data-note]').length, dir = () => $('#note-list .dir button'), all = rows();
+    dir().click();
+    const shut = rows(), kept = JSON.parse(localStorage.chezMoiNotesShut);
+    input($('#find'), 'green/leaf');
+    await until(() => $$('#note-list .dir').length === 0, 'the results');
+    const found = rows();
+    input($('#find'), '');
+    await until(() => dir(), 'the folders');
+    $('#note-fold').click();
+    const open = rows();
+    return same([all, shut, kept, found, open], [4, 3, ['Health'], 1, 4]);
   });
   await check('a note moves to a folder, and Archive can be undone', async () => {
     await seen('Other');

@@ -9,6 +9,7 @@ import { flush } from './vault.js';
 import { initFolder } from './folder.js';
 import { initLibrary } from './library.js';
 import { initNotes } from './annotate.js';
+import { initRefine } from './refine.js';
 import { initNotePage } from './notepage.js';
 import { initChat } from './chat.js';
 import { initOrganise } from './organise.js';
@@ -358,6 +359,11 @@ function scale() {
     return i;
   }));
 }
+// The tab before or after, in the tabs at the top of the page.
+function tab(by) {
+  const all = $$(':is(#status,#org-tabs,#note-tabs):not([hidden]) button'), at = all.findIndex(b => b.getAttribute('aria-pressed') === 'true');
+  all[(at + by + all.length) % all.length]?.click();
+}
 function peek(n) {
   clearTimeout(bt);
   $('#peek b').textContent = leaf(n);
@@ -453,7 +459,7 @@ function keys(e) {
   if (e.defaultPrevented || e.isComposing) return;
   const key = named(e),
     at = e.target;
-  const typing = /^(input|textarea|select|option)$/.test(at.localName), sliding = typing && at.type === 'range';
+  const typing = /^(input|textarea|select|option)$/.test(at.localName) || at.isContentEditable, sliding = typing && at.type === 'range';
   let act, again = false; // again: holding the key down repeats it
   if (lock.on) {
     // Turning pages, and nothing else. Chez Moi's own shortcuts and the browser's for zoom and Back are kept from doing anything.
@@ -485,7 +491,10 @@ function keys(e) {
   }
   if ($('dialog[open]:not(#settings)')) return;
   // The shortcuts of all pages. The rest is for an open book.
-  if (common(e, { panel: setup, add: adding.open, book: !!book, more: library.place() === 'notes' && { n: notepage.add }, go: [() => visit('../'), () => visit('../#folders'), () => $('[data-home]').click()] })) return;
+  if (common(e, { panel: setup, add: adding.open, book: !!book, more: {
+    ...Object.fromEntries(['home', 'all', 'notes', 'organise'].map((place, i) => [4 + i, () => $(`#side-nav [data-place=${place}]`).click()])),
+    '[': () => tab(-1), ']': () => tab(1), ...library.place() === 'notes' && !$('#notes-page').hidden && notepage.keys
+  }, go: [() => visit('../'), () => visit('../#folders'), () => $('[data-home]').click()] })) return;
   if (setup.isOpen || !book) return;
   if (mod(e)) {
     act = { '+': () => resize(1), '=': () => resize(1), '-': () => resize(-1), 0: () => resize(0) }[key];
@@ -605,6 +614,7 @@ const notepage = initNotePage({
   toast,
   openBook: path => { const f = folder.info(path); if (f) folder.open(f).catch(fail); },
   steps: () => setup.open('apps'),
+  refine: initRefine({ toast, model: () => chat.chosen(), setup: () => setup.open('ai') }),
   show: () => {
     localStorage.chezMoiNotesTab = 'mine';
     library.go({ place: 'notes', notes: 'mine' });

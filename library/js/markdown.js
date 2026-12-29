@@ -2,10 +2,9 @@
 import { el } from '../../core/dom.js';
 const CODE = /(^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\2[`~]*[ \t]*$|$(?![\s\S]))|`+[^`\n]+`+)/m;
 const WIKI = /(!?)\[\[([^[\]\n]+)\]\]/g, INLINE_LINK = /\]\((<[^>\n]+>|[^\s()<>]+)\)/g;
-const TAG = '#(?=[\\p{N}_/\\-]*[\\p{L}_\\-])[\\p{L}\\p{N}_/\\-]+', TAGS = new RegExp(`(?<![^\\s(,;])${TAG}`, 'gu');
-const FRONT = /^---[ \t]*\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\n|$)/;
-const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/, FENCE = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/, RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/, QUOTE = /^ {0,3}> ?/;
-const DASHES = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+export const FRONT = /^---[ \t]*\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\n|$)/;
+export const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/, FENCE = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/, RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/, QUOTE = /^ {0,3}> ?/;
+export const DASHES = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
 // Changes only the text that is not code.
 export function outside(text, change) {
@@ -16,9 +15,10 @@ export function outside(text, change) {
   }
   return out + change(rest);
 }
-const split = inner => { const [, target, part = '', name = ''] = /^([^#^|]*)([#^][^|]*)?(?:\|(.*))?$/.exec(inner) || [, inner]; return { target: target.trim(), part, name }; };
-const plain = url => { const u = url.replace(/^<|>$/g, ''); try { return decodeURIComponent(u); } catch { return u; } };
+export const split = inner => { const [, target, part = '', name = ''] = /^([^#^|]*)([#^][^|]*)?(?:\|(.*))?$/.exec(inner) || [, inner]; return { target: target.trim(), part, name }; };
+export const plain = url => { const u = url.replace(/^<|>$/g, ''); try { return decodeURIComponent(u); } catch { return u; } };
 const remote = url => /^[a-z][a-z\d+.-]*:/i.test(url);
+export const isPicture = name => /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(name);
 export const properties = text => text.match(FRONT)?.[1] ?? '';
 export const content = text => text.replace(FRONT, '');
 
@@ -36,20 +36,10 @@ export function links(text) {
 export const relink = (text, change) => outside(text, t => t
   .replace(WIKI, (all, bang, inner) => { const { target } = split(inner), now = target && change(target); return now ? `${bang}[[${inner.replace(target, () => now)}]]` : all; })
   .replace(INLINE_LINK, (all, url) => { const [target, ...part] = plain(url).split('#'), now = target && !remote(target) && change(target); return now ? `](${[encodeURI(now), ...part].join('#')})` : all; }));
-export function tags(text) {
-  const out = new Set(), front = properties(text), add = t => { const v = t.trim().replace(/^["']|["']$/g, '').replace(/^#/, ''); if (v) out.add(v); };
-  const list = /^tags?:[ \t]*(.*)((?:\n[ \t]*-[ \t].*)*)/m.exec(front);
-  if (list) {
-    list[1].replace(/^\[|\]$/g, '').split(/[,\s]+/).forEach(add);
-    list[2].split('\n').forEach(l => add(l.replace(/^\s*-/, '')));
-  }
-  outside(content(text), t => { for (const m of t.matchAll(TAGS)) add(m[0]); return t; });
-  return [...out];
-}
 // The first words, without the signs.
 export const brief = text => content(text).replace(/^\s*(#{1,6}|>|[-*+]( \[.\])?|\d+[.)])\s+/gm, '').replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<!--[\s\S]*?-->|%%[\s\S]*?%%|[*`]|~~|==/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
 
-const INLINE = new RegExp([
+export const INLINE = new RegExp([
   '\\\\(?<esc>[!-\\/:-@\\[-`{-~])',
   '(?<tick>`+)(?<code>[^`]|[^`][\\s\\S]*?[^`])\\k<tick>(?!`)',
   '(?<bang>!?)\\[\\[(?<wiki>[^\\[\\]\\n]+)\\]\\]',
@@ -60,10 +50,9 @@ const INLINE = new RegExp([
   '~~(?=\\S)(?<gone>.+?)(?<=\\S)~~',
   '==(?=\\S)(?<mark>.+?)(?<=\\S)==',
   '\\*(?=[^\\s*])(?<it>.+?)(?<=[^\\s*])\\*(?!\\*)|(?<!\\w)_(?=[^\\s_])(?<it2>.+?)(?<=[^\\s_])_(?!\\w)',
-  `(?<![^\\s(,;])(?<tag>${TAG})`,
 ].join('|'), 'gsu');
 
-// how: { link(target, part), picture(target), tag(name), check(line) }. link gives an element, and the words go into it.
+// how: { link(target, part), picture(target), check(line) }. link gives an element, and the words go into it.
 export function render(text, how) {
   const wrap = (name, inner) => { const e = el(name); e.append(...inline(inner)); return e; };
   const web = url => { const a = el('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
@@ -83,7 +72,7 @@ export function render(text, how) {
       else if (g.code != null) e = el('code', '', g.code.replace(/^ (.*\S.*) $/s, '$1'));
       else if (g.wiki) {
         const { target, part, name } = split(g.wiki);
-        if (g.bang && /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(target)) e = picture(target, name);
+        if (g.bang && isPicture(target)) e = picture(target, name);
         else { e = how.link(target, part); e.append(name || [target.split('/').pop(), part.replace(/^#/, '')].filter(Boolean).join(' › ')); }
       } else if (g.url != null) {
         const url = plain(g.url);
@@ -99,8 +88,7 @@ export function render(text, how) {
       else if (g.bold || g.bold2) e = wrap('strong', g.bold || g.bold2);
       else if (g.gone) e = wrap('s', g.gone);
       else if (g.mark) e = wrap('mark', g.mark);
-      else if (g.it || g.it2) e = wrap('em', g.it || g.it2);
-      else e = how.tag(g.tag.slice(1));
+      else e = wrap('em', g.it || g.it2);
       out.push(...words(t.slice(at, m.index)), e);
       at = m.index + m[0].length;
     }
@@ -188,9 +176,9 @@ export function render(text, how) {
       const m = /^([^\s:#-][^:]*):\s*(.*)$/.exec(l), v = (m ? m[2] : l.trim().replace(/^-\s*/, '')).replace(/^(["'])(.*)\1$/, '$2');
       if (m) dl.append(el('dt', '', m[1]), dd = el('dd'));
       if (!v || !dd) continue;
-      const box = el('span'), isTag = /^tags?$/i.test(dd.previousSibling.textContent);
-      if (isTag) dd.append(...v.replace(/^\[|\]$/g, '').split(/[,\s]+/).map(t => t.replace(/^["'#]+|["']+$/g, '')).filter(Boolean).map(how.tag));
-      else { box.append(...inline(v)); dd.append(box); }
+      const box = el('span');
+      box.append(...inline(v));
+      dd.append(box);
     }
     out.push(dl);
   }

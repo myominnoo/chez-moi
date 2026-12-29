@@ -85,13 +85,16 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 ## Notes in the Library
 
 - The notes are plain Markdown files in `03 Resources/30 Library/Notes`. The home folder is the vault, so Obsidian shows the same files.
-- **My notes** has the list, the editor, and the Read view (`library/js/notepage.js`). **From books** has the highlights. They stay in the file beside each book.
+- **My notes** has the folders as a tree, and three views: Read, Edit, and the two side by side (`library/js/notepage.js`). There are no filters for tags. The search finds each word of a note, also a #tag.
+- **Edit** (`library/js/live.js`) shows Markdown as Read does. Only the line with the cursor shows its signs. The page always has the full text of each line, and CSS hides the signs, so the view never changes the file. The app makes each change itself, so it has its own Undo.
+- **Clearer text** (`library/js/refine.js`): the AI writes a note, or the selected part, again in ASD-STE100 or Plain English, or it corrects mistakes only. The app measures the answer with `core/plain.js`. If a part loses a link, a task, or a heading, the app keeps the old part. The person sees the changes first. An online AI gets the text only after a yes.
+- **From books** has the highlights. They stay in the file beside each book.
 - `library/js/markdown.js` makes each element itself. HTML in a note does not run, and a picture from the internet stays a link.
 - `[[Links]]` lead to a note or a book. A new title corrects the links in the other notes of this folder, but not in notes in other folders. A new file name of a book also corrects its links.
 - **Two apps** (`library/js/notebook.js`): the app reads the file again before each save. If the text is different from the text that the person started from, the app asks. The text that the person does not select goes to `99 Archive/Notes`.
 - Text that is not in the file yet stays in the browser until the file has it.
 - A removed note goes to `99 Archive/Notes`. The app does not delete notes.
-- Not included: the graph, canvas, plugins, themes, and an editor that hides the Markdown signs.
+- Not included: the graph, canvas, plugins, and themes.
 
 ## The same on all pages
 

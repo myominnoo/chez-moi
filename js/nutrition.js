@@ -1,7 +1,7 @@
 // The energy and the nutrients of food: the list, the question for the AI, and the panel with the parts. Nothing here changes a file.
 import { complete, label } from '../core/ai.js';
 import { el } from '../core/dom.js';
-import { jsonOf, permit, short, unclear } from './consent.js';
+import { jsonOf, permit, short, unclear } from '../core/consent.js';
 // The energy of 1 g, in kcal.
 export const MACROS = [['protein', 'Protein', 4], ['carbs', 'Carbohydrate', 4], ['fat', 'Fat', 9]];
 // The Daily Value of the FDA for adults. Sodium is a limit, and the others are a goal.

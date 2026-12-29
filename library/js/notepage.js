@@ -6,24 +6,25 @@ import { noteLink } from '../../core/obsidian.js';
 import { mod, named } from '../../core/shortcuts.js';
 import { button, trouble as report } from '../../core/ui.js';
 import { flip, glide, menu, place } from '../../lib/shared-ui/js/index.js';
+import { liveEditor } from './live.js';
 import { render, toggle } from './markdown.js';
 import { clean, initNotebook, titleOf } from './notebook.js';
 import { vault } from './vault.js';
 import { watch } from '../../core/watch.js';
-const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode';
+const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut';
 const TOOLS = [
-  ['bold', 'Bold', 'Mod+B', a => around(a, '**')], ['italic', 'Italic', 'Mod+I', a => around(a, '*')], ['heading', 'Heading', '', a => lines(a, /^#{1,6}\s+/, () => '## ')],
-  ['list', 'List', '', a => lines(a, /^[-*+] (?!\[)/, () => '- ')], ['list-checks', 'Checklist', '', a => lines(a, /^[-*+] \[[ xX]\] /, () => '- [ ] ')], ['text-quote', 'Quote', '', a => lines(a, /^> ?/, () => '> ')],
-  ['code', 'Code', '', a => a.value.slice(a.selectionStart, a.selectionEnd).includes('\n') ? around(a, '```\n', '\n```') : around(a, '`')], ['link', 'Link to a note or a book', 'Mod+K', a => around(a, '[[', ']]')],
+  ['bold', 'Bold', 'Mod+B', a => around(a, '**')], ['italic', 'Italic', 'Mod+I', a => around(a, '*')], ['heading', 'Heading', 'Mod+Shift+1', a => lines(a, /^#{1,6}\s+/, () => '## ')],
+  ['list', 'List', 'Mod+Shift+8', a => lines(a, /^[-*+] (?!\[)/, () => '- ')], ['list-checks', 'Checklist', 'Mod+Shift+9', a => lines(a, /^[-*+] \[[ xX]\] /, () => '- [ ] ')], ['text-quote', 'Quote', 'Mod+Shift+.', a => lines(a, /^> ?/, () => '> ')],
+  ['code', 'Code', 'Mod+Shift+K', a => a.value.slice(a.selectionStart, a.selectionEnd).includes('\n') ? around(a, '```\n', '\n```') : around(a, '`')], ['link', 'Link to a note or a book', 'Mod+K', a => around(a, '[[', ']]')],
 ];
-// The browser keeps the history of these changes, so Undo operates.
-function type(a, from, to, text) { a.focus(); a.setSelectionRange(from, to); if (text ? !document.execCommand('insertText', false, text) : from !== to && !document.execCommand('delete')) { a.setRangeText(text, from, to, 'end'); a.dispatchEvent(new Event('input')); } }
+// With Shift, the character of a key is different on each keyboard, so the app looks at the place of the key.
+const wayOf = e => `Mod+${e.shiftKey ? 'Shift+' : ''}${(e.shiftKey ? { Digit1: '1', Digit8: '8', Digit9: '9', Period: '.' }[e.code] : '') || named(e).toUpperCase()}`;
+function type(a, from, to, text) { a.focus(); a.edit(from, to, text); }
 function around(a, left, right = left) {
   const { selectionStart: s, selectionEnd: e, value: v } = a, inner = v.slice(s, e);
   if (v.slice(s - left.length, s) === left && v.slice(e, e + right.length) === right) { type(a, s - left.length, e + right.length, inner); return a.setSelectionRange(s - left.length, e - left.length); }
   type(a, s, e, left + inner + right);
   a.setSelectionRange(s + left.length, e + left.length);
-  a.dispatchEvent(new Event('input'));
 }
 function lines(a, has, sign) {
   const { selectionStart: s, selectionEnd: e, value: v } = a, from = v.lastIndexOf('\n', s - 1) + 1, end = v.indexOf('\n', e), to = end < 0 ? v.length : end, all = v.slice(from, to).split('\n'), off = all.every(l => has.test(l));
@@ -34,9 +35,11 @@ function lines(a, has, sign) {
 const when = t => { const d = new Date(t), today = d.toDateString() === new Date().toDateString(); return today ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric', ...d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' } }); };
 
 // openBook(path) opens a book of the Library. steps() shows how to make the home folder a vault. show() goes to this page.
-export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
+export function initNotePage({ folder, toast, openBook, steps, show: reveal, refine }) {
   const page = $('#notes-page'), area = $('#note-area'), view = $('#note-read'), title = $('#note-title');
-  let cur = null, q = '', dir = '', tag = '', timer, saving = Promise.resolve(), mode = localStorage[MODE] || 'read', urls = [], drawn = '';
+  let cur = null, q = '', timer, saving = Promise.resolve(), mode = localStorage[MODE] || 'read', urls = [], shown = [], drawn = '';
+  // The folders that are closed in the list.
+  const shut = new Set((() => { try { return JSON.parse(localStorage[SHUT] || '[]'); } catch { return []; } })());
   const on = () => !page.hidden;
   // A name that is in use is not an error of the app.
   const trouble = e => e.plain ? toast(e.message) : report(e);
@@ -86,7 +89,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     const words = el('p', '', c.clash.gone ? 'This note is not in its folder now. A different app moved it or gave it a new name. Your last text is still here.' : 'A different app changed this note while you wrote. Select the text to use. The app puts a copy of the other text in the Archive.');
     box.replaceChildren(words, ...c.clash.gone ? [
       act('Save as a new note', 'file-plus', async () => { const was = c.path, text = area.value; const path = await book.create(title.value, file(text), c.dir); drafts(d => { delete d[was]; }); cur = null; await open(path); }),
-      act('Close it', 'x', async () => { await book.spare(`${title.value} (last text)`, area.value); drafts(d => { delete d[c.path]; }); cur = null; shut(); }),
+      act('Close it', 'x', async () => { await book.spare(`${title.value} (last text)`, area.value); drafts(d => { delete d[c.path]; }); cur = null; close(); }),
     ] : [
       act('Use my text', 'check', () => use(area.value, other, 'other text')),
       act('Use the other text', 'refresh-cw', () => use(other, area.value, 'my text')),
@@ -96,12 +99,13 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
 
   /* The open note */
   async function open(path, { edit = false } = {}) {
-    if (cur?.path === path) return page.classList.add('open');
+    if (cur?.path === path) { unfold(dirOf(path)); draw(); return page.classList.add('open'); }
     await flush();
     const raw = await book.read(path), draft = drafts()[path];
     if (raw == null) { toast('That note is not in the folder now.'); return book.refresh(); }
     const text = raw.replace(/\r\n/g, '\n');
     cur = { path, crlf: raw.includes('\r\n'), base: draft?.base ?? text, dirty: !!draft, dir: dirOf(path), clash: null };
+    shown.splice(0).forEach(u => URL.revokeObjectURL(u));
     area.value = draft?.text ?? text;
     title.value = titleOf(path);
     clash();
@@ -109,15 +113,16 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     page.classList.add('open');
     $('#note-open').hidden = false;
     $('#note-none').hidden = true;
-    look(edit ? 'edit' : mode, false);
+    look(edit && mode === 'read' ? 'edit' : mode, false);
     area.setSelectionRange(0, 0);
     area.scrollTop = view.scrollTop = 0;
     below();
+    unfold(cur.dir);
     draw();
     enter($('#note-in'));
     if (draft) flush();
   }
-  function shut() {
+  function close() {
     if (cur) { flush(); cur = null; }
     page.classList.remove('open');
     $('#note-open').hidden = true;
@@ -128,46 +133,55 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     if (keep) localStorage[MODE] = mode = now;
     page.dataset.mode = now;
     $$('#note-mode button').forEach(b => b.setAttribute('aria-pressed', b.value === now));
-    $('#note-edit').hidden = now !== 'edit';
+    $('#note-edit').hidden = now === 'read';
     view.hidden = now === 'edit';
+    area.classList.toggle('source', now === 'both');
     suggest();
     reading();
   }
+  // Follows a link of a note: to a note, to a book, or to the choices for a name that is not there.
+  function follow(target, part, at) {
+    const got = target ? book.resolve(target, cur.path) : { note: { path: cur.path } };
+    if (got?.book) return openBook(got.book.path);
+    if (got) return open(got.note.path).then(() => part && jump(part.slice(1))).catch(trouble);
+    const name = nameOf(target);
+    menu(at, { label: target, options: [{ value: 'new', icon: 'file-plus', name: 'Create this note', hint: `“${clean(name)}”` }, { value: 'open', icon: 'external-link', name: 'Look in Obsidian', hint: 'It can be in a different folder' }], onPick: v => v === 'new' ? add(name).catch(trouble) : obsidian(target) });
+  }
+  // Each view releases its own pictures.
+  const pictures = list => (src, name) => {
+    const i = el('img');
+    i.alt = name && !/^\d+(x\d+)?$/.test(name) ? name : nameOf(src);
+    if (/^\d+/.test(name)) i.width = parseInt(name);
+    book.picture(src, cur.path).then(f => {
+      if (!f) return i.replaceWith(el('span', 'soft', `Picture not found: ${src}`));
+      list.push(i.src = URL.createObjectURL(f));
+    }).catch(console.warn);
+    return i;
+  };
   const how = {
     link(target, part) {
-      const a = el('button', 'to-note'), got = target ? book.resolve(target, cur.path) : { note: { path: cur.path } };
+      const a = el('button', 'to-note'), got = target ? book.resolve(target, cur.path) : { note: cur };
       if (!got) { a.classList.add('missing'); a.title = 'This note is not in the Library'; }
       if (got?.book) a.prepend(sign('book-text'));
-      a.onclick = () => {
-        if (got?.book) return openBook(got.book.path);
-        if (got) return open(got.note.path).then(() => part && jump(part.slice(1))).catch(trouble);
-        const name = nameOf(target);
-        menu(a, { label: target, options: [{ value: 'new', icon: 'file-plus', name: 'Create this note', hint: `“${clean(name)}”` }, { value: 'open', icon: 'external-link', name: 'Look in Obsidian', hint: 'It can be in a different folder' }], onPick: v => v === 'new' ? add(name).catch(trouble) : obsidian(target) });
-      };
+      a.onclick = () => follow(target, part, a);
       return a;
     },
-    picture(src, name) {
-      const i = el('img');
-      i.alt = name && !/^\d+(x\d+)?$/.test(name) ? name : nameOf(src);
-      if (/^\d+/.test(name)) i.width = parseInt(name);
-      book.picture(src, cur.path).then(f => {
-        if (!f) return i.replaceWith(el('span', 'soft', `Picture not found: ${src}`));
-        urls.push(i.src = URL.createObjectURL(f));
-      }).catch(console.warn);
-      return i;
-    },
-    tag(name) { const b = el('button', 'tag', `#${name}`); b.onclick = () => { tag = name; dir = ''; page.classList.remove('open'); draw(); }; return b; },
-    check(n) { area.value = toggle(area.value, n); changed(); reading(); },
+    picture: (src, name) => pictures(urls)(src, name),
+    check(n) { area.change(toggle(area.value, n)); reading(); },
   };
+  let soon;
   const sign = name => { const s = el('span'); s.innerHTML = icon(name); return s.firstChild; };
   function reading() {
+    clearTimeout(soon);
     if (view.hidden || !cur) return;
+    const { scrollTop } = view;
     urls.forEach(u => URL.revokeObjectURL(u));
     urls = [];
     view.replaceChildren(...render(area.value, how));
     if (!view.childNodes.length) view.append(el('p', 'soft', 'This note is empty. Select Edit to write.'));
+    view.scrollTop = scrollTop;
   }
-  const jump = head => { const key = fold(head).trim(), h = [...view.querySelectorAll('[data-level]')].find(h => fold(h.textContent).trim() === key); h?.scrollIntoView({ block: 'start' }); };
+  const jump = head => { const key = fold(head).trim(), h = [...(view.hidden ? area.querySelectorAll('.h') : view.querySelectorAll('[data-level]'))].find(h => fold(h.textContent).replace(/^\s*#+\s+/, '').trim() === key); h?.scrollIntoView({ block: 'start' }); };
   // The notes that link to this one.
   function below() {
     const list = book.back(cur.path), box = $('#note-back');
@@ -191,14 +205,14 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     title.value = name || was;
     if (name && name !== was) rename(join(cur.dir, `${name}.md`)).catch(e => { title.value = was; trouble(e); });
   };
-  title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); if (page.dataset.mode === 'edit') area.focus(); } };
+  title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); if (page.dataset.mode !== 'read') area.focus(); } };
   // A change from a different app shows here when the person has no text that is not saved.
   async function outside() {
     const c = cur;
     if (!c || c.dirty) return;
     const raw = await book.read(c.path), text = raw?.replace(/\r\n/g, '\n');
     if (cur !== c || c.dirty) return;
-    if (raw == null) { toast('A different app moved this note.'); cur = null; return shut(); }
+    if (raw == null) { toast('A different app moved this note.'); cur = null; return close(); }
     if (text === area.value) return;
     const { selectionStart: s, scrollTop: y } = area;
     area.value = c.base = text;
@@ -214,26 +228,26 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
   };
 
   /* The editor */
-  area.oninput = () => { changed(); suggest(); };
+  liveEditor(area, {
+    picture: (src, name) => pictures(shown)(src, name),
+    follow({ target, part, url }, at) {
+      if (url == null) return follow(target, part, at);
+      if (/^(https?|mailto|obsidian):/i.test(url)) return window.open(url, '_blank', 'noopener');
+      if (!/^[a-z][a-z\d+.-]*:/i.test(url)) follow(url.split('#')[0], url.includes('#') ? '#' + url.split('#').slice(1).join('#') : '', at);
+    },
+    check: n => how.check(n),
+  });
+  area.addEventListener('input', () => { changed(); suggest(); clearTimeout(soon); if (!view.hidden) soon = setTimeout(reading, 120); });
+  // With the two views, the text at the right follows the text at the left.
+  area.addEventListener('scroll', () => { if (page.dataset.mode === 'both') view.scrollTop = area.scrollTop / Math.max(1, area.scrollHeight - area.clientHeight) * (view.scrollHeight - view.clientHeight); }, { passive: true });
   area.onblur = () => { setTimeout(() => suggest(), 150); flush(); };
-  area.onclick = () => suggest();
+  area.addEventListener('click', () => suggest());
   const popup = el('div', 'picker menu-list'), options = () => [...popup.children];
   popup.popover = 'manual';
   popup.id = 'note-links';
   popup.role = 'listbox';
   popup.setAttribute('aria-label', 'Notes and books');
   document.body.append(popup);
-  // The place of the cursor on the screen: a copy of the text up to the cursor gives it.
-  function caret() {
-    const copy = el('div'), end = el('span', '', '\u200b'), css = getComputedStyle(area), r = area.getBoundingClientRect();
-    for (const k of ['font', 'letterSpacing', 'lineHeight', 'padding', 'width', 'boxSizing', 'tabSize']) copy.style[k] = css[k];
-    Object.assign(copy.style, { position: 'fixed', left: 0, top: 0, visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' });
-    copy.append(area.value.slice(0, area.selectionStart), end);
-    document.body.append(copy);
-    const x = r.left + end.offsetLeft, y = Math.max(r.top, Math.min(r.bottom - 20, r.top + end.offsetTop - area.scrollTop)), h = end.offsetHeight;
-    copy.remove();
-    return { getBoundingClientRect: () => ({ left: x, top: y, bottom: y + h }) };
-  }
   let hits = [];
   function suggest() {
     const m = document.activeElement === area && !area.parentElement.hidden && area.selectionStart === area.selectionEnd && /\[\[([^[\]\n|#]*)$/.exec(area.value.slice(Math.max(0, area.selectionStart - 200), area.selectionStart));
@@ -256,7 +270,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     popup.typed = m[1].length;
     choose(0);
     if (!popup.matches(':popover-open')) popup.showPopover();
-    place(popup, caret(), 300, hits.length * 52 + 12);
+    place(popup, area.caret(), 300, hits.length * 52 + 12);
   }
   function choose(i) { popup.now = (i + hits.length) % hits.length; options().forEach((b, k) => b.setAttribute('aria-selected', k === popup.now)); options()[popup.now].scrollIntoView({ block: 'nearest' }); area.setAttribute('aria-activedescendant', `note-link-${popup.now}`); }
   function pick(i, typed) {
@@ -264,7 +278,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     type(area, s - typed - 2, s + tail, h.link || `[[${h.text}]]`);
     suggest();
   }
-  area.onkeydown = e => {
+  area.addEventListener('keydown', e => {
     if (e.isComposing) return;
     if (hits.length) {
       const act = { ArrowDown: () => choose(popup.now + 1), ArrowUp: () => choose(popup.now - 1), Enter: () => pick(popup.now, popup.typed), Tab: () => pick(popup.now, popup.typed), Escape: () => { hits = []; popup.hidePopover(); } }[e.key];
@@ -284,76 +298,117 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
       type(area, from, from + back, e.shiftKey ? '' : '\t');
       area.setSelectionRange(Math.max(from, s + (e.shiftKey ? -back : 1)), Math.max(from, s + (e.shiftKey ? -back : 1)));
     }
-  };
+  });
   $('#note-tools').append(...TOOLS.map(([name, words, key, act]) => { const b = el('button'); b.append(sign(name)); b.setAttribute('aria-label', words); b.title = words; if (key) b.dataset.keys = key; b.onpointerdown = e => e.preventDefault(); b.onclick = () => { act(area); suggest(); }; return b; }));
+  const writes = () => page.dataset.mode !== 'read';
+  const turn = to => { look(to); (writes() ? area : view).focus(); };
+  // A clearer text for the selection, or for the full note.
+  const improve = () => {
+    const c = cur, { selectionStart: s, selectionEnd: e, value } = area, part = writes() && s !== e && value.slice(s, e).trim(), text = part ? value.slice(s, e) : value;
+    refine(text, !part, next => {
+      if (cur !== c || area.value !== value) return toast('The note changed at the same time. Ask for a new suggestion.');
+      const all = part ? value.slice(0, s) + next + value.slice(e) : next;
+      area.change(all);
+      reading();
+      toast('The note has the new text.', { label: 'Undo', run: () => { if (cur === c && area.value === all) { area.change(value); reading(); } } });
+    });
+  };
+  $('#note-ai').onpointerdown = e => e.preventDefault();
+  $('#note-ai').onclick = improve;
   $('#note-open').addEventListener('keydown', e => {
-    if (!mod(e) || e.shiftKey) return;
-    const key = named(e), at = { b: 0, i: 1, k: 7 }[key];
-    if (key === 'e') look(page.dataset.mode === 'edit' ? 'read' : 'edit');
-    else if (key === 's') flush();
-    else if (at != null && page.dataset.mode === 'edit') { TOOLS[at][3](area); suggest(); }
-    else return;
+    if (!mod(e)) return;
+    const way = wayOf(e), tool = writes() && TOOLS.find(t => t[2] === way);
+    const act = tool ? () => { tool[3](area); suggest(); } : { 'Mod+E': () => turn(writes() ? 'read' : 'edit'), 'Mod+Shift+E': () => turn(page.dataset.mode === 'both' ? 'edit' : 'both'), 'Mod+J': improve, 'Mod+S': flush }[way];
+    if (!act) return;
     e.preventDefault();
     e.stopPropagation();
-    if (key === 'e') (page.dataset.mode === 'edit' ? area : view).focus();
+    act();
   });
-  $$('#note-mode button').forEach(b => b.onclick = () => { look(b.value); if (b.value === 'edit') area.focus(); });
+  $$('#note-mode button').forEach(b => b.onclick = () => { look(b.value); if (b.value !== 'read') area.focus(); });
 
   /* The list */
   // A changed note is a new object, so the small letters of a note stay correct.
   const folded = new WeakMap(), textOf = n => folded.get(n) ?? folded.set(n, fold(`${n.path} ${n.text}`)).get(n);
   const has = (n, words) => words.every(w => textOf(n).includes(w)), titled = (n, words) => words.every(w => fold(n.path).includes(w)), wordsOf = t => fold(t).split(/\s+/).filter(Boolean);
+  const keepShut = () => { localStorage[SHUT] = JSON.stringify([...shut]); };
+  // Opens the folder and the folders above it.
+  function unfold(dir) { let hit = false; for (let d = dir; d; d = dirOf(d)) hit = shut.delete(d) || hit; if (hit) keepShut(); }
+  function noteRow(n) {
+    const li = el('li'), b = el('button');
+    li.dataset.path = li.dataset.note = n.path;
+    b.append(el('b', '', n.title), el('span', '', n.brief || 'No text'), el('small', '', [when(n.time), q && n.dir].filter(Boolean).join(' · ')));
+    b.onclick = () => open(n.path).catch(trouble);
+    li.append(b);
+    return li;
+  }
+  // The folders come first, then the notes. A closed folder makes no rows.
+  function level(base, list, dirs) {
+    const under = dirs.filter(d => dirOf(d) === base).map(d => {
+      const li = el('li', 'dir'), head = el('div'), b = el('button'), plus = el('button', 'plus'), inside = list.filter(n => n.dir === d || n.dir.startsWith(`${d}/`)), isOpen = !shut.has(d);
+      li.dataset.path = `${d}/`;
+      b.append(sign('chevron-right'), el('b', '', nameOf(d)), el('small', '', inside.length || ''));
+      b.setAttribute('aria-expanded', isOpen);
+      b.onclick = () => { if (!shut.delete(d)) shut.add(d); keepShut(); draw(); $(`#note-list [data-path="${CSS.escape(`${d}/`)}"] button`)?.focus(); };
+      plus.append(sign('file-plus'));
+      plus.title = `New note in ${nameOf(d)}`;
+      plus.setAttribute('aria-label', plus.title);
+      plus.onclick = () => add(undefined, '', true, d).catch(trouble);
+      head.append(b, plus);
+      li.append(head);
+      if (isOpen) { const ul = el('ul'); ul.append(...level(d, inside, dirs)); if (ul.firstChild) li.append(ul); }
+      return li;
+    });
+    return [...under, ...list.filter(n => n.dir === base).map(noteRow)];
+  }
   function draw() {
     if (!on()) return;
-    const all = book.all(), under = (t, a) => t === a || t.startsWith(a + '/');
-    if (dir && !book.dirs().includes(dir)) dir = '';
-    const list = all.filter(n => (!dir || under(n.dir, dir)) && (!tag || n.tags.some(t => under(fold(t), fold(tag)))) && has(n, wordsOf(q)));
-    const face = JSON.stringify([list.map(n => [n.path, n.time, n.brief]), dir, tag]);
-    $('#note-dir span').textContent = dir || 'Folders';
-    $('#note-tag span').textContent = tag ? `#${tag}` : 'Tags';
-    $('#note-tag').disabled = !tag && !all.some(n => n.tags.length);
+    const all = book.all(), dirs = book.dirs(), list = q ? all.filter(n => has(n, wordsOf(q))) : all;
+    const face = JSON.stringify([list.map(n => [n.path, n.time, n.brief]), !q && [dirs, [...shut]]]);
     if (face !== drawn) {
       drawn = face;
-      flip($('#note-list'), 'path', () => $('#note-list').replaceChildren(...list.map(n => {
-        const li = el('li'), b = el('button');
-        li.dataset.path = n.path;
-        b.append(el('b', '', n.title), el('span', '', n.brief || 'No text'), el('small', '', [when(n.time), n.dir].filter(Boolean).join(' · ')));
-        b.onclick = () => open(n.path).catch(trouble);
-        li.append(b);
-        return li;
-      })));
+      flip($('#note-list'), 'path', () => $('#note-list').replaceChildren(...q ? list.map(noteRow) : level('', list, dirs)));
     }
-    for (const li of $('#note-list').children) li.firstChild.setAttribute('aria-current', li.dataset.path === cur?.path);
+    for (const li of $$('#note-list [data-note]')) li.firstChild.setAttribute('aria-current', li.dataset.note === cur?.path);
+    $('#note-fold').disabled = !!q || !dirs.length;
     $('#note-empty').hidden = list.length > 0;
     $('#note-empty').textContent = all.length ? 'No notes match.' : 'There are no notes yet.';
   }
-  const pickFrom = (b, label, none, values, now, set, more = []) => menu(b, { label, options: [{ value: '', name: none }, ...values.map(v => ({ value: v, name: v })), ...more], current: now, onPick: set });
-  $('#note-dir').onclick = e => pickFrom(e.currentTarget, 'Folder', 'All folders', book.dirs(), dir, v => { if (v === '\n') return ask('New folder', dir ? `${dir}/` : '', async d => { await book.addDir(d); dir = d; draw(); }); dir = v; draw(); }, [{ value: '\n', icon: 'folder-plus', name: 'New folder' }]);
-  $('#note-tag').onclick = e => pickFrom(e.currentTarget, 'Tag', 'All tags', [...new Set(book.all().flatMap(n => n.tags))].sort((a, b) => a.localeCompare(b)), tag, v => { tag = v; draw(); });
-  async function add(name = 'New note', text = '', start = false) {
+  $('#note-list').onkeydown = e => {
+    if (mod(e) || e.shiftKey || e.altKey) return;
+    const all = $$('#note-list button:not(.plus)'), at = all.indexOf(e.target.closest('button')), b = all[at], isOpen = b?.getAttribute('aria-expanded');
+    const act = { ArrowDown: () => all[at + 1]?.focus(), ArrowUp: () => all[at - 1]?.focus(), ArrowRight: () => isOpen === 'false' ? b.click() : isOpen && all[at + 1]?.focus(), ArrowLeft: () => isOpen === 'true' ? b.click() : b.closest('ul').closest('.dir')?.querySelector('button').focus() }[e.key];
+    if (at < 0 || !act) return;
+    e.preventDefault();
+    act();
+  };
+  // Closes all the folders, or opens them all when they are closed.
+  $('#note-fold').onclick = () => { const dirs = book.dirs(), some = dirs.some(d => !shut.has(d)); shut.clear(); if (some) dirs.forEach(d => shut.add(d)); keepShut(); draw(); };
+  const newDir = () => ask('New folder', '', async d => { await book.addDir(d); unfold(d); draw(); });
+  $('#note-newdir').onclick = async () => { if (await folder.ready()) newDir(); };
+  async function add(name = 'New note', text = '', start = false, dir = '') {
     if (!await folder.ready()) return;
     await flush();
     const path = await book.create(name, text, dir);
-    tag = '';
     await open(path, { edit: true });
     if (start) { title.focus(); title.select(); } else area.focus();
     return path;
   }
   const fresh = () => add(undefined, '', true).catch(trouble);
   $('#note-new').onclick = $('#note-first').onclick = fresh;
-  $('#note-close').onclick = () => { const path = cur?.path; shut(); $(`#note-list [data-path="${CSS.escape(path || '')}"] button`)?.focus(); };
+  $('#note-close').onclick = () => { const path = cur?.path; close(); $(`#note-list [data-path="${CSS.escape(path || '')}"] button`)?.focus(); };
+  const toMove = () => ask('Move to a folder', cur.dir, d => rename(join(d, nameOf(cur.path))), true);
   $('#note-more').onclick = e => menu(e.currentTarget, {
     label: 'This note',
     options: [{ value: 'open', icon: 'external-link', name: 'Open in Obsidian' }, { value: 'move', icon: 'folder', name: 'Move to a folder', hint: cur.dir || 'It is not in a folder' }, { value: 'archive', icon: 'archive', name: 'Archive', hint: 'You can undo this' }],
     onPick: v => ({
       open: async () => { if (await flush()) obsidian(book.full(cur.path)); },
-      move: async () => ask('Move to a folder', cur.dir, d => rename(join(d, nameOf(cur.path))), true),
+      move: async () => toMove(),
       archive: async () => {
         const { path } = cur;
         if (!await flush()) return;
         const undo = await book.archive(path);
         cur = null;
-        shut();
+        close();
         toast('The note is in the Archive.', { label: 'Undo', run: () => undo().then(open).catch(trouble) });
       },
     })[v]().catch(trouble),
@@ -418,7 +473,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
       return;
     }
     draw();
-    follow().catch(console.warn);
+    listen().catch(console.warn);
     if (first) { enter($('#note-side'), $('#note-main')); await refresh(); }
   }
   $('#notes-need button').onclick = () => folder.ready();
@@ -426,7 +481,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
   // The browser reports a change of a different app. A browser without this function looks again after some seconds.
   let live = null, watched = null;
   const again = () => { if (on() && page.offsetParent) refresh(); };
-  async function follow() {
+  async function listen() {
     const root = folder.root();
     if (!root || root === watched) return;
     watched = root;
@@ -438,7 +493,10 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
   addEventListener('pagehide', () => { stash(); flush(); });
   glide($('#note-mode'), '[aria-pressed=true]');
   return {
-    show, go, book, put: put_in, add: fresh, refresh: () => refresh(),
+    show, go, book,
+    // The keys of this page, when the person does not write.
+    keys: { n: () => fresh(), 'shift+n': () => $('#note-newdir').click(), e: () => { if (cur) turn('edit'); }, v: () => { if (cur) turn('read'); }, d: () => { if (cur) turn('both'); }, m: () => { if (cur) toMove(); }, i: () => { if (cur) improve(); } },
+    put: put_in, add: fresh, refresh: () => refresh(),
     // The notes for the search in all books.
     find: words => words ? book.all().filter(n => has(n, wordsOf(words))) : [],
     async create(name, text) { const path = await book.create(name, text); await go(path, { edit: true }); area.setSelectionRange(area.value.length, area.value.length); },

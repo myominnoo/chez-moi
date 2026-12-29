@@ -1,7 +1,7 @@
 // An online AI gets data about a day only after a yes. The app asks again when the model changes.
 import { ask } from '../lib/shared-ui/js/index.js';
-import { label, owner } from '../core/ai.js';
-import { options, saveOptions } from '../core/options.js';
+import { label, owner } from './ai.js';
+import { options, saveOptions } from './options.js';
 const sign = m => `${m.base} ${m.id}`;
 // key: the name of the agreement in core/options.js. A model on this computer needs no agreement.
 export const agreed = (m, key) => !owner(m) || options[key] === sign(m);
