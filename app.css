@@ -238,30 +238,30 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #review header { display: flex; align-items: center; gap: 4px; padding: 14px 14px 12px 24px; border-bottom: 1px solid var(--line); }
 #review header h2 { margin: 0; }
 #review-count { margin: 0 auto 0 12px; }
-#review-body { container: review/inline-size; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 24px 24px; }
-#review-tabs { flex: none; width: min(720px,100% - 32px); margin: 14px auto 0; }
+#review-body { container: review/inline-size; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 36px 32px 40px; }
+#review-tabs { flex: none; width: min(640px,100% - 32px); margin: 20px auto 0; }
 #review-tabs button { gap: 8px; min-height: 42px; padding: 0 8px; color: var(--soft); transition: color .3s; }
 #review-tabs [aria-selected=true] { color: var(--ink); }
 #review-tabs svg { width: 17px; height: 17px; }
 #review-tabs button i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); scale: 0; transition: scale .45s var(--spring); }
 #review-tabs .has i { scale: 1; }
-.part { display: grid; gap: 14px; width: min(100%,1320px); min-width: 0; margin: 0 auto; animation: rise .32s var(--glide) backwards; }
+/* All tabs have the same frame: the same width, the same space, and a panel of the same size on the right. */
+.part { --panel: 380px; display: grid; gap: 32px; align-items: start; width: min(100%,1320px); min-width: 0; margin: 0 auto; animation: rise .32s var(--glide) backwards; }
 .part[hidden] { display: none; }
 .part.drop { border-radius: 20px; outline: 2.5px solid var(--accent); outline-offset: 8px; }
 .part h3 { margin: 0; font: 600 18px var(--serif); }
 .part h4, #recipe h3 { margin: 0; font: 600 16px var(--serif); }
-.stack { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; min-width: 0; }
-.part[data-habit=sleep], .part[data-habit=diet], .part[data-habit=journal] { gap: 28px; align-items: start; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; min-width: 0; }
 @container review (min-width: 700px) {
-  .part[data-habit=sleep] { grid-template-columns: minmax(0, 360px) minmax(0, 440px); justify-content: center; align-items: center; gap: 48px; padding-top: 20px; }
   .part:is([data-habit=diet],[data-habit=journal]) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .part[data-habit=exercise] { grid-template-columns: 148px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .part[data-habit=exercise] { grid-template-columns: 160px minmax(0, 1fr); }
   .part[data-habit=exercise] .side { grid-column: 1/-1; }
   .part[data-habit=exercise] .kinds { flex-direction: column; overflow: visible; border-radius: 20px; }
   .part[data-habit=exercise] .kinds button { flex: none; justify-content: flex-start; min-height: 42px; }
 }
-@container review (min-width: 980px) {
-  .part[data-habit=exercise] { grid-template-columns: 148px minmax(0, 1fr) 280px; }
+@container review (min-width: 1040px) {
+  .part:is([data-habit=diet],[data-habit=journal]) { grid-template-columns: minmax(0, 1fr) var(--panel); }
+  .part[data-habit=exercise] { grid-template-columns: 160px minmax(0, 1fr) var(--panel); }
   .part[data-habit=exercise] .side { grid-column: auto; }
 }
 /* The types of exercise: one row that a person can move sideways. */
@@ -285,8 +285,8 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .part textarea { width: 100%; resize: vertical; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pair input { width: 100%; min-width: 0; }
-/* The ring of 24 hours, for the day and for the sleep. */
-.ring-24 { position: relative; width: min(340px,100%); margin: 0 auto; touch-action: none; -webkit-user-select: none; user-select: none; --track: color-mix(in oklab,var(--ink) 9%,var(--card)); filter: drop-shadow(0 12px 10px color-mix(in srgb,var(--drop) 70%,transparent)); }
+/* The ring of 24 hours, for the blocks and for the sleep. */
+.ring-24 { position: relative; width: min(360px,100%); margin: 0 auto; touch-action: none; -webkit-user-select: none; user-select: none; --track: color-mix(in oklab,var(--ink) 9%,var(--card)); filter: drop-shadow(0 12px 10px color-mix(in srgb,var(--drop) 70%,transparent)); }
 .ring-24 svg { display: block; width: 100%; height: auto; }
 .ring-24 circle { fill: none; }
 .ring-24 .top circle { stroke-linecap: butt; transition: stroke-dasharray .7s var(--glide),stroke-dashoffset .7s var(--glide),stroke .3s,stroke-width .45s var(--spring); }
@@ -297,7 +297,8 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .ring-24 .base { stroke: color-mix(in oklab,var(--ink) 5%,var(--card)); }
 .ring-24 .open { stroke: var(--track); }
 .ring-24 .night { stroke: color-mix(in oklab,var(--soft) 55%,var(--card)); }
-.ring-24 .asleep { stroke: var(--accent); cursor: grab; }
+.ring-24 .eve { stroke: color-mix(in oklab,var(--soft) 28%,var(--card)); }
+.ring-24 :is(.night,.eve).none { stroke: color-mix(in oklab,var(--soft) 20%,var(--card)); }
 .ring-24 .block { stroke: oklch(var(--tone) .14 var(--h)); }
 .ring-24 .hover { stroke: color-mix(in oklab,var(--accent) 32%,var(--card)); }
 .ring-24 .pick { stroke: color-mix(in oklab,var(--accent) 62%,var(--card)); }
@@ -307,8 +308,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .ring-24 text { stroke: none; fill: var(--soft); font-size: 10.5px; text-anchor: middle; pointer-events: none; }
 .ring-24 .knob { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; cursor: grab; filter: drop-shadow(0 2px 2px #0004); }
 .ring-24 .knob:focus-visible { outline: none; stroke: var(--ink); stroke-width: 3.5; }
-.ring-24.none .asleep { stroke: color-mix(in oklab,var(--accent) 30%,var(--card)); }
-.ring-24.held, .ring-24.held .asleep, .ring-24.held .knob { cursor: grabbing; }
+.ring-24.held, .ring-24.held .knob { cursor: grabbing; }
 .ring-say { position: absolute; inset: 0 0 7.6%; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
 .ring-say b { font: 600 21px/1.3 var(--serif); }
 .ring-say small { max-width: 132px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }
@@ -317,12 +317,12 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 /* The copy of a length that goes to the ring. */
 .pulled { position: absolute; left: 0; top: 0; z-index: 3; margin: -46px 0 0 -34px; padding: 9px 14px; border-radius: 19px; background: oklch(var(--tone) .14 var(--h)); color: var(--card); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 22px -8px var(--drop); pointer-events: none; animation: cell .25s var(--spring); transition: opacity .2s; }
 .pulled:not(.in) { opacity: .75; }
-.moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; }
 .moves[hidden], .adds[hidden] { display: none; }
-.moves button { flex-direction: column; justify-content: flex-start; gap: 4px; min-width: 0; padding: 7px 4px 9px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 1.2; }
+.moves button { flex-direction: column; justify-content: flex-start; gap: 6px; min-width: 0; padding: 12px 6px 14px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 1.2; }
 .moves button>.name { flex: 1; display: grid; place-items: center; }
 .moves button.on { background: color-mix(in srgb,var(--accent) 14%,transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.pose { width: min(100%,84px); height: 58px; background: currentColor; -webkit-mask: var(--pose) center/contain no-repeat; mask: var(--pose) center/contain no-repeat; }
+.pose { width: min(100%,92px); height: 64px; background: currentColor; -webkit-mask: var(--pose) center/contain no-repeat; mask: var(--pose) center/contain no-repeat; }
 .moves .on .pose { color: var(--accent); }
 #review-title:focus { outline: none; }
 .pips { display: flex; justify-content: center; gap: 4px; }
@@ -367,7 +367,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .micros i { height: 6px; border-radius: 3px; background: linear-gradient(var(--accent),var(--accent)) 0/calc(var(--part)*100%) 100% no-repeat var(--fill); }
 .micros b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .micros .over small { grid-column: 1/-1; color: var(--accent); }
-.side { padding: 16px; border-radius: 18px; background: color-mix(in srgb,var(--fill) 45%,transparent); }
+.side { min-width: 0; padding: 24px; border-radius: 22px; background: color-mix(in srgb,var(--fill) 45%,transparent); }
 .side .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
 .side input[type=search], .side .pair input { width: 100%; }
 .recipes { display: grid; gap: 8px; }
@@ -393,7 +393,9 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #recipe-note { display: inline-flex; align-items: center; margin-right: auto; text-decoration: none; }
 #recipe-note[hidden] { display: none; }
 /* The energy that the exercise used. */
-.burn { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.side .plan { gap: 14px; }
+.side .plan .counter { flex: 1 0 100%; }
+.burn { display: grid; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
 .burn .big { font: 600 20px var(--serif); }
 .burn>button { justify-self: start; }
 .burn .pair { align-items: end; }
@@ -420,16 +422,23 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .counter span { flex: 1; min-width: 0; }
 .counter b { min-width: 44px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .counter button { width: 40px; min-width: 40px; min-height: 40px; padding: 0; }
-@media (max-width: 599px) { #review { --w: 100%; height: calc(100% - 16px); max-height: none; } #review-count { display: none; } #review header h2 { margin-right: auto; } #review-body { padding: 14px; } #review-tabs { width: calc(100% - 20px); margin-top: 10px; } #review-tabs button { position: relative; flex-direction: column; gap: 2px; min-height: 52px; padding: 0; font-size: 12px; } #review-tabs button i { position: absolute; top: 6px; right: calc(50% - 18px); } }
+@media (max-width: 599px) { #review { --w: 100%; height: calc(100% - 16px); max-height: none; } #review-count { display: none; } #review header h2 { margin-right: auto; } #review-body { padding: 24px 16px; } .part { gap: 28px; } .side { padding: 18px; } #review-tabs { width: calc(100% - 20px); margin-top: 14px; } #review-tabs button { position: relative; flex-direction: column; gap: 2px; min-height: 52px; padding: 0; font-size: 12px; } #review-tabs button i { position: absolute; top: 6px; right: calc(50% - 18px); } }
 
 /* The day manager: the ring, the form, and the timeline. */
-.part[data-habit=day] { gap: 28px; align-items: start; }
-@container review (min-width: 700px) { .part[data-habit=day] { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); } #graph { grid-column: 1/-1; } }
-@container review (min-width: 1040px) { .part[data-habit=day] { grid-template-columns: minmax(0, 350px) minmax(0, 6fr) minmax(0, 7fr); } #graph { grid-column: auto; } }
+.part[data-habit=day] { grid-template: "ring" "slot" "sleep" "graph" / minmax(0, 1fr); }
+.day-ring { grid-area: ring; }
+#slot { grid-area: slot; }
+#sleep { grid-area: sleep; }
+#graph { grid-area: graph; }
+@container review (min-width: 700px) { .part[data-habit=day] { grid-template: "ring slot" auto "sleep slot" 1fr "graph graph" auto / minmax(0, 320px) minmax(0, 1fr); } }
+@container review (min-width: 1040px) { .part[data-habit=day] { grid-template: "ring slot graph" auto "sleep slot graph" 1fr / minmax(0, 360px) minmax(0, 1fr) var(--panel); } }
+.sleep-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sleep-head b { font: 600 18px var(--serif); }
+#sleep .sleep-head+p { margin-top: -12px; }
 .part[data-habit=day][hidden] { display: none; }
 .day-ring { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .day-ring [hidden] { display: none; }
-#slot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#slot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 @media (max-width: 599px) { #slot-size button { font-size: 13px; } #slot-size [aria-pressed=true] { font-weight: 500; } }
 .slot-head { display: flex; align-items: center; gap: 4px; min-height: 40px; }
 .tool { flex: none; width: 40px; min-width: 40px; min-height: 40px; padding: 0; }
@@ -438,15 +447,15 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #slot-hint { font-size: 13px; }
 #slot-size button:not([value="0"]) { cursor: grab; touch-action: none; }
 #slot-when { flex: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
-#slot-size { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
-#slot-size button { white-space: nowrap; min-width: 0; min-height: 38px; padding: 0; border-radius: 19px; background: var(--fill); font-size: 14px; transition: background-color .3s,color .3s; }
+#slot-size { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+#slot-size button { white-space: nowrap; min-width: 0; min-height: 42px; padding: 0; border-radius: 21px; background: var(--fill); font-size: 14px; transition: background-color .3s,color .3s; }
 #slot-size [aria-pressed=true] { background: color-mix(in srgb,var(--accent) 18%,transparent); color: var(--accent); font-weight: 600; }
 #slot-say { color: var(--accent); }
 .slot-end { display: flex; gap: 8px; }
 .slot-end input { flex: 1; min-width: 0; }
-#slot label { margin-bottom: -4px; font-size: 14px; color: var(--soft); }
-#slot-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-#slot-areas button { min-width: 0; min-height: 38px; padding: 0 11px; gap: 6px; border-radius: 19px; background: var(--fill); font-size: 14px; transition: background-color .3s,color .3s; }
+#slot label { margin-bottom: -10px; font-size: 14px; color: var(--soft); }
+#slot-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#slot-areas button { min-width: 0; min-height: 44px; padding: 0 11px; gap: 6px; border-radius: 22px; background: var(--fill); font-size: 14px; transition: background-color .3s,color .3s; }
 #slot-areas [data-area]::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: oklch(var(--tone) .14 var(--h)); }
 #slot-areas [aria-pressed=true] { background: oklch(var(--tone) .14 var(--h) / .2); font-weight: 600; box-shadow: inset 0 0 0 1.5px oklch(var(--tone) .14 var(--h)); }
 #timer { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 20px; background: var(--fill); }
@@ -458,7 +467,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #timer-chip[hidden] { display: none; }
 #timer-chip .clock { font-size: 17px; }
 #timer-chip .say { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.sums { display: grid; gap: 9px; margin: 0 0 14px; }
+.sums { display: grid; gap: 12px; margin: 0 0 18px; }
 .sums p { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .sums span { display: flex; align-items: center; gap: 7px; }
 .sums span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: oklch(var(--tone) .14 var(--h)); }

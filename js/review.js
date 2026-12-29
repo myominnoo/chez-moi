@@ -1,4 +1,4 @@
-// The review of one day in five tabs: the day, sleep, exercise, food, and the journal. Each change is saved immediately.
+// The review of one day in four tabs: the day with the sleep, exercise, food, and the journal. Each change is saved immediately.
 import { glide } from '../lib/shared-ui/js/index.js';
 import { $, $$, el, icon as u } from '../core/dom.js';
 import { date, day, step } from '../core/streak.js';
@@ -6,9 +6,8 @@ import { some, TRACKERS } from './days.js';
 import { dayBox, drawDay, enterDay } from './daylog.js';
 import { food } from './food.js';
 import { journal } from './journal.js';
-import { sleep } from './sleep.js';
 import { workout } from './workout.js';
-const TABS = ['day', 'sleep', 'exercise', 'diet', 'journal'].map(id => [id, TRACKERS[id].name, TRACKERS[id].sign]);
+const TABS = ['day', 'exercise', 'diet', 'journal'].map(id => [id, TRACKERS[id].name, TRACKERS[id].sign]);
 document.body.insertAdjacentHTML('beforeend', `<dialog id="review" class="dialog" aria-labelledby="review-title">
   <header><h2 id="review-title" tabindex="-1" autofocus></h2><small id="review-count" role="status"></small>
     <button id="review-back" aria-label="The day before" title="The day before">${u('chevron-left')}</button><button id="review-next" aria-label="The next day" title="The next day">${u('chevron-right')}</button><button id="review-close" aria-label="Close" title="Close">${u('x')}</button></header>
@@ -16,8 +15,6 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="review" class="dialog
   <div id="review-body" role="tabpanel"></div></dialog>`);
 const win = $('#review');
 let shown = day(), update = [], tab = 'day', pick = () => {};
-// The motion of the ring when the Sleep tab opens.
-let enterSleep = () => {};
 
 function part(id) {
   const box = el('section', 'part');
@@ -29,18 +26,19 @@ function draw() {
   update.forEach(f => f());
   drawDay(shown);
   // The sleep in this review is the night before this day.
-  const has = TABS.map(([id]) => id).filter(id => some(id, id === 'sleep' ? step(shown, -1) : shown));
+  const has = TABS.map(([id]) => id).filter(id => some(id, shown) || id === 'day' && some('sleep', step(shown, -1)));
   $$('#review-tabs button').forEach(b => { const is = has.includes(b.dataset.tab); b.classList.toggle('has', is); b.querySelector('i').title = is ? 'This part has an entry' : ''; });
   $('#review-count').textContent = `${has.length} of ${TABS.length} parts have an entry`;
 }
-function show(id, focus) {
-  tab = id;
+// The sleep is in the Day tab.
+function show(part, focus) {
+  const id = tab = part === 'sleep' ? 'day' : part;
   $$('#review-tabs button').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
   $$('#review .part').forEach(p => { p.hidden = p.dataset.habit !== id; });
   if (id === 'day') enterDay();
-  if (id === 'sleep') enterSleep();
   $('#review-body').setAttribute('aria-labelledby', `tab-${id}`);
   $('#review-body').scrollTop = 0;
+  if (part === 'sleep') $('#sleep').scrollIntoView({ block: 'nearest' });
 }
 // Shows a different day.
 function turn(k) { document.activeElement?.blur(); shown = k; build(); pick(k); }
@@ -48,10 +46,9 @@ function turn(k) { document.activeElement?.blur(); shown = k; build(); pick(k); 
 function build() {
   $('#review-title').textContent = `Review ${shown === day() ? 'today' : date(shown).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`;
   $('#review-next').disabled = shown >= day();
-  const [night, sport, meal, diary] = ['sleep', 'exercise', 'diet', 'journal'].map(part), rest = sleep(night, shown);
-  enterSleep = rest.enter;
-  update = [rest.draw, workout(sport, shown), food(meal, shown), journal(diary, shown, turn)];
-  $('#review-body').replaceChildren(dayBox, night, sport, meal, diary);
+  const [sport, meal, diary] = ['exercise', 'diet', 'journal'].map(part);
+  update = [workout(sport, shown), food(meal, shown), journal(diary, shown, turn)];
+  $('#review-body').replaceChildren(dayBox, sport, meal, diary);
   draw();
   show(tab);
 }
@@ -63,7 +60,6 @@ export function openReview(k, id = 'day') {
   if (!win.open) { win.showModal(); show(id); }
 }
 export const drawReview = () => { if (win.open) draw(); };
-export const showPart = id => show(id, true);
 export function startReview(go) {
   pick = go;
   const tabs = $('#review-tabs');

@@ -1,4 +1,4 @@
-// The Day tab of the review: a ring of 24 hours that a person fills with time blocks, the form for a block, and a timeline of the day.
+// The Day tab of the review: a ring of 24 hours with the sleep and the time blocks, the form for a block, and a timeline of the day.
 // In the timeline, the height of a bar follows the length of its time.
 import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { $, el, icon as sign } from '../core/dom.js';
@@ -7,6 +7,7 @@ import { day, span, step } from '../core/streak.js';
 import { trouble } from '../core/ui.js';
 import { DAY, ring as makeRing } from './ring.js';
 import { change, clock, hours, length, minutes, newId, now, of, slept } from './days.js';
+import { KNOBS, sleepOn } from './sleep.js';
 import { running, startTimer, tick, timerBox } from './timer.js';
 let shown = day();
 const LENGTHS = [5, 10, 15, 30, 45, 60], SNAP = 15, STEP = 5, LEAST = 5;
@@ -78,8 +79,7 @@ function drawGraph() {
 
 /* The ring and the form */
 dayBox.dataset.habit = 'day';
-dayBox.innerHTML = `<div class="day-ring">
-  <p class="soft" id="no-sleep">The sleep of this night has no entry. <button type="button" class="link" id="add-sleep">Add the sleep</button></p></div>
+dayBox.innerHTML = `<div class="day-ring"></div>
   <form id="slot" novalidate>
     <div class="slot-head"><p id="slot-when" role="status"></p><button type="button" id="slot-timer" class="tool" aria-label="Start a timer now" title="Start a timer now">${sign('timer')}</button><button type="button" id="add-block" class="tool" aria-label="Write exact times" title="Write exact times">${sign('pencil')}</button></div>
     <div id="slot-size" role="group" aria-label="Length of the block. Select one, or drag one to the ring">${[...LENGTHS, 0].map(n => `<button type="button" value="${n}"${n ? ' title="Select, or drag to the ring"' : ' title="All of this free time" aria-label="All of this free time"'}>${!n ? 'All' : n === 60 ? '1 h' : `${n} min`}</button>`).join('')}</div>
@@ -87,12 +87,13 @@ dayBox.innerHTML = `<div class="day-ring">
     <label for="slot-what">What did you do?</label>
     <div class="slot-end"><input id="slot-what" maxlength="120" autocomplete="off" aria-required="true" aria-describedby="slot-say"><button id="slot-add" class="solid">Add</button></div>
     <p id="slot-say" role="alert"></p>
-    <p class="soft" id="slot-hint">Drag a length to the ring. You can also move a block in the ring.</p>
+    <p class="soft" id="slot-hint">Drag a length to the ring. You can also move a block in the ring. The two handles are for the sleep.</p>
   </form>
-  <div id="graph"></div>`;
-const ring = makeRing();
+  <div id="graph" class="side"></div>`;
+const ring = makeRing({ label: 'The day on a dial of 24 hours', knobs: KNOBS }), night = sleepOn(ring, () => drawRing());
 ring.box.id = 'ring';
-inside('#no-sleep').after(ring.box, timerBox);
+inside('.day-ring').append(ring.box, timerBox);
+inside('#slot').after(night.box);
 // at: the selected minute. over: the minute below the pointer. drop: the place for a length that comes from the form. held: a drag in the ring.
 let area = usual(localStorage.chezMoiArea), at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, drop = null, held = null;
 const what = inside('#slot-what'), say = inside('#slot-say');
@@ -122,9 +123,11 @@ function place(t, n, { skip = '', all = false } = {}) {
   return best;
 }
 function drawRing() {
-  const moving = held?.block && held.to ? held : null, { end, asleep, free, awake, tracked } = hours(shown, moving?.block.id);
+  const moving = held?.block && held.to ? held : null, { end, free, awake, tracked } = hours(shown, moving?.block.id), later = of(step(shown, 1));
   if (!moving && !freeAt(at)) at = next(at || 0);
-  const list = [{ key: 'base', from: 0, to: DAY, kind: 'base' }, ...free.map(([from, to], i) => ({ key: `free${i}`, from, to, kind: 'open' })), ...asleep.map(([from, to], i) => ({ key: `sleep${i}`, from, to, kind: 'night' }))];
+  const list = [{ key: 'base', from: 0, to: DAY, kind: 'base' }, ...free.map(([from, to], i) => ({ key: `free${i}`, from, to, kind: 'open' })), ...night.arcs()];
+  // The next night, when it started before midnight.
+  if (slept(later) && later.sleep.from > later.sleep.to) list.push({ key: 'tonight', from: minutes(later.sleep.from), to: DAY, kind: 'night' });
   // A small space between two blocks shows where one ends.
   for (const e of events(shown).filter(e => !e.main)) {
     const mine = moving?.block.id === e.edit, a = mine ? moving.to.from : minutes(e.from), b = mine ? moving.to.to : minutes(e.to);
@@ -135,12 +138,11 @@ function drawRing() {
   if (hover != null && hover !== from) list.push({ key: 'hover', from: hover, to: until(hover), kind: 'hover' });
   if (put) list.push({ key: 'pick', from: put.from, to: put.to, kind: 'pick up', hue: hue(area) });
   ring.set(list);
-  const block = over == null ? null : events(shown).find(e => !e.main && minutes(e.from) <= over && minutes(e.to) > over), now = put || moving?.to;
-  ring.say(...now ? [`${clock(now.from)} to ${clock(now.to)}`, moving ? moving.block.what || moving.block.area : span((now.to - now.from) * 60)] : block ? [`${block.from} to ${block.to}`, block.what || block.area] : hover != null ? [`${clock(hover)} to ${clock(until(hover))}`, 'Click to select'] : [span(tracked * 60), `of ${span(awake * 60)} awake`]);
+  const block = over == null ? null : events(shown).find(e => !e.main && minutes(e.from) <= over && minutes(e.to) > over), now = put || moving?.to, rest = night.say();
+  ring.say(...rest ? rest : now ? [`${clock(now.from)} to ${clock(now.to)}`, moving ? moving.block.what || moving.block.area : span((now.to - now.from) * 60)] : block ? [`${block.from} to ${block.to}`, block.what || block.area] : hover != null ? [`${clock(hover)} to ${clock(until(hover))}`, 'Click to select'] : [span(tracked * 60), `of ${span(awake * 60)} awake`]);
   inside('#slot-when').textContent = from == null ? end < LEAST ? 'The day starts now.' : 'All the time until now has a block.' : `${clock(from)} to ${clock(until(from))}, ${span((until(from) - from) * 60)}`;
   inside('#slot-add').disabled = from == null;
   inside('#slot-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.value === size));
-  inside('#no-sleep').hidden = !!slept(of(shown));
   inside('#slot-timer').hidden = shown !== day() || !!running();
 }
 function drawAreas() {
@@ -150,7 +152,7 @@ function drawAreas() {
 }
 // The start goes to the last quarter of an hour, or to the start of the free time.
 function near(t) { const f = freeAt(t); return f ? Math.max(f[0], Math.floor(t / SNAP) * SNAP) : Math.floor(t); }
-function startRing(toSleep) {
+function startRing() {
   const box = ring.box, FAR = 5;
   const blockAt = t => (of(shown).blocks || []).find(b => minutes(b.from) <= t && (b.to ? minutes(b.to) : hours(shown).end) > t);
   // A click selects. A drag moves a block, or the selected time.
@@ -158,12 +160,16 @@ function startRing(toSleep) {
   box.onpointerdown = e => {
     const t = ring.at(e), b = t == null ? null : blockAt(t), from = at == null ? null : startOf(at);
     moved = false;
-    if (t == null || e.button) return;
+    if (e.button) return;
+    if (night.knob(e)) { moved = true; night.grab(e); return box.setPointerCapture?.(e.pointerId); }
+    if (t == null) return;
     if (b?.to) held = { block: b, t, x: e.clientX, y: e.clientY, mid: (minutes(b.from) + minutes(b.to)) / 2, length: minutes(b.to) - minutes(b.from), to: null };
     else if (from != null && t >= from && t < until(from)) held = { t, x: e.clientX, y: e.clientY, mid: (from + until(from)) / 2, length: until(from) - from, to: null };
-    if (held) box.setPointerCapture?.(e.pointerId);
+    else if (night.at(t)) night.grab(e);
+    if (held || night.busy()) box.setPointerCapture?.(e.pointerId);
   };
   box.onpointermove = e => {
+    if (night.move(e)) { over = null; return; }
     if (held) {
       if (!held.to && Math.hypot(e.clientX - held.x, e.clientY - held.y) < FAR) return;
       moved = true;
@@ -175,10 +181,11 @@ function startRing(toSleep) {
     if (e.pointerType !== 'mouse') return;
     const t = ring.at(e), v = t == null ? null : near(t), b = v != null && blockAt(v);
     box.classList.toggle('hit', v != null && (!!freeAt(v) || !!b));
-    box.classList.toggle('grab', !!b?.to);
+    box.classList.toggle('grab', !!b?.to || !b && night.at(t));
     if (v !== over) { over = v; drawRing(); }
   };
   const leave = cancel => {
+    if (night.drop(cancel)) return;
     const was = held;
     held = null;
     ring.hold(false);
@@ -262,7 +269,6 @@ function startRing(toSleep) {
   };
   inside('#slot-timer').onclick = () => { const text = words(); if (text) startTimer(text, used()).catch(trouble); };
   inside('#add-block').onclick = () => edit();
-  inside('#add-sleep').onclick = toSleep;
 }
 
 /* The window for one block */
@@ -323,17 +329,18 @@ $('#block-form').onsubmit = e => {
 
 export function drawDay(k) {
   if (k !== shown) { shown = k; at = over = drop = held = null; say.textContent = ''; }
+  night.draw(k);
   drawAreas();
   drawRing();
   drawGraph();
 }
 // The parts of the ring grow when the tab opens.
 export const enterDay = () => ring.enter();
-// open: shows this part in the review. toSleep: shows the sleep of the same day.
-export function startDay(open, toSleep) {
-  startRing(toSleep);
+// open: shows this part in the review.
+export function startDay(open) {
+  startRing();
   $('#timer-chip').onclick = open;
   setInterval(tick, 1000);
   // The free time and the open block grow each minute.
-  setInterval(() => { if (shown === day() && dayBox.offsetParent && !document.hidden && !held && !drop) { drawRing(); drawGraph(); } }, 60000);
+  setInterval(() => { if (shown === day() && dayBox.offsetParent && !document.hidden && !held && !drop && !night.busy()) { drawRing(); drawGraph(); } }, 60000);
 }

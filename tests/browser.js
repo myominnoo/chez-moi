@@ -160,22 +160,36 @@
     click('#review-day');
     const size = { width: $('#review').offsetWidth, height: $('#review').offsetHeight };
     check('The review uses more than two thirds of the page', $('#review').open && size.width > Math.min(innerWidth - 40, innerWidth * .7) && size.height > innerHeight * .7 || size);
-    check('The review opens the Day tab, and it asks for the sleep first', !$('.part[data-habit=day]').hidden && document.querySelectorAll('.part:not([hidden])').length === 1 && !$('#no-sleep').hidden);
-    click('#add-sleep');
-    check('A tab shows one part', !$('.part[data-habit=sleep]').hidden && $('.part[data-habit=day]').hidden && $('#tab-sleep').getAttribute('aria-selected') === 'true');
-    check('A day without sleep has no entry', $('.part[data-habit=sleep] .ring-say b').textContent === 'No entry');
+    check('The review opens the Day tab, and it has the sleep', !$('.part[data-habit=day]').hidden && document.querySelectorAll('.part:not([hidden])').length === 1 && !!$('#sleep').offsetParent && !$('#tab-sleep') && document.querySelectorAll('#review-tabs button').length === 4);
+    check('A day without sleep has no entry', $('.sleep-head b').textContent === 'No entry' && !!$('#ring .night.none') && document.querySelectorAll('#ring .knob').length === 2);
+    {
+      const places = ['day', 'exercise', 'diet', 'journal'].map(id => { click(`#tab-${id}`); const part = $(`.part[data-habit=${id}]`), a = part.getBoundingClientRect(), tabs = $('#review-tabs').getBoundingClientRect(), panel = part.querySelector('.side').getBoundingClientRect(); return [part.offsetWidth, Math.round(a.top - tabs.bottom), innerWidth < 1240 ? 0 : panel.width]; });
+      check('All tabs have the same width, the same space at the top, and the same panel', new Set(places.map(String)).size === 1 && places[0][1] >= 24, places);
+      click('#tab-day');
+    }
     const days = await import('/js/days.js'), prior = (await import('/core/streak.js')).step(today, -1);
-    click('.part[data-habit=sleep] .seg [value="6"]');
+    click('#sleep .seg [value="6"]');
     await until('six hours', async () => (await record())?.sleep?.from === '01:00');
-    check('A button for the hours keeps the time of getting up', (await record())?.sleep.to === '07:00' && $('.part[data-habit=sleep] .ring-say b').textContent === '6 h');
+    check('A button for the hours keeps the time of getting up', (await record())?.sleep.to === '07:00' && $('.sleep-head b').textContent === '6 h');
     const knob = $('[data-knob=to]');
     for (const key of ['ArrowRight', 'PageUp']) knob.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
     check('The handle of the dial moves with the keyboard', !!await until('the new end', async () => (await record())?.sleep.to === '08:05'));
+    {
+      const { pointOf } = await import('/js/ring.js'), box = $('#ring'), k = $('[data-knob=to]'), at = (e, type, m) => e.dispatchEvent(new PointerEvent(type, { ...pointOf($('#ring svg'), m), bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 1 }));
+      box.setPointerCapture = () => {};
+      at(k, 'pointerdown', 485); at(box, 'pointermove', 500); at(box, 'pointermove', 545);
+      check('A handle of the ring shows the new sleep during the drag', $('#ring .ring-say').textContent === '8 h 5 min01:00 to 09:05' || $('#ring .ring-say').textContent);
+      at(box, 'pointerup', 545); at(box, 'click', 545);
+      check('The drag of a handle changes the time of getting up', !!await until('the drag', async () => { const s = (await record())?.sleep; return s?.to === '09:05' && s.from === '01:00'; }));
+      at(box, 'pointerdown', 200); at(box, 'pointermove', 230); at(box, 'pointermove', 260); at(box, 'pointerup', 260);
+      check('The part between the handles moves both', !!await until('the two times', async () => { const s = (await record())?.sleep; return s?.to === '10:05' && s.from === '02:00'; }));
+      delete box.setPointerCapture;
+    }
     fill('[data-sleep=from]', '23:00');
     await until('the start of the sleep', async () => (await record())?.sleep?.from === '23:00');
     fill('[data-sleep=to]', '07:30');
     await until('the sleep', () => $('#strip [data-habit=sleep]').textContent.includes('8 h 30 min, 23:00 to 07:30'));
-    check('Sleep after midnight has the correct length, and reaches the goal', $('[data-tracker=sleep] .run').textContent === '1' && days.level('sleep', prior) === 3 && days.level('sleep', today) === 0 && $('.part[data-habit=sleep] h3').textContent.startsWith('Last night'));
+    check('Sleep after midnight has the correct length, and reaches the goal', $('[data-tracker=sleep] .run').textContent === '1' && days.level('sleep', prior) === 3 && days.level('sleep', today) === 0 && $('#sleep h3').textContent === 'Last night');
     check('Kettlebell is the first exercise, with nine pictures', $('.kinds [aria-pressed=true]').dataset.kind === 'Kettlebell' && $('.kinds').querySelectorAll('button').length === 8 && document.querySelectorAll('.moves .pose').length === 9 && (await Promise.all([...document.querySelectorAll('.pose')].map(async p => (await real(p.style.getPropertyValue('--pose').slice(5, -2))).ok))).every(Boolean) && $('[data-add="20"]').parentNode.hidden);
     for (let i = 0; i < 4; i++) click('[data-move=rows]');
     click('[data-move=clean]');
@@ -281,7 +295,7 @@
     fill('[data-journal=moment]', '');
     const { merge, change } = await import('/js/days.js'), first = merge('top', 'A'), kept = merge(first.replace('\nA\n', '\nA\nmine\n') + 'below', 'B');
     check('Text that the person writes in the part of the app stays', merge(first, 'A') === first && !merge(first, 'B').includes('\nA\n') && kept.startsWith('top') && kept.includes('\nB\n') && kept.includes('A\nmine') && kept.endsWith('below'));
-    check('Reading has no tab in the review', !$('#tab-reading') && $('#review-tabs').children.length === 6 && $('#review-count').textContent.startsWith('4 of 5'));
+    check('Reading has no tab in the review', !$('#tab-reading') && $('#review-tabs').children.length === 5 && $('#review-count').textContent.startsWith('4 of 4'));
     click('#review-close');
     click('#strip [data-habit=reading]');
     check('Reading does not open the review', !$('#review').open);
@@ -331,7 +345,7 @@
     check('The day has the time awake, without the sleep before and after it', h.awake === 900 && h.tracked === 60 && JSON.stringify(h.free) === '[[480,540],[600,1380]]' || h);
     const inRow = [...document.querySelectorAll('#slot-areas [data-area]')].map(b => b.dataset.area);
     check('The day has six areas, and all of them show', inRow.join() === 'Work,Learning,Health,People,Home,Rest' || inRow);
-    check('Each part of the review fits the width of the window', ['day', 'sleep', 'exercise', 'diet', 'journal', 'day'].every(id => { click(`#tab-${id}`); return $('#review-body').scrollWidth <= $('#review-body').clientWidth; }));
+    check('Each part of the review fits the width of the window', ['day', 'exercise', 'diet', 'journal', 'day'].every(id => { click(`#tab-${id}`); return $('#review-body').scrollWidth <= $('#review-body').clientWidth; }));
     click('#slot-areas [data-area=Rest]');
     check('A click selects an area', $('#slot-areas [aria-pressed=true]').dataset.area === 'Rest');
     check('The first free time is selected, after the sleep', $('#slot-when').textContent.startsWith('08:00 to 08:30') || $('#slot-when').textContent);
@@ -341,7 +355,7 @@
     fill('#slot-what', 'Breakfast', 'input'); click('#slot-add');
     await until('the new block', async () => (await old()).some(b => b.from === '08:00' && b.to === '08:45' && b.what === 'Breakfast' && b.area === 'Rest'));
     await until('the next free time', () => $('#slot-when').textContent.startsWith('08:45 to 09:00'));
-    check('A block stops where the next one starts, and the next free time is ready', $('#slot-what').value === '' && !$('#no-sleep').offsetParent);
+    check('A block stops where the next one starts, and the next free time is ready', $('#slot-what').value === '');
     const { pointOf } = await import('/js/ring.js'), on = m => ({ ...pointOf($('#ring svg'), m), bubbles: true, pointerType: 'mouse' });
     $('#ring').dispatchEvent(new PointerEvent('pointermove', on(15 * 60 + 7)));
     check('The pointer shows a block before the click', $('#ring .ring-say').textContent === '15:00 to 15:45Click to select' && !!$('#ring .hover') || $('#ring .ring-say').textContent);

@@ -1,4 +1,4 @@
-// A ring of 24 hours that looks solid. The Day tab and the Sleep tab use the same ring.
+// A ring of 24 hours that looks solid. The Day tab uses it for the blocks and for the sleep.
 // Each part is a circle with one dash, so its place and its length change with motion. The ring is turned back a little, so the
 // circle is an ellipse, and a filter draws the side below it. The place of the pointer uses the same numbers, so it stays exact.
 import { el } from '../core/dom.js';
@@ -29,7 +29,7 @@ export function ring({ label = '', knobs = [] } = {}) {
     <g class="light" transform="${TURN}"><circle r="${R}" stroke="url(#ring-light-${n})" stroke-width="${WIDE}"/><circle r="${R + WIDE / 2 - 1}" stroke="#fff" stroke-opacity=".45"/><circle r="${R - WIDE / 2 + 1}" stroke="#000" stroke-opacity=".12"/></g>
     ${Array.from({ length: 24 }, (_, i) => { const [x, y] = spot(i * 60, R - WIDE / 2 - (i % 6 ? 6 : 5)), [a, b] = spot(i * 60, R - WIDE / 2 - (i % 6 ? 9 : 10)); return `<path class="tick" d="M${x.toFixed(1)} ${y.toFixed(1)}L${a.toFixed(1)} ${b.toFixed(1)}"/>`; }).join('')}
     ${[0, 6, 12, 18].map(h => { const [x, y] = spot(h * 60, R - WIDE / 2 - 20); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${String(h).padStart(2, '0')}</text>`; }).join('')}
-    ${knobs.map(([id, name]) => `<circle class="knob" data-knob="${id}" r="12" tabindex="0" role="slider" aria-label="${name}" aria-valuemin="0" aria-valuemax="${DAY - 5}"/>`).join('')}</svg><div class="ring-say"><b></b><small></small></div>`;
+    ${knobs.map(([id, name]) => `<circle class="knob" data-knob="${id}" r="10" tabindex="0" role="slider" aria-label="${name}" aria-valuemin="0" aria-valuemax="${DAY - 5}"><title>${name}</title></circle>`).join('')}</svg><div class="ring-say"><b></b><small></small></div>`;
   const svg = box.firstChild, top = svg.querySelector('.top'), say = box.lastChild;
   const dash = (c, a, length) => { c.style.strokeDasharray = `${length} ${DAY - length}`; c.style.strokeDashoffset = -a; };
   // A new part starts with no length, so it grows.
@@ -73,7 +73,8 @@ export function ring({ label = '', knobs = [] } = {}) {
       const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W - CX, y = ((e.clientY - b.top) / b.height * H - CY) / TILT, far = Math.hypot(x, y);
       return !all && (far < R - WIDE / 2 - 4 || far > R + WIDE / 2 + 12) ? null : (Math.atan2(x, -y) / 2 / Math.PI + 1) % 1 * DAY;
     },
-    move(id, t) { const c = self.knob(id), [x, y] = spot(t); c.setAttribute('cx', x.toFixed(2)); c.setAttribute('cy', y.toFixed(2)); return c; },
+    // A handle is at the outer edge, so it does not cover a block.
+    move(id, t) { const c = self.knob(id), [x, y] = spot(t, R + WIDE / 2); c.setAttribute('cx', x.toFixed(2)); c.setAttribute('cy', y.toFixed(2)); return c; },
   };
   return self;
 }

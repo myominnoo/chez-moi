@@ -9,7 +9,7 @@ import { load, onDays, setReading } from './days.js';
 import { startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
 import { loadRecipes, onRecipes } from './recipes.js';
-import { drawReview, openReview, showPart, startReview } from './review.js';
+import { drawReview, openReview, startReview } from './review.js';
 import { drawTimer } from './timer.js';
 let read = {}, openGoals = () => {}, shown = day(), today = day(), share = 0, was = 0, turn = 0;
 function reading() {
@@ -78,7 +78,7 @@ export function startTrackers(open, trouble) {
   onDays(draw, trouble);
   onGoals(draw);
   onRecipes(drawReview);
-  startDay(() => openReview(day(), 'day'), () => showPart('sleep'));
+  startDay(() => openReview(day(), 'day'));
   draw();
   // After midnight, the page shows the new day.
   setInterval(() => { if (today !== day()) { if (shown === today) shown = day(); today = day(); draw(); } }, 30000);
