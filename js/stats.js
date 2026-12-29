@@ -1,5 +1,6 @@
 // The numbers of all habits for the week or the month in the habit grid. Each habit has one bar for each day, in the same order as
 // the columns of the grid. The height is the part of the goal, so all habits have the same scale.
+import { tint } from '../core/palette.js';
 import { icon } from '../lib/shared-ui/js/index.js';
 import { $, count, el } from '../core/dom.js';
 import { day, span, step } from '../core/streak.js';
@@ -27,7 +28,7 @@ export function drawStats(list, shown) {
   for (const [id, t] of Object.entries(TRACKERS)) {
     if (!rows.has(id)) {
       const line = el('div', 'stat'), name = el('span', 'name'), big = el('b'), small = el('small'), bars = el('div', 'spark'), goal = el('small', 'goal');
-      line.dataset.stat = id;
+      tint(line, id).dataset.stat = id;
       name.append(icon(t.sign), t.name);
       bars.append(...list.map((k, i) => { const b = el('i'); b.dataset.day = k; b.style.setProperty('--i', i); b.append(el('span')); return b; }));
       bars.setAttribute('aria-hidden', 'true');

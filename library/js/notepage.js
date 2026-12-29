@@ -11,6 +11,7 @@ import { flip, glide, menu, place } from '../../lib/shared-ui/js/index.js';
 import { liveEditor } from './live.js';
 import { render, toggle } from './markdown.js';
 import { clean, initNotebook, titleOf } from './notebook.js';
+import { initTypewriter } from './typewriter.js';
 import { vault } from './vault.js';
 import { watch } from '../../core/watch.js';
 const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut';
@@ -137,6 +138,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     draw();
   }
   function close() {
+    typewriter.leave();
     if (cur) { flush(); cur = null; }
     from = null;
     $('#note-marks').hidden = true;
@@ -146,6 +148,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     draw();
   }
   function look(now, keep = true) {
+    if (now === 'read') typewriter.leave();
     if (keep) localStorage[MODE] = mode = now;
     page.dataset.mode = now;
     $$('#note-mode button').forEach(b => b.setAttribute('aria-pressed', b.value === now));
@@ -241,6 +244,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   };
 
   /* The editor */
+  // Its listeners come first, because the editor can stop a key.
+  const typewriter = initTypewriter({ area, can: () => !!cur, edit: () => look('edit', false) });
   liveEditor(area, {
     picture: (src, name) => pictures(shown)(src, name),
     follow({ target, part, url }, at) {
@@ -331,7 +336,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-open').addEventListener('keydown', e => {
     if (!mod(e)) return;
     const way = wayOf(e), tool = writes() && TOOLS.find(t => t[2] === way);
-    const act = tool ? () => { tool[3](area); suggest(); } : { 'Mod+E': () => turn(writes() ? 'read' : 'edit'), 'Mod+J': improve, 'Mod+S': flush }[way];
+    const act = tool ? () => { tool[3](area); suggest(); } : { 'Mod+E': () => turn(writes() ? 'read' : 'edit'), 'Mod+J': improve, 'Mod+Shift+ENTER': typewriter.turn, 'Mod+S': flush }[way];
     if (!act) return;
     e.preventDefault();
     e.stopPropagation();
@@ -526,7 +531,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   async function go(path, more) { reveal(); await open(path, more); }
   // Shows or hides the page. A page that goes away saves its note first.
   async function show(now, words) {
-    if (!now) { if (on()) { flush(); page.hidden = true; suggest(); } return; }
+    if (!now) { if (on()) { typewriter.leave(); flush(); page.hidden = true; suggest(); } return; }
     const first = page.hidden;
     q = words;
     page.hidden = false;
@@ -563,7 +568,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   return {
     show, go, book,
     // The keys of this page, when the person does not write.
-    keys: { n: () => fresh(), 'shift+n': () => $('#note-newdir').click(), e: () => { if (cur) turn('edit'); }, v: () => { if (cur) turn('read'); }, m: () => { if (cur) toMove(); }, i: () => { if (cur) improve(); } },
+    keys: { n: () => fresh(), 'shift+n': () => $('#note-newdir').click(), e: () => { if (cur) turn('edit'); }, v: () => { if (cur) turn('read'); }, m: () => { if (cur) toMove(); }, i: () => { if (cur) improve(); }, t: () => typewriter.turn() },
     put: put_in, add: fresh, refresh: () => refresh(),
     // The notes for the search in all books.
     find: words => words ? book.all().filter(n => has(n, wordsOf(words))) : [],

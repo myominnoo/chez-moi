@@ -11,7 +11,14 @@ const FACES = {
   sans: ['Sans', 'system-ui,sans-serif'],
   verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
 };
-export const look = { theme: 'auto', motion: 'on', when: 'both', from: '20:00', to: '07:00', view: 'double', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', version: 3 };
+// The typefaces for notes. A Mac has all of them.
+const NOTE_FACES = {
+  type: ['Typewriter', '"American Typewriter","Courier Prime","Courier New",Courier,monospace'],
+  courier: ['Courier', '"Courier New",Courier,monospace'],
+  serif: ['Old style', 'var(--serif)'],
+  sans: ['Sans', 'system-ui,sans-serif'],
+};
+export const look = { theme: 'auto', motion: 'on', when: 'both', from: '20:00', to: '07:00', view: 'double', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', noteface: 'type', write: 'on', sound: 'mode', volume: 60, paper: 'on', dim: 'on', ink: 'on', version: 3 };
 // Before there was Auto, every change saved the light as well, chosen or not. One that only matched the computer becomes Auto.
 const auto = v => v && !v.when && v.theme === (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') ? { ...v, theme: 'auto' } : v;
 // Each change saves all values, so an old usual value is not a choice of the person. Before version 2 the size was 19, and before version 3 the view was one page.
@@ -22,7 +29,12 @@ export const full = () => ({ ...look, theme: document.documentElement.dataset.th
 let after = drawLook, on = false;
 export function drawLook() {
   // frame.css and early.js read this.
-  document.documentElement.dataset.motion = look.motion;
+  const root = document.documentElement;
+  root.dataset.motion = look.motion;
+  // The Library reads these for the notes and the typewriter.
+  root.style.setProperty('--note', (NOTE_FACES[look.noteface] || NOTE_FACES.type)[1]);
+  root.dataset.dim = look.dim;
+  $('#type-more').hidden = look.write !== 'on';
   $('#auto-light').hidden = look.theme !== 'auto';
   $('#auto-times').hidden = look.when !== 'times';
   $$('[data-time]').forEach(i => { if (i !== document.activeElement) i.value = look[i.dataset.time]; });
@@ -30,6 +42,7 @@ export function drawLook() {
   $$('[data-range]').forEach(r => setRange(r, look[r.dataset.range]));
   $$('[data-out]').forEach(o => { o.textContent = o.dataset.out === 'leading' ? look.leading.toFixed(1) : look[o.dataset.out]; });
   Object.assign($('#set-sample').style, { fontFamily: look.font === 'book' ? 'var(--serif)' : full().stack, fontSize: look.size + 'px', lineHeight: look.leading });
+  document.dispatchEvent(new Event('look'));
 }
 export function setLook(change) {
   Object.assign(look, change);
@@ -53,7 +66,7 @@ prefs.on('reading', v => {
   Object.assign(look, older(v));
   if (on) theme.refresh();
 });
-for (const [k, [name, stack]] of Object.entries(FACES)) $$('[data-set=font]').forEach(g => {
+for (const [set, faces] of [['font', FACES], ['noteface', NOTE_FACES]]) for (const [k, [name, stack]] of Object.entries(faces)) $$(`[data-set=${set}]`).forEach(g => {
   const b = Object.assign(el('button', '', name), { value: k });
   b.style.fontFamily = stack;
   g.append(b);

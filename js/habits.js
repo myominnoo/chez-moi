@@ -2,6 +2,7 @@
 import { glide, icon } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import { visit } from '../core/full.js';
+import { tint } from '../core/palette.js';
 import { date, day, monday, step } from '../core/streak.js';
 import { button } from '../core/ui.js';
 import { level, of, row, TRACKERS } from './days.js';
@@ -36,7 +37,7 @@ function strip(k, id) {
   for (const [t, { name, sign, say }] of ALL) {
     if (!parts.has(t)) {
       const b = el('button'), text = el('span', 'say'), head = el('span'), small = el('small');
-      b.dataset.habit = t;
+      tint(b, t).dataset.habit = t;
       b.onclick = () => open(told, t);
       text.append(head, small);
       b.append(icon(sign), text);
@@ -63,7 +64,7 @@ function build(list) {
   }), el('small', 'run', 'Streak'));
   const rows = ALL.map(([id, t]) => {
     const line = el('div', 'habit'), name = el('span', 'name');
-    line.dataset.tracker = id;
+    tint(line, id).dataset.tracker = id;
     name.append(icon(t.sign), t.name);
     line.append(name, ...list.map((k, i) => {
       const b = el('button', 'cell');

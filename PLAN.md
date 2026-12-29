@@ -89,6 +89,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - The list has the folders as a tree, with one short line for each note, in the order of the titles. There are two views: Edit and Read (`library/js/notepage.js`). There are no filters for tags. The search finds each word of a note, also a #tag.
 - **Edit** (`library/js/live.js`) shows Markdown as Read does. A sign shows only when the cursor touches its part, for example one bold word. The page always has the full text of each line, and CSS hides the signs, so the view never changes the file. The app makes each change itself, so it has its own Undo.
 - **Folders of notes** (`library/js/notedirs.js`) have an icon and a color. The app selects them from the name, for example a heart for Health. A folder with a different name has a folder icon and the color of the folder that it is in, or its own color.
+- **Typewriter** (`library/js/typewriter.js`): a full-screen page with only the note. The place of the next letter stays, and the paper moves. The keys, the bell, and the return of the paper have sounds, which the app makes without sound files. The part Notes of the settings has the typeface and the switches. The usual typeface of notes is a typewriter face.
 - **New note** opens an empty “New note” in the same folder again, if there is one. Thus the list does not fill with empty notes.
 - **Clearer text** (`library/js/refine.js`): the AI writes a note, or the selected part, again in ASD-STE100 or Plain English, or it corrects mistakes only. The window tells what each choice does. The app measures the answer with `core/plain.js`. If a part loses a link, a task, or a heading, the app keeps the old part. The person sees the changes first. An online AI gets the text only after a yes.
 - **From books** is the last folder of the list. It has the highlights, with one row for each book. They stay in the file beside each book.
@@ -103,6 +104,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 ## The same on all pages
 
 - **Search** (`core/search.js`): Enter opens the first result, the arrow keys move through the results, and Escape removes the words. Then the page goes back to its first place. Home finds files and folders, and the Library finds books and notes. A line above the results leads to the same search on the other page.
+- **Colors** (`core/palette.js`): each habit has one preset color, and the note folders for the same subject use it. All the colors have the same lightness and strength.
 - **Titles**: on Home and Folders, the title is in the row of the search. It moves with the page, so no card goes behind it.
 - **Side menu** (`core/side.js`): full, icons only (S), or hidden (Shift+S). The size is the same on all pages. During the drag of a book, the full menu shows, because the book can go to a subject. Only the page Folders shows the number of files.
 - **Colors of the folders**: `core/folders.js` gives each PARA folder a hue, and the folders in it have the same hue. The Archive is gray.

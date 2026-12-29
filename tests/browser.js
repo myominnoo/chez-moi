@@ -606,7 +606,7 @@
       check('The help has a search', words('full screen').length === 1 && words('zzz').length === 0 && !$('#keys-none').hidden && words('').length > 30 && $('#keys-none').hidden);
     }
     const dull = [...document.querySelectorAll('.settings-nav [data-part]')].filter(b => { click(b); const shown = [...document.querySelectorAll('.settings-body>section')].filter(s => !s.hidden); return shown.length !== 1 || !shown[0].offsetHeight || shown[0].scrollWidth > shown[0].clientWidth + 12; }).map(b => b.dataset.part);
-    check('Each part of the settings opens and fits', dull.length ? dull : document.querySelectorAll('.settings-nav [data-part]').length === 8);
+    check('Each part of the settings opens and fits', dull.length ? dull : document.querySelectorAll('.settings-nav [data-part]').length === 9);
     click('.settings-nav [data-part=folders]');
     await until('the names of the folders', () => $('#set-home').textContent === 'Sample' && $('#set-folder').textContent === '03 Resources/30 Library');
     click('[data-goal=free] [value=false]');
@@ -787,6 +787,11 @@
       check('The menu can show only icons, or hide', full > some && some > none && named === 'Folders' && kept === 'off' && back === 'icons' && left() === full && !$('#frame').classList.contains('menu') || [full, some, none, named, kept, back, left()]);
     }
     location.hash = ''; await until('Home', () => !$('#home').hidden);
+    {
+      const color = (q, part) => getComputedStyle($(`${q} ${part}`)).color, ids = ['reading', 'sleep', 'exercise', 'weight', 'diet', 'journal', 'day'];
+      const all = ids.map(id => [color(`[data-tracker=${id}]`, '.name svg'), color(`#strip [data-habit=${id}]`, 'svg'), color(`[data-stat=${id}]`, '.name svg')]);
+      check('Each habit has its own color, and it is the same in all places', all.every(a => new Set(a).size === 1) && new Set(all.map(a => a[0])).size === ids.length && color('[data-do=exercise]', 'svg') === all[2][0] || all);
+    }
     if (innerWidth >= 1000) {
       const level = () => { const a = $('#hello').getBoundingClientRect(), b = $('#find-box').getBoundingClientRect(); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 8 && a.right < b.left; };
       await until('the greeting in its place', level);

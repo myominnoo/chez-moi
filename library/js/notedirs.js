@@ -1,18 +1,19 @@
 // The icon and the color of a folder with notes. The app selects them from the name, so there is nothing to set up.
 import { nameOf, dirOf } from '../../core/disk.js';
 import { plain } from '../../core/folders.js';
+import { HUE } from '../../core/palette.js';
 const PRESETS = [
-  { icon: 'notebook-pen', hue: 85, words: /\b(journal|diary|daily|day)\b/ },
+  { icon: 'notebook-pen', hue: HUE.journal, words: /\b(journal|diary|daily|day)\b/ },
   { icon: 'heart-pulse', hue: 15, words: /\b(health|medical|medicine|clinic|doctor|sleep)\b/ },
-  { icon: 'dumbbell', hue: 35, words: /\b(exercise|workouts?|fitness|gym|sports?)\b/ },
-  { icon: 'utensils', hue: 60, words: /\b(food|recipes?|cooking|meals?|kitchen)\b/ },
+  { icon: 'dumbbell', hue: HUE.exercise, words: /\b(exercise|workouts?|fitness|gym|sports?)\b/ },
+  { icon: 'utensils', hue: HUE.diet, words: /\b(food|recipes?|cooking|meals?|kitchen)\b/ },
   { icon: 'wallet', hue: 150, words: /\b(money|finances?|budget|tax(es)?|bank(ing)?|invest\w*)\b/ },
   { icon: 'house', hue: 180, words: /\b(home|house|garden|repairs?)\b/ },
   { icon: 'users', hue: 340, words: /\b(people|family|friends?|contacts?)\b/ },
   { icon: 'briefcase', hue: 250, words: /\b(work|jobs?|career|office|meetings?|clients?)\b/ },
   { icon: 'target', hue: 35, words: /\b(projects?|goals?|plans?)\b/ },
   { icon: 'graduation-cap', hue: 275, words: /\b(learn(ing)?|study|studies|courses?|class(es)?|school|exams?|research)\b/ },
-  { icon: 'book-open', hue: 300, words: /\b(books?|reading|literature)\b/ },
+  { icon: 'book-open', hue: HUE.reading, words: /\b(books?|reading|literature)\b/ },
   { icon: 'plane', hue: 220, words: /\b(travel|trips?|vacations?|holidays?)\b/ },
   { icon: 'laptop', hue: 200, words: /\b(digital|computers?|software|code|coding|tech(nology)?|ai)\b/ },
   { icon: 'lightbulb', hue: 85, words: /\b(ideas?|thoughts?|thinking|inspiration)\b/ },

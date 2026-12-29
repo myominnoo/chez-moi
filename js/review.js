@@ -1,4 +1,5 @@
 // The review of one day in four tabs: the day with the sleep, exercise, food, and the journal. Each change is saved immediately.
+import { tint } from '../core/palette.js';
 import { calm, glide, GLIDE } from '../lib/shared-ui/js/index.js';
 import { $, $$, el, icon as u } from '../core/dom.js';
 import { date, day, step } from '../core/streak.js';
@@ -27,7 +28,7 @@ function draw() {
   drawDay(shown);
   // The sleep in this review is the night before this day.
   const has = TABS.map(([id]) => id).filter(id => some(id, shown) || id === 'day' && some('sleep', step(shown, -1)) || id === 'exercise' && some('weight', shown));
-  $$('#review-tabs button').forEach(b => { const is = has.includes(b.dataset.tab); b.classList.toggle('has', is); b.querySelector('i').title = is ? 'This part has an entry' : ''; });
+  $$('#review-tabs button').forEach(b => { tint(b, b.dataset.tab); const is = has.includes(b.dataset.tab); b.classList.toggle('has', is); b.querySelector('i').title = is ? 'This part has an entry' : ''; });
   $('#review-count').textContent = `${has.length} of ${TABS.length} parts have an entry`;
 }
 // The sleep is in the Day tab, and the weight is in the Exercise tab.

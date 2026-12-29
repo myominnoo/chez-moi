@@ -1,6 +1,7 @@
 // The activities on Home: a row of buttons that start something now. Each button goes to the page or the window for it.
 import { $, el, icon } from '../core/dom.js';
 import { visit } from '../core/full.js';
+import { tint } from '../core/palette.js';
 import { day } from '../core/streak.js';
 import { openReview } from './review.js';
 // The Library reads this request when it opens.
@@ -20,6 +21,7 @@ export function startDoing() {
   $('#doing>div').append(...ALL.map(([id, sign, name, about, run, keys]) => {
     const b = el('button', 'card'), text = el('span');
     b.dataset.do = id;
+    tint(b, id === 'read' ? 'reading' : id);
     if (keys) b.dataset.keys = keys;
     b.innerHTML = icon(sign);
     text.append(el('b', '', name), el('small', '', about));

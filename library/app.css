@@ -1406,12 +1406,14 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-head :is(#note-close,#note-acts button) { flex: none; padding: 0; min-width: 44px; }
 #note-acts { flex: none; display: flex; }
 #note-close { display: none; }
-#note-title { flex: 1; min-width: 0; padding: 4px 8px; margin-left: -8px; border: 0; background: none; font: 600 26px/1.25 var(--serif); text-overflow: ellipsis; }
+#note-title { flex: 1; min-width: 0; padding: 4px 8px; margin-left: -8px; border: 0; background: none; font: 600 26px/1.25 var(--note,var(--serif)); text-overflow: ellipsis; }
 #note-title:hover { background: var(--fill); }
 #note-say { flex: none; color: var(--soft); font-size: 13px; }
 #note-mode { flex: none; }
 #note-mode button { padding: 0; width: 44px; }
-#note-mode svg, #note-ai svg, #note-acts svg { width: 18px; height: 18px; }
+#note-mode svg, :is(#note-ai,#note-type,#note-acts) svg { width: 18px; height: 18px; }
+#note-type { flex: none; min-width: 44px; padding: 0; }
+#note-words, #type-bar, #type-guide { display: none; }
 #note-ai { flex: none; min-width: 44px; padding: 0; color: var(--accent); }
 #note-clash:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 20px 10px; padding: 14px 16px; border-radius: 16px; background: color-mix(in oklab,var(--accent) 12%,var(--card)); }
 #note-clash p { flex: 1 0 100%; }
@@ -1421,7 +1423,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-tools button { flex: none; min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
 #note-tools button:hover { color: var(--ink); }
 #note-tools svg { width: 18px; height: 18px; }
-#note-area, #note-read { flex: 1; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding: 10px max(30px,calc(50% - 370px)) 40px 30px; font: 17px/1.65 var(--serif); }
+#note-area, #note-read { flex: 1; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding: 10px max(30px,calc(50% - 370px)) 40px 30px; font: 17px/1.65 var(--note,var(--serif)); }
 #note-area { position: relative; outline: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 #note-area.empty::before { content: attr(data-placeholder); position: absolute; color: var(--soft); pointer-events: none; }
 /* The editor: a sign of Markdown (.m) shows only when the cursor touches its part (.on). */
@@ -1458,7 +1460,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-read { overflow-wrap: anywhere; border-radius: 14px; }
 #note-read[hidden] { display: none; }
 #note-read>*+* { margin-top: .8em; }
-#note-read :is(h2,h3,h4,h5,h6) { font: 600 1.05em/1.3 var(--serif); margin-top: 1.4em; }
+#note-read :is(h2,h3,h4,h5,h6) { font: 600 1.05em/1.3 var(--note,var(--serif)); margin-top: 1.4em; }
 #note-read>:first-child { margin-top: 0; }
 #note-read [data-level="1"] { font-size: 1.5em; }
 #note-read [data-level="2"] { font-size: 1.28em; }
@@ -1540,8 +1542,46 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
   #note-close { order: 0; }
   #note-mode { order: 3; margin-left: 12px; }
   #note-say { order: 4; }
-  #note-ai, #note-acts { order: 3; }
+  #note-ai, #note-type, #note-acts { order: 3; }
   #note-tools { padding-inline: 10px; }
   #note-area, #note-read { padding-inline: 20px; }
   #note-back:not([hidden]) { padding-inline: 20px; }
 }
+
+/* The typewriter (typewriter.js): only the note is on the screen. --at is the height of the typing line. */
+.typewriter { --at: 50vh; --wood: color-mix(in oklab,var(--ink) 80%,var(--accent)); }
+.typewriter[data-theme=dark] { --wood: var(--desk); }
+.typewriter body { visibility: hidden; }
+.typewriter :is(#note-main,.toast,dialog,[popover]) { visibility: visible; }
+.typewriter #note-main { position: fixed; inset: 0; z-index: 30; border-radius: 0; box-shadow: none; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%,var(--wood),color-mix(in oklab,var(--wood) 60%,#000)); }
+.typewriter :is(#note-close,#note-mode,#note-ai,#note-acts,#note-tools,#note-back) { display: none; }
+.typewriter #note-head { position: absolute; inset: 0 0 auto; z-index: 2; padding: 18px 24px; background: linear-gradient(color-mix(in oklab,var(--wood) 80%,#000),#0000); transition: opacity .5s var(--glide); }
+.typewriter #note-title { max-width: 420px; margin-right: auto; font-size: 18px; }
+.typewriter:not([data-theme=dark]) #note-head { --ink: #fff; --soft: #ffffffd9; color: #fff; }
+.typewriter #note-words { display: block; font-size: 13px; font-variant-numeric: tabular-nums; }
+.typewriter.types #note-head:not(:focus-within) { opacity: 0; }
+.typewriter.types #note-main { cursor: none; }
+.typewriter #note-clash:not([hidden]) { position: absolute; inset: 84px 0 auto; z-index: 3; width: min(640px,calc(100% - 32px)); margin: 0 auto; }
+.typewriter #note-edit { align-items: center; }
+/* The paper starts above the first line, and it has no end. */
+.typewriter #note-area {
+  width: min(820px,100%);
+  padding: calc(var(--at) - 16px) 96px calc(100vh - var(--at) - 16px);
+  font-size: 20px;
+  line-height: 1.7;
+  color: var(--page-ink);
+  caret-color: var(--accent);
+  background: linear-gradient(#0000 calc(var(--at) - 96px),var(--page) 0) local;
+  scrollbar-width: none;
+  text-shadow: 0 0 .5px currentColor;
+  transition: translate .1s ease-out;
+}
+.typewriter #note-area.back { transition: translate .38s var(--glide); }
+.typewriter.types #note-area { cursor: none; }
+.typewriter[data-dim=on] #note-area .line { opacity: .42; transition: opacity .3s; }
+.typewriter[data-dim=on] #note-area .line.now { opacity: 1; transition: none; }
+/* The metal guide on the two sides of the next letter. */
+.typewriter #note-main.moves #type-guide { display: block; position: absolute; z-index: 1; left: 50%; top: calc(var(--at) + 18px); width: 64px; height: 7px; margin-left: -32px; border: solid color-mix(in oklab,var(--page-ink) 45%,transparent); border-width: 0 2px 2px; border-radius: 0 0 5px 5px; pointer-events: none; }
+/* The type bar that hits the paper. */
+.typewriter #type-bar { display: block; position: absolute; z-index: 1; top: calc(var(--at) + 12px); width: 5px; height: 130px; margin-left: -8px; border-radius: 3px; opacity: 0; transform-origin: 50% 100%; background: linear-gradient(color-mix(in oklab,var(--page-ink) 85%,transparent),color-mix(in oklab,var(--page-ink) 30%,transparent)); pointer-events: none; }
+@media (max-width:899px) { .typewriter #note-area { padding-inline: max(22px,6vw); font-size: 18px; } }

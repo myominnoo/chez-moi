@@ -460,6 +460,45 @@ async function ownNotes() {
     await until(() => !dir(), 'the Archive again');
     return same([gone, closed, text, other], ['', true, 'My new text', `Text of ${had[2]}`]);
   });
+  await check('the typewriter shows only the note, keeps the typing line, and has switches', async () => {
+    const root = document.documentElement, button = $('#note-type'), set = (k, v) => $(`#settings [data-set=${k}] [value=${v}]`).click(), face = () => getComputedStyle(area).fontFamily;
+    await seen('Other');
+    mode('edit');
+    const was = area.value, faces = [face().includes('American Typewriter')];
+    set('noteface', 'sans'); faces.push(face().includes('system-ui')); set('noteface', 'type');
+    let made = 0;
+    const real = AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource = function () { made++; return real.call(this); };
+    const key = k => { made = 0; area.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); return made > 0; };
+    const middle = () => { const r = area.caret().getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 4; };
+    try {
+      const before = key('a');
+      button.click();
+      // The side menu can go away with a transition.
+      await until(() => getComputedStyle($('#side-nav')).visibility === 'hidden', 'only the note');
+      const only = [getComputedStyle($('#side-nav')).visibility, getComputedStyle($('#note-main')).visibility, $('#note-main').offsetWidth === innerWidth, $('#note-main').offsetHeight === innerHeight];
+      const inside = key('a');
+      for (let i = 0; i < 30; i++) area.edit(area.selectionEnd, area.selectionEnd, `Line ${i}\n`);
+      await until(middle, 'the typing line');
+      const near = $$('#note-area .line.now').length;
+      if (!narrow && !matchMedia('(prefers-reduced-motion:reduce)').matches) await until(() => Math.abs(area.caret().getBoundingClientRect().left - innerWidth / 2) < 3, 'the paper');
+      set('sound', 'off');
+      const quiet = key('a');
+      set('sound', 'all');
+      area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      const left = [root.classList.contains('typewriter'), area.style.translate, $$('#note-area .line.now').length], every = key('a');
+      button.click();
+      set('write', 'off');
+      const off = [root.classList.contains('typewriter'), button.hidden, key('a')];
+      return same([faces, before, only, inside, near, quiet, left, every, off], [[true, true], false, ['hidden', 'visible', true, true], true, 1, false, [false, '', 0], true, [false, true, false]]);
+    } finally {
+      AudioContext.prototype.createBufferSource = real;
+      set('write', 'on'); set('sound', 'mode');
+      input(area, was);
+      area.blur();
+      await until(async () => await body('Health/Food/Other.md') === was, 'the old text');
+    }
+  });
   await check('a text that was not saved comes back', async () => {
     const key = `libraryNotes-${JSON.parse(await read('.chez-moi/library.json')).id}`;
     localStorage[key] = JSON.stringify({ 'Lines.md': { text: 'a\nb\nc\nlost', base: 'a\nb\nc' } });

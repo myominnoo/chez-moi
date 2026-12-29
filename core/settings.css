@@ -66,6 +66,8 @@
   mask: linear-gradient(#000 75%,#0000 98%);
 }
 #set-sample p { font-size: inherit; color: var(--page-ink); margin: 0; }
+#type-more:not([hidden]) { display: grid; gap: 18px; max-width: 460px; margin-top: 18px; }
+#type-more>* { margin-block: 0; }
 #look-row { max-width: 460px; display: grid; gap: 8px; margin-bottom: 18px; }
 #look-row label { font-size: 14px; color: var(--soft); }
 #look-row input { margin-top: 6px; color: var(--ink); }

@@ -8,7 +8,7 @@ const icon = new URL('../icons/icon-192.png', import.meta.url).href;
 document.body.insertAdjacentHTML('beforeend', `
 <dialog id="settings" class="dialog settings" aria-labelledby="set-title">
   <nav class="settings-nav" aria-labelledby="set-title"><h2 id="set-title">Settings</h2>
-    ${part('look', 'a-large-small', 'Appearance')}${part('folders', 'folder', 'Folders')}${part('reading', 'book-open', 'Reading')}${part('goals', 'target', 'Goals')}
+    ${part('look', 'a-large-small', 'Appearance')}${part('folders', 'folder', 'Folders')}${part('reading', 'book-open', 'Reading')}${part('notes', 'notebook-pen', 'Notes')}${part('goals', 'target', 'Goals')}
     ${part('ai', 'sparkles', 'AI')}${part('apps', 'external-link', 'Apps')}${part('help', 'circle-question-mark', 'Help')}${part('about', 'info', 'About')}
   </nav>
   <div class="settings-main">
@@ -54,6 +54,19 @@ document.body.insertAdjacentHTML('beforeend', `
         <p id="look-bad" role="alert" hidden>The address was not saved. It must start with https:// and have %s where the word goes.</p>
         <p id="look-help">%s is the place of the word. The app sends only the word that you look up. Clear the box to use MyOrdbok again.</p></div>
       </div></details>
+      </div>
+    </section>
+    <section data-page="notes">
+      <fieldset><legend>Typeface</legend><div class="seg pairs" data-set="noteface"></div></fieldset>
+      <fieldset><legend>Typewriter</legend><div class="seg" data-set="write"><button value="on">On</button><button value="off">Off</button></div></fieldset>
+      <p>The typewriter is a full-screen page with only your note. Click the keyboard button in a note to start it. Press Esc to leave it.</p>
+      <div id="type-more">
+      <fieldset><legend>Sound of the keys</legend><div class="seg" data-set="sound"><button value="mode">In the typewriter</button><button value="all">In all notes</button><button value="off">Off</button></div></fieldset>
+      <div class="slide">Volume <output data-out="volume"></output><input data-range="volume" type="range" min="0" max="100" step="5"></div>
+      <fieldset><legend>Paper</legend><div class="seg" data-set="paper"><button value="on">Moves as you write</button><button value="off">Stays</button></div></fieldset>
+      <fieldset><legend>Strike of each letter</legend><div class="seg" data-set="ink"><button value="on">Shown</button><button value="off">Hidden</button></div></fieldset>
+      <fieldset><legend>Other lines</legend><div class="seg" data-set="dim"><button value="on">Dim</button><button value="off">Normal</button></div></fieldset>
+      <p>If animations are off, the paper stays, and the strike does not show.</p>
       </div>
     </section>
     <section data-page="goals">
