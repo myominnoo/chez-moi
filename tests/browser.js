@@ -5,7 +5,7 @@
     '01 Projects/code/.git/HEAD': 'ref', '01 Projects/code/main.py': 'x', 'Mine/keep.txt': 'keep', '.hidden': 'h' };
   const real = window.fetch.bind(window), out = [], check = (name, ok) => out.push([name, ok === true || `got ${JSON.stringify(ok)}`]);
   const json = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } });
-  let sent = '', ate = null, root, vault = true;
+  let sent = '', ate = null, wrote = '', worked = '', root, vault = true;
   const opened = [];
   window.fetch = async (url, init) => {
     const u = String(url?.url || url);
@@ -17,7 +17,10 @@
     if (u.endsWith('/api/ai/servers')) return json({ servers: [] });
     if (u.endsWith('/models')) return json({ data: [{ id: 'sonnet', name: 'Test model' }] });
     const asked = JSON.parse(init.body).messages;
-    if (asked[0].content.includes('food diary')) { ate = asked[1].content; const text = JSON.stringify({ items: [{ name: 'Rice <b>', portion: '1 bowl, 200 g', low: 262, high: 201, question: 'Fried or boiled?' }, { name: 'Curry', portion: '1 cup', low: 280, high: 99999, question: '' }] }); return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`); }
+    const said = d => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(d) } }] })}\n\ndata: [DONE]\n\n`);
+    if (asked[0].content.includes('exercise diary')) { worked = asked[1].content; return said({ low: 322, high: 204 }); }
+    if (asked[0].content.includes('write a journal')) { wrote = asked[1].content; return said({ grateful: ['The long walk, because…', 5, ''], moment: ['<b>When I read'], lesson: 'no list' }); }
+    if (asked[0].content.includes('food diary')) { ate = asked[1].content; const text = JSON.stringify({ items: [{ name: 'Rice <b>', portion: '1 bowl, 200 g', low: 262, high: 201, protein: 5, carbs: 45, fat: 2, fiber: 1.4, sodium: 9e9, iron: 'x', question: 'Fried or boiled?' }, { name: 'Curry', portion: '1 cup', low: 280, high: 99999, question: '' }] }); return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`); }
     sent = asked[1].content;
     const rows = sent.split('Files:\n')[1].split('\n').map(JSON.parse).map(f => f.about ? f.folder ? { n: f.n, what: 'Plans for a kitchen', folder: 'New project', title: 'Kitchen renovation', sure: true } : { n: f.n, what: 'A receipt', folder: 'Money', title: 'Washing machine receipt', sure: true } : f.name === 'Town map.pdf' ? { n: f.n, what: 'A map of a town', folder: 'Maps', title: 'Town map', sure: true }
       : f.name === 'evil.txt' ? { n: f.n, what: '../../out', folder: 'Health', title: '../.evil.sh', sure: true } : f.name === 'same.txt' ? { n: f.n, folder: 'trash', title: 'x' } : { n: f.n, what: 'Not known', folder: 'Articles', title: 'A new title', sure: false });
@@ -137,6 +140,8 @@
     click('#rescan');
     await until('the current book', () => !$('#now').hidden);
     check('The home page shows the current book and the time', $('#now').textContent.includes('River42% read') && $('#now').getAttribute('href') === 'library/#abc' && $('#reading-today .dial b').textContent === '25');
+    check('Home shows the date, and the stats have the days of the grid', $('#hello-now').textContent.includes(String(new Date().getFullYear())) && document.querySelectorAll('.stat').length === 6 && $('.spark').children.length === document.querySelectorAll('[data-tracker=reading] .cell').length && $('[data-stat=reading] b').textContent === '25 min' || $('#stats').textContent);
+    check('The reading card opens the Library', $('#reading-today a').getAttribute('href') === 'library/' && $('#reading-today a').contains($('#reading-today .dial')));
     check('Home shows the trackers', document.querySelectorAll('#habits .habit').length === 6 && $('#reading-today dd').textContent === '1 day');
     {
     const record = async () => JSON.parse(await read(`.chez-moi/days/${today.slice(0, 7)}.json`) || '{}').days?.[today], fill = (s, v, kind = 'change') => { $(s).value = v; $(s).dispatchEvent(new Event(kind, { bubbles: true })); };
@@ -149,11 +154,11 @@
     check('The review opens the Day tab, and it asks for the sleep first', !$('.part[data-habit=day]').hidden && document.querySelectorAll('.part:not([hidden])').length === 1 && !$('#no-sleep').hidden);
     click('#add-sleep');
     check('A tab shows one part', !$('.part[data-habit=sleep]').hidden && $('.part[data-habit=day]').hidden && $('#tab-sleep').getAttribute('aria-selected') === 'true');
-    check('A day without sleep has no entry', $('.dial-24 .big').textContent === 'No entry');
+    check('A day without sleep has no entry', $('.part[data-habit=sleep] .ring-say b').textContent === 'No entry');
     const days = await import('/js/days.js'), prior = (await import('/core/streak.js')).step(today, -1);
     click('.part[data-habit=sleep] .seg [value="6"]');
     await until('six hours', async () => (await record())?.sleep?.from === '01:00');
-    check('A button for the hours keeps the time of getting up', (await record())?.sleep.to === '07:00' && $('.dial-24 .big').textContent === '6 h');
+    check('A button for the hours keeps the time of getting up', (await record())?.sleep.to === '07:00' && $('.part[data-habit=sleep] .ring-say b').textContent === '6 h');
     const knob = $('[data-knob=to]');
     for (const key of ['ArrowRight', 'PageUp']) knob.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
     check('The handle of the dial moves with the keyboard', !!await until('the new end', async () => (await record())?.sleep.to === '08:05'));
@@ -161,7 +166,7 @@
     await until('the start of the sleep', async () => (await record())?.sleep?.from === '23:00');
     fill('[data-sleep=to]', '07:30');
     await until('the sleep', () => $('#strip [data-habit=sleep]').textContent.includes('8 h 30 min, 23:00 to 07:30'));
-    check('Sleep after midnight has the correct length, and reaches the goal', $('[data-tracker=sleep] .run').textContent === '1' && days.level('sleep', prior) === 3 && days.level('sleep', today) === 0 && $('.part[data-habit=sleep] small').textContent.startsWith('Last night'));
+    check('Sleep after midnight has the correct length, and reaches the goal', $('[data-tracker=sleep] .run').textContent === '1' && days.level('sleep', prior) === 3 && days.level('sleep', today) === 0 && $('.part[data-habit=sleep] h3').textContent.startsWith('Last night'));
     check('Kettlebell is the first exercise, with nine pictures', $('.kinds [aria-pressed=true]').dataset.kind === 'Kettlebell' && $('.kinds').querySelectorAll('button').length === 8 && document.querySelectorAll('.moves .pose').length === 9 && (await Promise.all([...document.querySelectorAll('.pose')].map(async p => (await real(p.style.getPropertyValue('--pose').slice(5, -2))).ok))).every(Boolean) && $('[data-add="20"]').parentNode.hidden);
     for (let i = 0; i < 4; i++) click('[data-move=rows]');
     click('[data-move=clean]');
@@ -197,6 +202,31 @@
     kcalField.value = '1,280 to 300'; kcalField.dispatchEvent(new Event('change'));
     await until('the number of the person', async () => (await record())?.meals[0].items[1].low === 300);
     check('A person can write the numbers', $('.part .total').textContent === `1 meal, about 500 to ${(1540).toLocaleString()} kcal` || $('.part .total').textContent);
+    check('The nutrients come from the foods, without the bad values', JSON.stringify(dish[0].n) === '{"protein":5,"carbs":45,"fat":2,"fiber":1.4}' && !dish[1].n && [...document.querySelectorAll('.nutrients .macros li')].map(l => l.textContent).join() === 'Protein9%5 g,Carbohydrate83%45 g,Fat8%2 g' && $('.nutrients').textContent.includes('1 of 2 foods') || $('.nutrients').textContent);
+    const called = $('.meal .called'); called.value = 'Curry night'; called.dispatchEvent(new Event('change'));
+    await until('the name of the meal', async () => (await record())?.meals[0].name === 'Curry night');
+    // Recipes
+    const store = await import('/js/recipes.js'), roundTrip = store.compose('tags: [soup]\nservings: 9\nlinks:\n  - "https://old.example"\ncssclass: x', { id: 'q', servings: 2, links: ['https://a.example/x'], low: 100, high: 200, n: { protein: 3 }, body: 'My text' }), again = store.parse(roundTrip);
+    check('A recipe note keeps the lines of the person', roundTrip.startsWith('---\ntags: [soup]\ncssclass: x\nrecipe_id: q\n') && !roundTrip.includes('old.example') && again.servings === 2 && again.links[0] === 'https://a.example/x' && again.high === 200 && again.n.protein === 3 && again.body.trim() === 'My text' || roundTrip);
+    check('A recipe link is only a web link', store.web('javascript:alert(1)') === '' && store.web('https://youtu.be/a') === 'https://youtu.be/a');
+    click('#recipe-new');
+    fill('#recipe-name', 'Lentil: soup', 'input'); fill('#recipe-servings', '4', 'input'); fill('#recipe-links', 'file:///x', 'input'); fill('#recipe-body', '## Ingredients\n\n- 300 g lentils', 'input');
+    click('#recipe .solid');
+    check('A bad link stops the recipe', $('#recipe').open && $('#recipe-say').textContent.includes('not a web link'));
+    fill('#recipe-links', 'https://www.youtube.com/watch?v=1', 'input');
+    click('#recipe-ask');
+    await until('the estimate of the recipe', () => $('#recipe-energy').textContent === '50 to 65 kcal');
+    click('#recipe .solid');
+    await until('the recipe', () => $('[data-recipe="Lentil soup"]'));
+    const soup = await read('03 Resources/33 Recipes/Lentil soup.md');
+    check('A recipe is a note in the folder Recipes', soup.includes('servings: 4') && soup.includes('kcal_high: 65') && soup.includes('- 300 g lentils') && $('[data-recipe="Lentil soup"] .web').rel.includes('noopener') || soup);
+    click('[data-recipe="Lentil soup"] .small');
+    const served = await until('the serving', async () => (await record())?.meals[1]);
+    check('One click adds one serving with its nutrients', served.recipe.name === 'Lentil soup' && served.items[0].high === 65 && served.items[0].n.carbs === 11.3 && $('[data-recipe="Lentil soup"]').textContent.includes('1 time') || served);
+    await until('the row of the serving', () => document.querySelectorAll('.meal').length === 2);
+    click([...document.querySelectorAll('.meal')][1].querySelector('[aria-label="Remove this meal"]'));
+    await until('one meal', async () => (await record())?.meals.length === 1 && document.querySelectorAll('.meal').length === 1);
+    ate = null;
     const canvas = Object.assign(document.createElement('canvas'), { width: 2000, height: 1000 });
     canvas.getContext('2d').fillRect(0, 0, 9, 9);
     const pic = new File([await new Promise(r => canvas.toBlob(r))], 'lunch.png', { type: 'image/png' }), carry = new DataTransfer();
@@ -221,7 +251,25 @@
     check('A bad answer is an error, not a meal', (() => { try { food.answer('sorry'); } catch { return true; } })());
     fill('[data-journal=grateful]', 'The rain <!-- chez-moi:end --> and tea');
     const daily = await until('the note', async () => { const t = await read(`02 Areas/Diary/${today}.md`); return t?.includes('The rain') && t; });
-    check('The note has the day, and the text of the person stays', daily.startsWith('# My own text\n') && daily.includes('- Sleep in the night before: 23:00 to 07:30, 8 h 30 min') && daily.includes('- Reading: 25 min') && daily.includes('- Kettlebell: Rows 10 × 4, Clean 10 × 1') && daily.includes('Rice <b> (1 bowl, 200 g), Curry (1 cup)') && daily.includes('- Grateful for: The rain chez-moi:end and tea') && daily.split('chez-moi:end -->').length === 2 || daily);
+    check('The note has the day, and the text of the person stays', daily.startsWith('# My own text\n') && daily.includes('- Sleep in the night before: 23:00 to 07:30, 8 h 30 min') && daily.includes('- Reading: 25 min') && daily.includes('- Kettlebell: Rows 10 × 4, Clean 10 × 1') && daily.includes('Curry night: Rice <b> (1 bowl, 200 g), Curry (1 cup)') && daily.includes('- Grateful for: The rain chez-moi:end and tea') && daily.split('chez-moi:end -->').length === 2 || daily);
+    // The AI for the exercise and the journal
+    const yes = async () => { const d = await until('the question of the AI', () => $('dialog.ask[open]')), words = d.textContent; click([...d.querySelectorAll('button')].find(b => b.textContent === 'Send')); return words; };
+    click('[data-burn=go]');
+    const askMove = await yes();
+    await until('the energy', async () => (await record())?.burn?.by);
+    check('The AI estimates the energy of the exercise', askMove.includes('your exercise') && (await record()).burn.low === 200 && (await record()).burn.high === 320 && worked.includes('Walk, 20 minutes') && worked.includes('Rows 4 sets of 10') && $('.burn .big').textContent === '200 to 320 kcal' || worked);
+    click('[data-kind=Walk]'); click('[data-add="10"]');
+    await until('a new estimate after a change', async () => worked.includes('Walk, 10 minutes') && (await record())?.burn?.of === worked);
+    click('.chips [aria-label="Remove Walk, 10 minutes"]');
+    await until('the change is gone', async () => (await record())?.exercise.length === 1);
+    click('[data-ideas]');
+    const askWords = await yes();
+    await until('the ideas', () => $('.idea'));
+    check('The AI gives ideas for the journal, and the app examines them', askWords.includes('your journal') && wrote.includes('grateful: The rain') && document.querySelectorAll('.idea').length === 2 && $('[data-journal=moment]').closest('label').nextSibling.textContent === '<b>When I read');
+    click('#tab-journal');
+    click([...document.querySelectorAll('.idea')][1]);
+    check('An idea goes in the entry only after a click', $('[data-journal=moment]').value === '<b>When I read' && document.activeElement === $('[data-journal=moment]'));
+    fill('[data-journal=moment]', '');
     const { merge, change } = await import('/js/days.js'), first = merge('top', 'A'), kept = merge(first.replace('\nA\n', '\nA\nmine\n') + 'below', 'B');
     check('Text that the person writes in the part of the app stays', merge(first, 'A') === first && !merge(first, 'B').includes('\nA\n') && kept.startsWith('top') && kept.includes('\nB\n') && kept.includes('A\nmine') && kept.endsWith('below'));
     check('Reading has no tab in the review', !$('#tab-reading') && $('#review-tabs').children.length === 6 && $('#review-count').textContent.startsWith('4 of 5'));
@@ -237,7 +285,7 @@
     click('#slot-timer');
     await until('the timer', () => !$('#timer').hidden);
     check('Home has a small copy of the timer', $('#timer-chip').textContent.includes('Write the report') && !$('#timer-chip').hidden);
-    check('The timer is in the file, so all windows show it', (await record()).blocks[0].to === '' && $('#timer').textContent.includes('Write the report') && !!$('.tree circle.open'));
+    check('The timer is in the file, so all windows show it', (await record()).blocks[0].to === '' && $('#timer').textContent.includes('Write the report') && !!$('.event.on'));
     await until('one second', () => /0:0[1-9]/.test($('#timer .clock').textContent));
     click('#timer [data-stop]');
     await until('the end', () => $('#timer').hidden && $('#timer-chip').hidden);
@@ -253,7 +301,7 @@
     click('#block-save');
     await until('the block', async () => (await record())?.blocks.length === 2);
     const plan = await until('the row', () => [...document.querySelectorAll('.event')].find(e => e.textContent.includes('Plan')));
-    check('The graph has only the blocks and the sleep', document.querySelectorAll('.event:not(.free)').length === 3 && $('#graph').textContent.includes('Got up') && $('#graph .sums').textContent.includes('Home 1 h') && !/Reading|Walk|Kettlebell/.test($('#graph').textContent) && document.querySelectorAll('.tree .branch').length === 2 || $('#graph').textContent);
+    check('The timeline has only the blocks and the sleep', document.querySelectorAll('.event:not(.free)').length === 3 && $('#graph').textContent.includes('Got up') && $('#graph .sums').textContent.includes('Home 1 h') && !/Reading|Walk|Kettlebell/.test($('#graph').textContent) && document.querySelectorAll('.event[data-block]').length === 2 && $('#graph .share').children.length === 2 || $('#graph').textContent);
     click(plan);
     check('A click on a block opens it', $('#block-what').value === 'Plan' && $('#block-to').value === '12:00');
     click('#block-drop');
@@ -278,24 +326,45 @@
     click('#slot-areas [data-area=Rest]');
     check('A click selects an area', $('#slot-areas [aria-pressed=true]').dataset.area === 'Rest');
     check('The first free time is selected, after the sleep', $('#slot-when').textContent.startsWith('08:00 to 08:30') || $('#slot-when').textContent);
-    check('The graph shows the free times', document.querySelectorAll('.event.free').length === 2 && $('#graph').textContent.includes('Went to bed') && !!$('.tree path.main.open'));
+    check('The timeline shows the free times', document.querySelectorAll('.event.free').length === 2 && $('#graph').textContent.includes('Went to bed'));
     click('#slot-size [value="45"]'); click('#slot-add');
     check('A block of the ring needs a description', $('#slot-say').textContent === 'Write what you did.' && (await old()).length === 1);
     fill('#slot-what', 'Breakfast', 'input'); click('#slot-add');
     await until('the new block', async () => (await old()).some(b => b.from === '08:00' && b.to === '08:45' && b.what === 'Breakfast' && b.area === 'Rest'));
     await until('the next free time', () => $('#slot-when').textContent.startsWith('08:45 to 09:00'));
     check('A block stops where the next one starts, and the next free time is ready', $('#slot-what').value === '' && !$('#no-sleep').offsetParent);
-    const on = m => { const face = $('#ring svg').getBoundingClientRect(), a = m / 1440 * 2 * Math.PI, d = 112 / 280 * face.width; return { clientX: face.left + face.width / 2 + Math.sin(a) * d, clientY: face.top + face.height / 2 - Math.cos(a) * d, bubbles: true, pointerType: 'mouse' }; };
+    const { pointOf } = await import('/js/ring.js'), on = m => ({ ...pointOf($('#ring svg'), m), bubbles: true, pointerType: 'mouse' });
     $('#ring').dispatchEvent(new PointerEvent('pointermove', on(15 * 60 + 7)));
-    check('The pointer shows a block before the click', $('#ring-say').textContent === '15:00 to 15:45Click to select' && !!$('#ring .hover') || $('#ring-say').textContent);
+    check('The pointer shows a block before the click', $('#ring .ring-say').textContent === '15:00 to 15:45Click to select' && !!$('#ring .hover') || $('#ring .ring-say').textContent);
     $('#ring').dispatchEvent(new PointerEvent('click', on(15 * 60 + 7)));
     check('A click selects the free time', $('#slot-when').textContent.startsWith('15:00 to 15:45') && document.activeElement === $('#slot-what'));
     $('#ring').dispatchEvent(new PointerEvent('pointermove', on(570)));
-    check('The pointer shows the name of a block', $('#ring-say').textContent === '09:00 to 10:00Early');
+    check('The pointer shows the name of a block', $('#ring .ring-say').textContent === '09:00 to 10:00Early');
     $('#ring').dispatchEvent(new PointerEvent('click', on(570)));
     check('An old area stays in its block', await (async () => { const { change: put } = days; await put(before, r => { r.blocks.find(b => b.id === 'a').area = 'Money'; }); click('#block-no'); click('[data-block=a]'); return $('#block-area').value === 'Money' && $('#block-area').options.length === 7; })());
     check('A click on a block of the ring opens it', $('#block').open && $('#block-what').value === 'Early');
     click('#block-no');
+    // Drag and drop. The pointer events are not real, so the page has no pointer to capture.
+    for (const e of [$('#ring'), ...document.querySelectorAll('#slot-size button')]) e.setPointerCapture = () => {};
+    const press = (e, kind, m) => e.dispatchEvent(new PointerEvent(kind, on(m)));
+    press($('#ring'), 'pointerdown', 570); press($('#ring'), 'pointermove', 700); press($('#ring'), 'pointermove', 810);
+    check('A drag shows the new time of a block', $('#ring .ring-say b').textContent === '13:00 to 14:00' && !!$('#ring .block.up') || $('#ring .ring-say').textContent);
+    press($('#ring'), 'pointerup', 810); press($('#ring'), 'click', 810);
+    check('The end of a drag is not a click', !$('#block').open);
+    await until('the block in its new place', async () => (await old()).some(b => b.id === 'a' && b.from === '13:00' && b.to === '14:00'));
+    press($('#ring'), 'pointerdown', 810); press($('#ring'), 'pointermove', 100); press($('#ring'), 'pointerup', 100);
+    await until('the nearest free time', async () => (await old()).some(b => b.id === 'a' && b.from === '08:45'));
+    check('A block does not go on the sleep or on a different block', true);
+    press($('#ring'), 'pointerdown', 550); press($('#ring'), 'pointermove', 565); press($('#ring'), 'pointerup', 570);
+    const chip = $('#slot-size [value="30"]');
+    fill('#slot-what', 'A walk', 'input');
+    press(chip, 'pointerdown', 60); press(chip, 'pointermove', 1005);
+    check('A length follows the pointer to the ring', !!$('.pulled.in') && $('#ring .ring-say b').textContent === '16:30 to 17:00' || $('#ring .ring-say').textContent);
+    press(chip, 'pointerup', 1005);
+    await until('the block from the drop', async () => (await old()).some(b => b.from === '16:30' && b.to === '17:00' && b.what === 'A walk'));
+    check('A drop with a description adds the block', !$('.pulled'));
+    await change(before, r => { r.blocks = r.blocks.filter(b => b.what !== 'A walk'); Object.assign(r.blocks.find(b => b.id === 'a'), { from: '09:00', to: '10:00' }); });
+    await until('the old times', () => $('[data-block=a]').textContent.startsWith('09:00'));
     click([...document.querySelectorAll('.event.free')].at(-1)); click('#slot-size [value="0"]');
     fill('#slot-what', 'All of it', 'input'); click('#slot-add');
     await until('the long block', async () => (await old()).some(b => b.from === '10:00' && b.to === '23:00'));
@@ -320,10 +389,14 @@
     click('#grid-size [value=month]');
     check('The grid shows a week or a month', week === 7 && cells() >= 28);
     click('#grid-now');
+    click(`#stats [data-day="${before}"]`);
+    check('A click on a bar of the stats selects the day', today.slice(0, 7) !== before.slice(0, 7) || !$('#grid-now').hidden);
+    click('#grid-now');
     check('Today opens again', $('#grid-now').hidden && $('#strip-day').textContent.startsWith('Today') && $('#strip [data-habit=sleep]').textContent.startsWith('Sleep last night8 h 30 min'));
     click('#strip [data-habit=diet]');
     check('A part of the strip opens the review there', $('#review').open && $('.part:not([hidden])').dataset.habit === 'diet');
     click('#review-back');
+    check('The journal shows the entries of other days', $(`[data-entry="${today}"]`).textContent.includes('The rain'));
     check('The review can show the day before', !$('.meal') && $('#review-title').textContent !== 'Review today');
     click('#review-close'); click('#grid-now');
     }

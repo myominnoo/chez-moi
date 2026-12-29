@@ -1,16 +1,17 @@
-// The Day tab of the review: a ring of 24 hours that a person fills with time blocks, a timer, and a graph like a Git tree.
-// In the graph, the day is the main line, each area is a branch, and each block is a commit. A free time is a dotted part of the main line.
+// The Day tab of the review: a ring of 24 hours that a person fills with time blocks, the form for a block, and a timeline of the day.
+// In the timeline, the height of a bar follows the length of its time.
 import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { $, el } from '../core/dom.js';
 import { CATALOG } from '../core/catalog.js';
 import { day, span, step } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
+import { DAY, ring as makeRing } from './ring.js';
 import { change, clock, hours, length, minutes, of, all, slept } from './days.js';
-const ROW = 56, LANE = 20, LEFT = 14, REST = 'Rest', NS = 'http://www.w3.org/2000/svg';
 let shown = day();
-const LENGTHS = [5, 10, 15, 30, 45, 60], SNAP = 15, LEAST = 5, DAY = 1440, R = 112;
+const LENGTHS = [5, 10, 15, 30, 45, 60], SNAP = 15, STEP = 5, LEAST = 5;
 // The part stays, so the text of the person and the motion of the ring stay when the numbers change.
 export const dayBox = el('section', 'part');
+const sign = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const inside = s => dayBox.querySelector(s);
 const now = () => new Date().toTimeString().slice(0, 5), id = () => Math.random().toString(36).slice(2, 10);
 
@@ -78,7 +79,7 @@ function tick() {
   for (const face of [inside('#timer .clock'), $('#timer-chip .clock')]) if (face) face.textContent = `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${s >= 3600 ? two(Math.floor(s / 60) % 60) : Math.floor(s / 60)}:${two(s % 60)}`;
 }
 
-/* The graph */
+/* The timeline */
 // The blocks of one day, and the start and the end of the sleep. The other habits have their own tabs.
 export function events(k) {
   const r = of(k), out = (r.blocks || []).map(b => ({ ...b, open: !b.to, to: b.to || (k === day() ? now() : '24:00'), edit: b.id }));
@@ -88,72 +89,61 @@ export function events(k) {
   out.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
   return out;
 }
-const shape = (name, set) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); return e; };
-function graph(list) {
-  const lanes = [...new Set(list.filter(e => !e.main && e.free == null).map(e => e.area))], x = e => e.main ? LEFT : LEFT + LANE * (lanes.indexOf(e.area) + 1), y = i => i * ROW + ROW / 2;
-  const width = LEFT * 2 + LANE * lanes.length, svg = shape('svg', { width, height: list.length * ROW, viewBox: `0 0 ${width} ${list.length * ROW}`, 'aria-hidden': 'true' });
-  list.forEach((e, i) => svg.append(shape('path', { d: `M${LEFT} ${i * ROW}v${ROW}`, class: e.free != null ? 'main open' : 'main' })));
-  const marks = [];
-  list.forEach((e, i) => {
-    if (e.free != null) return;
-    if (e.main) return void marks.push(shape('circle', { cx: LEFT, cy: y(i), r: 6, class: 'main' }));
-    // The branch continues while other blocks start before its end.
-    let last = i;
-    while (list[last + 1] && list[last + 1].from < e.to) last++;
-    const cx = x(e), top = y(i) - ROW / 2, end = y(last), g = shape('g', { style: `--h:${hue(e.area)}` });
-    g.append(shape('path', { d: `M${LEFT} ${top}C${LEFT} ${top + 18} ${cx} ${top + 8} ${cx} ${y(i)}V${end}${e.open ? '' : `C${cx} ${end + 20} ${LEFT} ${end + 10} ${LEFT} ${end + ROW / 2}`}`, class: 'branch' }));
-    marks.push(Object.assign(shape('g', { style: `--h:${hue(e.area)}` })));
-    marks.at(-1).append(shape('circle', { cx, cy: y(i), r: 6, class: e.open ? 'open' : '' }));
-    if (last > i && !e.open) marks.at(-1).append(shape('circle', { cx, cy: end, r: 3 }));
-    svg.append(g);
-  });
-  svg.append(...marks);
-  return svg;
-}
 const seconds = e => e.total ?? length(e) * 60;
-// The time of each area, the longest first.
+// The time of each area, the longest first: one bar with the parts, and the numbers below it.
 export function sums(list) {
-  const by = new Map(), box = el('p', 'sums');
+  const by = new Map(), box = el('div', 'sums'), bar = el('div', 'share'), words = el('p');
   for (const e of list) if (!e.main && seconds(e)) by.set(e.area, (by.get(e.area) || 0) + seconds(e));
-  box.append(...[...by].sort((a, b) => b[1] - a[1]).map(([area, s]) => { const t = el('span', '', `${area} ${span(s)}`); t.style.setProperty('--h', hue(area)); return t; }));
+  for (const [area, s] of [...by].sort((a, b) => b[1] - a[1])) {
+    const i = el('i'), t = el('span', '', `${area} ${span(s)}`);
+    for (const x of [i, t]) x.style.setProperty('--h', hue(area));
+    i.style.flexGrow = s;
+    i.title = t.textContent;
+    bar.append(i);
+    words.append(t);
+  }
+  if (by.size) box.append(bar, words);
   return box;
 }
 function drawGraph() {
   const all = events(shown), free = hours(shown).free.filter(([a, b]) => b - a >= LEAST).map(([a, b]) => ({ free: a, from: clock(a), to: clock(b) }));
   const list = [...all, ...free].sort((a, b) => a.from.localeCompare(b.from)), rows = el('ol');
   for (const e of list) {
-    const press = e.edit || e.free != null, li = el('li'), b = el(press ? 'button' : 'div', `event${e.free != null ? ' free' : ''}`), s = seconds(e), text = el('span', 'say', e.free != null ? 'Free time' : e.main ? e.what : e.what || e.area);
+    const press = e.edit || e.free != null, li = el('li'), b = el(press ? 'button' : 'div', `event${e.free != null ? ' free' : e.main ? ' main' : ''}${e.open ? ' on' : ''}`), s = seconds(e), text = el('span', 'say', e.free != null ? 'Free time' : e.main ? e.what : e.what || e.area);
     b.style.setProperty('--h', hue(e.area || ''));
+    // A short block has space for its words, and a long block does not fill the page.
+    b.style.setProperty('--tall', `${e.main ? 40 : Math.round(44 + Math.min(76, s / 60 * .4))}px`);
     text.append(el('small', '', e.free != null ? span(s) : e.main ? `Sleep: ${span(s)}` : `${e.what ? `${e.area}, ` : ''}${e.open ? 'the timer is on' : span(s)}`));
-    b.append(el('time', '', e.main ? e.from : `${e.from}\n${e.open ? 'now' : e.to}`), text);
+    b.append(el('time', '', e.main ? e.from : `${e.from}\n${e.open ? 'now' : e.to}`), el('i'), text);
     if (press) b.type = 'button';
     if (e.edit) { b.dataset.block = e.edit; b.title = 'Change this block'; b.onclick = () => edit(e.edit); b.append(icon('pencil')); }
     if (e.free != null) { b.dataset.free = e.free; b.title = 'Select this time'; b.onclick = () => take(e.free, true); b.append(icon('plus')); }
     li.append(b);
     rows.append(li);
   }
-  const tree = el('div', 'tree');
-  tree.append(graph(list), rows);
-  inside('#graph').replaceChildren(sums(all), tree);
+  inside('#graph').replaceChildren(sums(all), rows);
 }
 
-/* The ring. Each part is a circle with one dash, so its place and its length change with motion. */
+/* The ring and the form */
 dayBox.dataset.habit = 'day';
-dayBox.innerHTML = `<div class="day-left">
+dayBox.innerHTML = `<div class="day-ring">
   <p class="soft" id="no-sleep">The sleep of this night has no entry. <button type="button" class="link" id="add-sleep">Add the sleep</button></p>
-  <div id="ring"><svg viewBox="0 0 280 280" aria-hidden="true"><g transform="rotate(-90 140 140)"></g>${[0, 6, 12, 18].map((h, i) => `<text x="${[140, 226, 140, 54][i]}" y="${[58, 144, 230, 144][i]}">${String(h).padStart(2, '0')}</text>`).join('')}</svg><div id="ring-say"><b></b><small></small></div></div>
-  <div id="timer" hidden></div>
+  <div id="timer" hidden></div></div>
   <form id="slot" novalidate>
-    <p id="slot-when" role="status"></p>
-    <div id="slot-size" role="group" aria-label="Length of the block">${[...LENGTHS, 0].map(n => `<button type="button" value="${n}"${n ? '' : ' title="All of this free time" aria-label="All of this free time"'}>${!n ? 'All' : n === 60 ? '1 h' : `${n} min`}</button>`).join('')}</div>
+    <div class="slot-head"><p id="slot-when" role="status"></p><button type="button" id="slot-timer" class="tool" aria-label="Start a timer now" title="Start a timer now">${sign('timer')}</button><button type="button" id="add-block" class="tool" aria-label="Write exact times" title="Write exact times">${sign('pencil')}</button></div>
+    <div id="slot-size" role="group" aria-label="Length of the block. Select one, or drag one to the ring">${[...LENGTHS, 0].map(n => `<button type="button" value="${n}"${n ? ' title="Select, or drag to the ring"' : ' title="All of this free time" aria-label="All of this free time"'}>${!n ? 'All' : n === 60 ? '1 h' : `${n} min`}</button>`).join('')}</div>
     <div id="slot-areas" role="group" aria-label="Area"></div>
     <label for="slot-what">What did you do?</label>
     <div class="slot-end"><input id="slot-what" maxlength="120" autocomplete="off" aria-required="true" aria-describedby="slot-say"><button id="slot-add" class="solid">Add</button></div>
     <p id="slot-say" role="alert"></p>
-    <div class="slot-more"><button type="button" id="slot-timer" class="quiet">Start a timer now</button><button type="button" id="add-block" class="quiet">Write exact times</button></div>
-  </form></div>
+    <p class="soft" id="slot-hint">Drag a length to the ring. You can also move a block in the ring.</p>
+  </form>
   <div id="graph"></div>`;
-let area = usual(localStorage.chezMoiArea), at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, parts = new Map();
+const ring = makeRing();
+ring.box.id = 'ring';
+inside('#no-sleep').after(ring.box);
+// at: the selected minute. over: the minute below the pointer. drop: the place for a length that comes from the form. held: a drag in the ring.
+let area = usual(localStorage.chezMoiArea), at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, drop = null, held = null;
 const what = inside('#slot-what'), say = inside('#slot-say');
 // The free time that has this minute.
 const freeAt = t => t == null ? null : hours(shown).free.find(([a, b]) => t >= a && t < b && b - t >= 1) || null;
@@ -170,35 +160,32 @@ function next(after = 0) {
   const { free, asleep } = hours(shown), list = free.filter(([a, b]) => b - a >= LEAST), up = asleep[0]?.[0] < 720 ? asleep[0][1] : 0;
   return (list.find(([a]) => a >= Math.max(after, up)) || list.find(([a]) => a >= up) || list[0])?.[0] ?? null;
 }
-function arc(key, from, to, kind, h) {
-  const g = inside('#ring g');
-  let c = parts.get(key);
-  if (!c) { c = shape('circle', { cx: 140, cy: 140, r: R, pathLength: DAY }); parts.set(key, c); g.append(c); }
-  c.setAttribute('class', kind);
-  if (h != null) c.style.setProperty('--h', h);
-  const n = Math.max(0, to - from);
-  c.style.strokeDasharray = `${n} ${DAY - n}`;
-  c.style.strokeDashoffset = -from;
-  c.dataset.used = '1';
+// The place for a block of this length, with its center near the minute t. Without `all`, t must be in a free time.
+function place(t, n, { skip = '', all = false } = {}) {
+  let best = null;
+  for (const [a, b] of hours(shown, skip).free) {
+    if (b - a < LEAST || (all ? b - a < n : t < a || t >= b)) continue;
+    const l = Math.min(n, b - a), from = Math.max(a, Math.min(b - l, Math.round((t - l / 2) / STEP) * STEP)), far = Math.abs(from + l / 2 - t);
+    if (!best || far < best.far) best = { from, to: from + l, far };
+  }
+  return best;
 }
 function drawRing() {
-  const { end, asleep, free, awake, tracked } = hours(shown);
-  if (!freeAt(at)) at = next(at || 0);
-  parts.forEach(c => { delete c.dataset.used; });
-  arc('base', 0, DAY, 'base');
-  free.forEach(([a, b], i) => arc(`free${i}`, a, b, 'open'));
-  asleep.forEach(([a, b], i) => arc(`sleep${i}`, a, b, 'night'));
+  const moving = held?.block && held.to ? held : null, { end, asleep, free, awake, tracked } = hours(shown, moving?.block.id);
+  if (!moving && !freeAt(at)) at = next(at || 0);
+  const list = [{ key: 'base', from: 0, to: DAY, kind: 'base' }, ...free.map(([from, to], i) => ({ key: `free${i}`, from, to, kind: 'open' })), ...asleep.map(([from, to], i) => ({ key: `sleep${i}`, from, to, kind: 'night' }))];
   // A small space between two blocks shows where one ends.
-  for (const e of events(shown).filter(e => !e.main)) { const a = minutes(e.from), b = minutes(e.to); arc(e.edit, a, Math.max(a + 2, b - 2), 'block', hue(e.area)); }
-  const hover = over != null && freeAt(over) ? startOf(over) : null, from = at == null ? null : startOf(at);
-  if (hover != null && hover !== from) arc('hover', hover, until(hover), 'hover');
-  if (from != null) arc('pick', from, until(from), 'pick');
-  for (const [key, c] of parts) if (!c.dataset.used) { c.remove(); parts.delete(key); }
-  for (const key of ['hover', 'pick']) if (parts.has(key) && parts.get(key) !== inside('#ring g').lastChild && !(key === 'hover' && parts.has('pick'))) inside('#ring g').append(parts.get(key));
-  const words = inside('#ring-say'), block = over == null ? null : events(shown).find(e => !e.main && minutes(e.from) <= over && minutes(e.to) > over);
-  const [big, small] = block ? [`${block.from} to ${block.to}`, block.what || block.area] : hover != null ? [`${clock(hover)} to ${clock(until(hover))}`, 'Click to select'] : [span(tracked * 60), `of ${span(awake * 60)} awake`];
-  words.firstChild.textContent = big;
-  words.lastChild.textContent = small;
+  for (const e of events(shown).filter(e => !e.main)) {
+    const mine = moving?.block.id === e.edit, a = mine ? moving.to.from : minutes(e.from), b = mine ? moving.to.to : minutes(e.to);
+    list.push({ key: e.edit, from: a, to: Math.max(a + 2, b - 2), kind: mine ? 'block up' : 'block', hue: hue(e.area) });
+  }
+  const from = at == null ? null : startOf(at), hover = drop || moving || held?.to ? null : over != null && freeAt(over) ? startOf(over) : null, put = drop || (!moving && held?.to) || null;
+  if (from != null && !put && !moving) list.push({ key: 'pick', from, to: until(from), kind: 'pick' });
+  if (hover != null && hover !== from) list.push({ key: 'hover', from: hover, to: until(hover), kind: 'hover' });
+  if (put) list.push({ key: 'pick', from: put.from, to: put.to, kind: 'pick up', hue: hue(area) });
+  ring.set(list);
+  const block = over == null ? null : events(shown).find(e => !e.main && minutes(e.from) <= over && minutes(e.to) > over), now = put || moving?.to;
+  ring.say(...now ? [`${clock(now.from)} to ${clock(now.to)}`, moving ? moving.block.what || moving.block.area : span((now.to - now.from) * 60)] : block ? [`${block.from} to ${block.to}`, block.what || block.area] : hover != null ? [`${clock(hover)} to ${clock(until(hover))}`, 'Click to select'] : [span(tracked * 60), `of ${span(awake * 60)} awake`]);
   inside('#slot-when').textContent = from == null ? end < LEAST ? 'The day starts now.' : 'All the time until now has a block.' : `${clock(from)} to ${clock(until(from))}, ${span((until(from) - from) * 60)}`;
   inside('#slot-add').disabled = from == null;
   inside('#slot-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.value === size));
@@ -210,26 +197,104 @@ function drawAreas() {
   if (!box.children.length) box.append(...Object.entries(AREAS).map(([a, hint]) => { const b = el('button', '', a); b.type = 'button'; b.title = hint; b.dataset.area = a; b.style.setProperty('--h', hue(a)); b.onclick = () => { area = a; drawAreas(); }; return b; }));
   for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.area === area);
 }
-// The minute below the pointer, or null when the pointer is not on the ring.
-function minuteOf(e) {
-  const b = inside('#ring svg').getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, far = Math.hypot(x, y) / b.width * 280;
-  return far < R - 24 || far > R + 24 ? null : (Math.atan2(x, -y) / 2 / Math.PI + 1) % 1 * DAY;
-}
 // The start goes to the last quarter of an hour, or to the start of the free time.
 function near(t) { const f = freeAt(t); return f ? Math.max(f[0], Math.floor(t / SNAP) * SNAP) : Math.floor(t); }
 function startRing(toSleep) {
-  const ring = inside('#ring');
-  ring.onpointermove = e => { if (e.pointerType !== 'mouse') return; const t = minuteOf(e), v = t == null ? null : near(t); ring.classList.toggle('hit', v != null && (!!freeAt(v) || !!blockAt(v))); if (v !== over) { over = v; drawRing(); } };
-  ring.onpointerleave = () => { over = null; drawRing(); };
+  const box = ring.box, FAR = 5;
   const blockAt = t => (of(shown).blocks || []).find(b => minutes(b.from) <= t && (b.to ? minutes(b.to) : hours(shown).end) > t);
-  ring.onclick = e => {
-    const t = minuteOf(e);
-    if (t == null) return;
+  // A click selects. A drag moves a block, or the selected time.
+  let moved = false;
+  box.onpointerdown = e => {
+    const t = ring.at(e), b = t == null ? null : blockAt(t), from = at == null ? null : startOf(at);
+    moved = false;
+    if (t == null || e.button) return;
+    if (b?.to) held = { block: b, t, x: e.clientX, y: e.clientY, mid: (minutes(b.from) + minutes(b.to)) / 2, length: minutes(b.to) - minutes(b.from), to: null };
+    else if (from != null && t >= from && t < until(from)) held = { t, x: e.clientX, y: e.clientY, mid: (from + until(from)) / 2, length: until(from) - from, to: null };
+    if (held) box.setPointerCapture?.(e.pointerId);
+  };
+  box.onpointermove = e => {
+    if (held) {
+      if (!held.to && Math.hypot(e.clientX - held.x, e.clientY - held.y) < FAR) return;
+      moved = true;
+      ring.hold(true);
+      const by = (ring.at(e, true) - held.t + DAY * 1.5) % DAY - DAY / 2;
+      held.to = place(held.mid + by, held.length, { skip: held.block?.id, all: true }) || held.to;
+      return drawRing();
+    }
+    if (e.pointerType !== 'mouse') return;
+    const t = ring.at(e), v = t == null ? null : near(t), b = v != null && blockAt(v);
+    box.classList.toggle('hit', v != null && (!!freeAt(v) || !!b));
+    box.classList.toggle('grab', !!b?.to);
+    if (v !== over) { over = v; drawRing(); }
+  };
+  const leave = cancel => {
+    const was = held;
+    held = null;
+    ring.hold(false);
+    if (!was?.to) return;
+    setTimeout(() => { moved = false; });
+    over = null;
+    if (cancel) return drawRing();
+    if (!was.block) return take(was.to.from);
+    const k = shown, id = was.block.id, set = { from: clock(was.to.from), to: clock(was.to.to) };
+    if (set.from === was.block.from) return drawRing();
+    change(k, r => { const b = r.blocks?.find(b => b.id === id); if (b) Object.assign(b, set); }).catch(x => { drawRing(); trouble(x); });
+  };
+  box.onpointerup = () => leave(false);
+  box.onpointercancel = () => leave(true);
+  box.onpointerleave = () => { if (!held) { over = null; drawRing(); } };
+  box.onclick = e => {
+    const t = ring.at(e);
+    if (t == null || moved) return;
     const b = blockAt(t);
     if (b) edit(b.id);
     else if (freeAt(near(t))) take(near(t), e.pointerType === 'mouse');
   };
-  inside('#slot-size').onclick = e => { const b = e.target.closest('button'); if (b) { size = +b.value; localStorage.chezMoiBlock = size; drawRing(); } };
+  // A length goes to the ring with a drag. The copy below the pointer moves without a new layout.
+  const sizes = inside('#slot-size');
+  let pulled = false;
+  sizes.onpointerdown = e => {
+    const b = e.target.closest('button'), n = +b?.value, win = dayBox.closest('dialog');
+    pulled = false;
+    if (!n || e.button) return;
+    let copy = null;
+    const go = x => {
+      if (!copy) {
+        if (Math.hypot(x.clientX - e.clientX, x.clientY - e.clientY) < FAR) return;
+        pulled = true;
+        copy = el('span', 'pulled', b.textContent);
+        copy.style.setProperty('--h', hue(area));
+        win.append(copy);
+        ring.hold(true);
+      }
+      const at = win.getBoundingClientRect(), t = ring.at(x);
+      copy.style.translate = `${x.clientX - at.left}px ${x.clientY - at.top}px`;
+      drop = t == null ? null : place(t, n);
+      copy.classList.toggle('in', !!drop);
+      drawRing();
+    };
+    const end = cancel => {
+      b.onpointermove = b.onpointerup = b.onpointercancel = null;
+      ring.hold(false);
+      const to = drop;
+      drop = null;
+      copy?.remove();
+      // Only the click that ends this drag does nothing.
+      setTimeout(() => { pulled = false; });
+      if (!copy) return;
+      if (cancel || !to) return drawRing();
+      size = n;
+      localStorage.chezMoiBlock = n;
+      take(to.from, true);
+      // With a description, the drop adds the block.
+      if (what.value.trim()) inside('#slot').requestSubmit();
+    };
+    b.setPointerCapture?.(e.pointerId);
+    b.onpointermove = go;
+    b.onpointerup = () => end(false);
+    b.onpointercancel = () => end(true);
+  };
+  inside('#slot-size').onclick = e => { const b = e.target.closest('button'); if (b && !pulled) { size = +b.value; localStorage.chezMoiBlock = size; drawRing(); } };
   what.oninput = () => { say.textContent = ''; };
   // Each block and each timer must have a description.
   const words = () => { const v = what.value.trim(); if (!v) { say.textContent = 'Write what you did.'; what.focus(); } return v; };
@@ -306,11 +371,13 @@ $('#block-form').onsubmit = e => {
 };
 
 export function drawDay(k) {
-  if (k !== shown) { shown = k; at = over = null; say.textContent = ''; }
+  if (k !== shown) { shown = k; at = over = drop = held = null; say.textContent = ''; }
   drawAreas();
   drawRing();
   drawGraph();
 }
+// The parts of the ring grow when the tab opens.
+export const enterDay = () => ring.enter();
 export { drawTimer };
 // open: shows this part in the review. toSleep: shows the sleep of the same day.
 export function startDay(open, toSleep) {
@@ -318,5 +385,5 @@ export function startDay(open, toSleep) {
   $('#timer-chip').onclick = open;
   setInterval(tick, 1000);
   // The free time and the open block grow each minute.
-  setInterval(() => { if (shown === day() && dayBox.offsetParent && !document.hidden) { drawRing(); drawGraph(); } }, 60000);
+  setInterval(() => { if (shown === day() && dayBox.offsetParent && !document.hidden && !held && !drop) { drawRing(); drawGraph(); } }, 60000);
 }

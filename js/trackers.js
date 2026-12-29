@@ -8,6 +8,7 @@ import { button } from '../core/ui.js';
 import { load, onDays, setReading } from './days.js';
 import { drawTimer, startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
+import { loadRecipes, onRecipes } from './recipes.js';
 import { drawReview, openReview, showPart, startReview } from './review.js';
 let read = {}, openGoals = () => {}, shown = day(), today = day(), share = 0, was = 0, turn = 0;
 function reading() {
@@ -17,7 +18,11 @@ function reading() {
     if (now.share !== share) { was = share; share = now.share; turn++; }
     // On Home, this button is beside the name of the grid.
     set.remove();
-    return $('#reading-today').replaceChildren(card);
+    const to = el('a', 'to-library');
+    to.href = 'library/';
+    to.title = 'Open the Library';
+    to.append(card);
+    return $('#reading-today').replaceChildren(to);
   }
   const off = el('div', 'today'), on = button('Turn on', 'clock');
   on.onclick = () => setGoals({ on: true });
@@ -35,8 +40,9 @@ export function arriveHome(again = false) {
   one('bar', $('#trackers>.bar'), 60);
   one('habits', $('#habits'), 120);
   one('cells', $('#cells'), 200, OPEN, 1100);
+  one('stats', $('#stats'), 200, FROM_RIGHT);
   $$('#strip button').forEach((b, i) => one(`habit ${i}`, b, 260 + i * 45));
-  one('reading', $('#habits+.bar'), 320);
+  one('reading', $('#habit-row+.bar'), 320);
   one('today', $('#reading-today'), 380);
   one('now', $('#now'), 440, FROM_RIGHT);
   one('line', $('#now .line i'), 600, { transform: ['scaleX(0)', 'none'] }, 900);
@@ -60,6 +66,7 @@ export function drawTrackers(seconds) {
 // Reads the days again, after a scan of the home folder.
 export async function loadTrackers() {
   await load();
+  await loadRecipes();
   draw();
 }
 export function startTrackers(open, trouble) {
@@ -69,6 +76,7 @@ export function startTrackers(open, trouble) {
   startReview(go);
   onDays(draw, trouble);
   onGoals(draw);
+  onRecipes(drawReview);
   startDay(() => openReview(day(), 'day'), () => showPart('sleep'));
   draw();
   // After midnight, the page shows the new day.

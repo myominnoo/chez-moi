@@ -5,6 +5,7 @@ import { goals } from '../core/goals.js';
 import { day, met, rule, span, step } from '../core/streak.js';
 import { doneOf, fullOf, MOVES, planOf, setsOf } from './exercise.js';
 import { home } from './home.js';
+import { MACROS, nutrients, shares } from './nutrition.js';
 const DIR = '.chez-moi/days', START = '<!-- chez-moi:start', END = '<!-- chez-moi:end -->';
 let months = new Map(), reading = {}, timers = new Map(), changed = () => {}, failed = console.error;
 
@@ -56,6 +57,8 @@ export function energy(items) {
 }
 export const kcal = e => !e ? '' : `${e[0] === e[1] ? '' : `${e[0].toLocaleString()} to `}${e[1].toLocaleString()} kcal`;
 export const eaten = r => energy((r.meals || []).flatMap(m => m.items));
+// The energy that the exercise used, as [low, high]. Only the AI or the person gives it.
+export const burned = r => r.burn?.high != null ? [r.burn.low, r.burn.high] : null;
 const FULL_DAY = 3;
 /* The hours of one day, in minutes from midnight */
 // Overlapping times become one time.
@@ -66,12 +69,13 @@ function joined(list) {
 }
 const size = list => list.reduce((n, [a, b]) => n + b - a, 0);
 // asleep: the sleep on this day. free: the times without a block, until now. awake and tracked: the totals until now.
-export function hours(k) {
+// skip: the ID of a block that does not count, while the person moves it.
+export function hours(k, skip = '') {
   const r = of(k), next = of(step(k, 1)), now = new Date(), end = k === day() ? now.getHours() * 60 + now.getMinutes() : 1440, sleep = [], cut = list => joined(list.map(([a, b]) => [Math.max(0, a), Math.min(end, b)]));
   if (slept(r)) { const a = minutes(r.sleep.from), b = minutes(r.sleep.to); sleep.push(a < b ? [a, b] : [0, b]); }
   // The night after this day is in the next record. It is on this day only when it starts before midnight.
   if (slept(next) && next.sleep.from > next.sleep.to) sleep.push([minutes(next.sleep.from), 1440]);
-  const busy = (r.blocks || []).map(b => [minutes(b.from), b.to ? minutes(b.to) : end]);
+  const busy = (r.blocks || []).filter(b => b.id !== skip).map(b => [minutes(b.from), b.to ? minutes(b.to) : end]);
   const asleep = joined(sleep), night = cut(sleep), all = cut([...sleep, ...busy]), free = [];
   let at = 0;
   for (const [a, b] of [...all, [end, end]]) { if (a > at) free.push([at, a]); at = Math.max(at, b); }
@@ -111,11 +115,14 @@ function text(k) {
   const r = of(k), d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));
   if (slept(r)) out.push(`- Sleep in the night before: ${r.sleep.from} to ${r.sleep.to}, ${span(slept(r) * 60)}`);
   if (moved(r)) out.push(`- Exercise: ${span(moved(r) * 60)} (${r.exercise.map(e => `${line(e.type)} ${e.min} min`).join(', ')})`);
+  if (burned(r)) out.push(`- Energy used in exercise: an estimate of ${kcal(burned(r))}`);
   if (setsOf(r)) out.push(`- Kettlebell: ${MOVES.filter(([id]) => r.sets[id]).map(([id, name]) => `${name} ${planOf(r).reps} × ${doneOf(r, id)}`).join(', ')}`);
   if (TRACKERS.diet.part(r)) out.push(`- Food: ${meals(r)} meals, ${d.plants || 0} fruit and vegetables, ${d.water || 0} glasses of water${eaten(r) ? `, an estimate of ${kcal(eaten(r))}` : ''}`);
+  const n = nutrients((r.meals || []).flatMap(m => m.items));
+  if (n) out.push(`- Nutrients, part of the energy: ${MACROS.map(([id, name], i) => `${name} ${shares(n)[i]}% (${Math.round(n[id] || 0)} g)`).join(', ')}`);
   if (readingOf(k)) out.push(`- Reading: ${span(readingOf(k))}`);
   if (blocks.length) out.push('', '### Time', '', ...blocks.map(b => `- ${b.from} to ${b.to} ${line(b.area)}${b.what ? `: ${line(b.what)}` : ''}`));
-  if (r.meals?.length) out.push('', '### Food', '', ...r.meals.map(m => `- ${m.at ? `${m.at} ` : ''}${m.items.map(i => line(`${i.name}${i.portion ? ` (${i.portion})` : ''}`)).join(', ') || 'Meal'}${energy(m.items) ? `: ${kcal(energy(m.items))}` : ''}`));
+  if (r.meals?.length) out.push('', '### Food', '', ...r.meals.map(m => `- ${m.at ? `${m.at} ` : ''}${m.name ? `${line(m.name)}: ` : ''}${m.recipe ? `[[${line(m.recipe.name).replace(/[\[\]|#^]/g, ' ')}]] ` : ''}${m.items.map(i => line(`${i.name}${i.portion ? ` (${i.portion})` : ''}`)).join(', ') || 'Meal'}${energy(m.items) ? `: ${kcal(energy(m.items))}` : ''}`));
   if (words(r)) out.push('', '### Journal', '', ...[['Grateful for', j.grateful], ['Meaningful moment', j.moment], ['Lesson learned', j.lesson]].filter(([, v]) => v).map(([name, v]) => `- ${name}: ${line(v)}`));
   return out.join('\n');
 }

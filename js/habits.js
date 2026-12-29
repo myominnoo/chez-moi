@@ -5,6 +5,7 @@ import { date, day, monday, step } from '../core/streak.js';
 import { button } from '../core/ui.js';
 import { level, of, row, TRACKERS } from './days.js';
 import { openReview } from './review.js';
+import { drawStats, markDay, startStats } from './stats.js';
 const ALL = Object.entries(TRACKERS), narrow = matchMedia('(max-width: 699px)');
 let shown = day(), mark = 'exercise', pick = () => {}, size = localStorage.chezMoiGrid || (narrow.matches ? 'week' : 'month');
 
@@ -27,6 +28,7 @@ const parts = new Map();
 let told = shown;
 function strip(k, id) {
   told = k;
+  markDay(k);
   $('#strip-day').textContent = k === day() ? `Today, ${long(k)}` : long(k);
   for (const [t, { name, sign, say }] of ALL) {
     if (!parts.has(t)) {
@@ -104,7 +106,9 @@ function draw(focus) {
   $('#grid-next').title = `The next ${size}`;
   $('#grid-back').setAttribute('aria-label', $('#grid-back').title);
   $('#grid-next').setAttribute('aria-label', $('#grid-next').title);
+  $('#stats-title').textContent = size === 'week' ? 'Stats for the week' : `Stats for ${first.toLocaleDateString([], { month: 'long' })}`;
   grid(focus);
+  drawStats(days(), shown);
   strip(shown, mark);
 }
 export function drawHabits(k) {
@@ -129,6 +133,7 @@ export function startHabits(go) {
   $('#grid-now').onclick = () => pick(day());
   $('#review-day').onclick = () => openReview(shown, 'day');
   $$('#grid-size button').forEach(b => { b.onclick = () => { size = localStorage.chezMoiGrid = b.value; draw(); }; });
+  startStats((k, id) => { mark = id; pick(k); }, (k, id) => k ? strip(k, id) : strip(shown, mark));
   const box = $('#cells'), at = e => e.target.closest('.cell:not(:disabled)'), id = b => b.closest('.habit').dataset.tracker;
   box.onclick = e => { const b = at(e); if (b) { mark = id(b); pick(b.dataset.day); } };
   box.ondblclick = e => { const b = at(e); if (b) open(b.dataset.day, id(b)); };

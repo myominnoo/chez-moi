@@ -38,7 +38,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Home, Folders, and the + button
 
-Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. The side menu has a line for the items to sort, only while there are items. The panel at the top has a button for Obsidian. The habit grid is above them. The day manager is in the review window. While a timer is on, Home shows a small copy of it. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
+Home uses the full width of the window. It shows the date and the time, the Reading List, and the trackers. The stats beside the habit grid have the same days, and each bar is the part of the goal. A click on the reading card opens the Library. The reading tracker and the current book with its cover are in one row. The side menu has a line for the items to sort, only while there are items. The panel at the top has a button for Obsidian. The habit grid is above them. The day manager is in the review window. While a timer is on, Home shows a small copy of it. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
 
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
@@ -64,18 +64,20 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - One file for each month has the days: `.chez-moi/days/YYYY-MM.json` in the home folder. All windows and the two addresses of the app use it.
 - The **habit grid** has one row for each habit and one column for each day, for a week or a month. The color shows how near the goal is. A strip below it shows one day in words. The pointer shows a different day, and a click selects it.
 - The **review** is one window for one day, with five tabs: Day, Sleep, Exercise, Food, and Journal. A dot on a tab shows that it has an entry. Each change is saved immediately.
-- The **Day tab** has a ring of 24 hours. Sleep is locked, and each block has the color of its area. A person selects a free time in the ring or in the graph, selects a length from 5 minutes to all of the free time, and writes a description. The description is necessary. The day has six areas: Work, Learning, Health, People, Home, and Rest. They are fewer than the folders in Areas, so a choice is quick. An old block keeps its area. A block stops where the next one starts, and then the next free time is ready.
+- The **Day tab** has three parts side by side: a ring of 24 hours, the form for a block, and a timeline. A person can drag a length to the ring, and can drag a block to a different free time. With a description, the drop adds the block.
+- The ring is in `js/ring.js`, and the Sleep tab uses the same one. It looks solid, and it is not flat, so the place of the pointer uses the same angle.
+- In the ring, Sleep is locked, and each block has the color of its area. A person selects a free time in the ring or in the graph, selects a length from 5 minutes to all of the free time, and writes a description. The description is necessary. The day has six areas: Work, Learning, Health, People, Home, and Rest. They are fewer than the folders in Areas, so a choice is quick. An old block keeps its area. A block stops where the next one starts, and then the next free time is ready.
 - The **Day row** of the grid shows the part of the awake time that has blocks. 75% gives the full color, because a person does not write each minute.
 - A night belongs to the day on which it starts. The review of today thus has the last night, and its color is in the column of yesterday. The file keeps the night in the day of getting up.
 - Reading has no tab in the review, because the Library counts it. A click on Reading shows the reading tracker.
-- **Sleep** has a dial of 24 hours with two handles, buttons for 5 to 9 hours, and two time fields. A button keeps the time of getting up.
-- **Exercise** starts with nine kettlebell exercises. The plan starts with 10 repeats and 4 sets, and a person can change the two numbers. A new day starts with the last plan, and each day keeps its own plan. All sets of the plan reach the goal. Other types use minutes. The list is in `js/exercise.js`, and the pictures are in `art/exercises/` with their license.
+- **Sleep** has the ring with two handles, and beside it buttons for 5 to 9 hours, and two time fields. A button keeps the time of getting up.
+- **Exercise** starts with nine kettlebell exercises. The plan starts with 10 repeats and 4 sets, and a person can change the two numbers. A new day starts with the last plan, and each day keeps its own plan. All sets of the plan reach the goal. Other types use minutes. The AI estimates the energy used, as a range. After the first yes, it estimates again when the exercise changes. The two weights are optional. The list is in `js/exercise.js`, and the pictures are in `art/exercises/` with their license.
 - **Food** has meals. A meal has up to 3 photos, words, or both. Three meals fill the cell of the day. There is no goal for energy.
-- The **journal** has three questions. One answer continues the streak.
+- The **journal** has three questions. One answer continues the streak. The entries of other days are beside it. The AI can give ideas from the day and the last 7 entries, and an idea goes in the entry only after a click.
 - The person sets the goals in Settings. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
 - A streak counts the days in a row with the goal. Today does not end a streak.
 - The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
-- The graph is like a Git tree. The day is the main line, each area is a branch, and each block is a commit. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.
+- The timeline has one bar for each block, with the color of its area. The height follows the time, up to a limit. A bar at the top shows the part of each area. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.
 - About one second after a change, the app writes the day to `YYYY-MM-DD.md` in the Journal. It writes only between its two marks. All other text in the note stays. If a person writes between the marks, that text moves below them.
 
 ## Food and AI
@@ -86,7 +88,9 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 4. The last meals are buttons, so the person can add them again without AI.
 
 - A local model gets a photo only if the server says that the model accepts photos. Claude and ChatGPT with an API key also get photos. Claude Code and Codex get only the words.
-- An online AI gets food data only after a yes, and the app asks again when the model changes.
+- An online AI gets food data only after a yes, and the app asks again when the model changes. The exercise and the journal have their own questions.
+- Each food has macronutrients, fiber, and six micronutrients. The app shows the part of the energy, and the part of the FDA Daily Value for adults (`js/nutrition.js`). A food without a value is not zero, and the app says so.
+- A meal can have a name and a recipe. Each recipe is one note in `03 Resources/33 Recipes`, with its links, servings, and nutrients at the top. The app changes only its own lines there. It cannot read a web page or a video, so it keeps only the link.
 - The app examines each value from the AI. A person can also write all numbers without AI.
 - If the person removes a meal, the app removes its own copies of the photos. Undo gives them back.
 - Test with a drawing of two eggs and toast (2026-12-29): LFM3 Omni 2B answered in 2 seconds, but it found only one egg. A larger model is better for photos.
@@ -193,6 +197,9 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] Habit grid for a week or a month, and a review window for one day
 - [x] Food with photos, and an estimate of the energy from AI
 - [ ] Test the estimates with photos of real meals
+- [x] Recipes with links, names for meals, and nutrients
+- [x] Energy used in exercise, and ideas for the journal, from AI
+- [x] Stats for all habits beside the grid
 - [x] Daily entry for diet, sleep, and exercise
 - [x] Reading: the time of today, the goal, the streak, and the week, on Home
 - [x] One thing I am grateful for, one meaningful moment, one lesson learned
@@ -203,7 +210,8 @@ In this test, the 2B model was better with names than with numbers in the catalo
 
 - [x] Start and stop a timer
 - [x] Add and change a time block
-- [x] Day graph like a Git tree: the day is the main line, each area is a branch, each time block is a commit
+- [x] Timeline of the day, in place of the graph like a Git tree
+- [x] Drag a length to the ring, and move a block in the ring
 - [x] Show the sleep on the graph
 - [x] Fill the day in a ring, with lengths, a necessary description, and free times on the graph
 - [x] Show the tracked time as a row of the habit grid

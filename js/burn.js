@@ -1,0 +1,68 @@
+// The energy that the exercise of one day used. The AI estimates it from the types, the minutes, the sets, and the two weights.
+import { complete, label } from '../core/ai.js';
+import { el } from '../core/dom.js';
+import { options, saveOptions } from '../core/options.js';
+import { button, trouble } from '../core/ui.js';
+import { ai } from './ai.js';
+import { agreed, jsonOf, permit, unclear } from './consent.js';
+import { burned, change, kcal, of } from './days.js';
+import { doneOf, MOVES, planOf, setsOf } from './exercise.js';
+const SYSTEM = `You estimate the energy that a person uses during exercise, for an exercise diary. Use usual MET values, the body weight, the minutes, and the work. For kettlebell sets without a time, use about 40 seconds for each set of 10 repeats, and 60 seconds of rest.
+
+Give the energy of all the exercise together, in kcal, as a range. The range must include what you do not know, such as the effort. If a weight is not known, use a wider range.
+Answer only with JSON: {"low":0,"high":0}`;
+const number = { type: 'integer', minimum: 0, maximum: 5000 }, SCHEMA = { type: 'object', properties: { low: number, high: number }, required: ['low', 'high'] }, WAIT = 3000;
+// The exercise in words. The same words mean that the estimate is still correct.
+export const work = r => [
+  ...(r.exercise || []).map(e => `${e.type}, ${e.min} minutes`),
+  ...setsOf(r) ? [`Kettlebell${options.bell ? ` of ${options.bell} kg` : ', weight not known'}: ${MOVES.filter(([id]) => doneOf(r, id)).map(([id, name]) => `${name} ${doneOf(r, id)} sets of ${planOf(r).reps}`).join(', ')}`] : [],
+  ...r.exercise?.length || setsOf(r) ? [options.weight ? `Body weight: ${options.weight} kg` : 'Body weight: not known'] : [],
+].join('\n');
+export function answer(said) {
+  const r = jsonOf(said), [low, high] = [r?.low, r?.high].map(Number).sort((a, b) => a - b);
+  if (r?.low == null || r?.high == null || !(low >= 0 && high <= 5000)) throw unclear();
+  return { low: Math.round(low / 10) * 10, high: Math.round(high / 10) * 10 };
+}
+// Gives the view, and a function that draws it again.
+export function burn(k) {
+  const box = el('div', 'burn'), say = el('p', 'big'), note = el('p', 'soft'), go = button('Estimate with AI', 'sparkles'), row = el('div', 'pair');
+  let job = null, timer, seen = work(of(k)), tried = '';
+  for (const [key, name, most] of [['weight', 'Your weight, kg', 400], ['bell', 'Kettlebell, kg', 100]]) {
+    const l = el('label', 'field', name), i = Object.assign(el('input'), { type: 'number', min: 1, max: most, step: .5, value: options[key] || '', placeholder: 'Optional' });
+    i.dataset.burn = key;
+    i.onchange = () => saveOptions({ [key]: i.validity.valid && +i.value > 0 ? +i.value : '' }).then(draw).catch(trouble);
+    l.append(i);
+    row.append(l);
+  }
+  async function estimate() {
+    const m = ai.model, text = work(of(k));
+    if (!m || !text || job) return;
+    tried = text;
+    if (!await permit(m, 'agreedMove', 'your exercise', 'your exercise of the day, and the two weights that you wrote. It gets no other data about your day.')) return;
+    job = new AbortController();
+    draw();
+    try {
+      const got = answer(await complete(m, [{ role: 'system', content: SYSTEM }, { role: 'user', content: text }], { signal: job.signal, schema: SCHEMA }));
+      job.signal.throwIfAborted();
+      // The words of the exercise show later if the person changed it after this estimate.
+      await change(k, r => { r.burn = { ...got, by: label(m), of: text }; });
+    } catch (e) { trouble(e); } finally { job = null; draw(); }
+  }
+  go.dataset.burn = 'go';
+  go.onclick = () => job ? job.abort() : estimate().catch(trouble);
+  function draw() {
+    const r = of(k), text = work(r), e = burned(r), m = ai.model, old = e && r.burn.of !== text;
+    say.textContent = !text ? 'No exercise yet' : e ? kcal(e) : 'No estimate';
+    note.textContent = job ? `${label(m)} estimates the energy…` : !text ? 'The energy shows here after an exercise.' : old ? 'The exercise changed after this estimate.' : e ? `Energy used, estimated by ${r.burn.by}.` : m ? 'The AI can estimate the energy that you used.' : 'Select an AI in Settings for an estimate.';
+    go.hidden = !m || !text || !!e && !old && !job;
+    go.lastChild.textContent = job ? 'Stop' : e ? 'Estimate again' : 'Estimate with AI';
+    // After the first yes, a change starts a new estimate. The app waits until the person stops.
+    if (text !== seen) {
+      seen = text;
+      clearTimeout(timer);
+      if (m && text && agreed(m, 'agreedMove')) timer = setTimeout(() => { const now = work(of(k)); if (box.isConnected && now && now !== tried && now !== of(k).burn?.of) estimate().catch(trouble); }, WAIT);
+    }
+  }
+  box.append(el('h4', '', 'Energy used'), say, note, go, row);
+  return { box, draw };
+}

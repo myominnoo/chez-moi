@@ -1,14 +1,17 @@
 // The review of one day in five tabs: the day, sleep, exercise, food, and the journal. Each change is saved immediately.
-import { glide, icon } from '../lib/shared-ui/js/index.js';
+import { glide } from '../lib/shared-ui/js/index.js';
 import { $, $$, el } from '../core/dom.js';
 import { goals } from '../core/goals.js';
 import { date, day, span, step } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
 import { all, change, clock, minutes, moved, of, slept, some, TRACKERS } from './days.js';
-import { dayBox, drawDay } from './daylog.js';
+import { burn } from './burn.js';
+import { dayBox, drawDay, enterDay } from './daylog.js';
 import { doneOf, FIRST, fullOf, KINDS, MOST, MOVES, picture, planOf, PLANS, setsOf, TIMES } from './exercise.js';
 import { food } from './food.js';
-const ASK = [['grateful', 'One thing I am grateful for'], ['moment', 'One meaningful moment'], ['lesson', 'One lesson learned']], HOURS = [5, 6, 7, 8, 9], R = 78, SNAP = 5, DAY = 1440;
+import { journal } from './journal.js';
+import { DAY, ring } from './ring.js';
+const HOURS = [5, 6, 7, 8, 9], SNAP = 5;
 const u = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const TABS = ['day', 'sleep', 'exercise', 'diet', 'journal'].map(id => [id, TRACKERS[id].name, TRACKERS[id].sign]);
 document.body.insertAdjacentHTML('beforeend', `<dialog id="review" class="dialog" aria-labelledby="review-title">
@@ -20,57 +23,56 @@ const win = $('#review');
 let shown = day(), update = [], tab = 'day', pick = () => {};
 const save = fn => change(shown, fn).catch(trouble);
 
-function part(id, name, sign) {
-  const box = el('section', 'part'), h = el('h3');
+function part(id) {
+  const box = el('section', 'part');
   box.dataset.habit = id;
-  h.append(icon(sign), name);
-  box.append(h);
   return box;
 }
 
-/* Sleep: a dial of 24 hours. The two handles are the start and the end, and the arc moves both. */
-const spot = t => { const a = t / DAY * 2 * Math.PI; return [100 + R * Math.sin(a), 100 - R * Math.cos(a)].map(n => n.toFixed(2)); };
+/* Sleep: the ring of 24 hours with two handles, for the start and the end. The arc between them moves both. */
+// The motion of the ring when the Sleep tab opens.
+let enterSleep = () => {};
 function sleep() {
-  const box = part('sleep', TRACKERS.sleep.name, 'moon'), k = shown, wrap = el('div', 'dial-24'), pre = el('div', 'seg'), times = el('div', 'pair');
+  const box = part('sleep'), k = shown, pre = el('div', 'seg'), times = el('div', 'pair'), side = el('div', 'stack'), knobIds = ['from', 'to'];
+  const dial = ring({ label: 'Sleep on a dial of 24 hours', knobs: [['from', 'Went to bed'], ['to', 'Got up']] }), wrap = dial.box, svg = dial.svg, knobs = knobIds.map(dial.knob);
+  enterSleep = dial.enter;
   // Without an entry, the dial starts at the times of the last night that has one.
   const week = d => date(d).toLocaleDateString([], { weekday: 'long' });
-  box.querySelector('h3').append(el('small', '', k === day() ? `Last night, ${week(step(k, -1))} to ${week(k)}` : `${week(step(k, -1))} to ${week(k)}`));
+  const title = el('h3', '', k === day() ? `Last night, ${week(step(k, -1))} to ${week(k)}` : `${week(step(k, -1))} to ${week(k)}`);
   const last = () => all().filter(d => d < k && slept(of(d))).sort().at(-1);
   let from, to, job, held = false;
   const read = () => { const s = of(k).sleep, d = last(), l = slept(of(k)) ? s : d ? of(d).sleep : { from: '23:00', to: '07:00' }; from = minutes(l.from); to = minutes(l.to); };
-  wrap.innerHTML = `<svg viewBox="0 0 200 200" role="group" aria-label="Sleep on a dial of 24 hours"><circle class="ring" cx="100" cy="100" r="${R}"/>
-    ${Array.from({ length: 24 }, (_, i) => `<path class="tick" d="M100 ${i % 6 ? 38 : 36}v4" transform="rotate(${i * 15} 100 100)"/>`).join('')}
-    <text x="100" y="54">00</text><text x="150" y="104">06</text><text x="100" y="153">12</text><text x="50" y="104">18</text>
-    <path class="arc"/><text class="big" x="100" y="99"></text><text x="100" y="115" class="when"></text>
-    ${[['from', 'Went to bed'], ['to', 'Got up']].map(([id, name]) => `<circle class="knob" data-knob="${id}" r="10" tabindex="0" role="slider" aria-label="${name}" aria-valuemin="0" aria-valuemax="${DAY - SNAP}"/>`).join('')}</svg>`;
-  const svg = wrap.querySelector('svg'), arc = svg.querySelector('.arc'), knobs = [...svg.querySelectorAll('.knob')];
   function show() {
     const n = (to - from + DAY) % DAY, is = !!slept(of(k)) || held;
     wrap.classList.toggle('none', !is);
-    arc.setAttribute('d', `M${spot(from)}A${R} ${R} 0 ${n > DAY / 2 ? 1 : 0} 1 ${spot(to)}`);
-    knobs.forEach((c, i) => { const t = i ? to : from, [x, y] = spot(t); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('aria-valuenow', t); c.setAttribute('aria-valuetext', clock(t)); });
-    svg.querySelector('.big').textContent = is ? span(n * 60) : 'No entry';
-    svg.querySelector('.when').textContent = is ? goals.sleep ? `Goal: ${goals.sleep} h` : '' : 'Drag, or select';
+    dial.set([{ key: 'base', from: 0, to: DAY, kind: 'open' }, { key: 'sleep', from, to, kind: 'asleep' }]);
+    knobs.forEach((c, i) => { const t = i ? to : from; dial.move(knobIds[i], t); c.setAttribute('aria-valuenow', t); c.setAttribute('aria-valuetext', clock(t)); });
+    dial.say(is ? span(n * 60) : 'No entry', is ? goals.sleep ? `Goal: ${goals.sleep} h` : '' : 'Drag, or select');
     pre.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', is && +b.value * 60 === n));
     times.querySelectorAll('input').forEach(i => { if (i !== document.activeElement || held) i.value = is ? clock(i.dataset.sleep === 'to' ? to : from) : of(k).sleep?.[i.dataset.sleep] || ''; });
   }
   const put = () => { clearTimeout(job); held = false; const s = { from: clock(from), to: clock(to) }; if (from !== to) change(k, r => { r.sleep = s; }).catch(trouble); else { read(); show(); } };
   const near = t => (Math.round(t / SNAP) * SNAP + DAY) % DAY;
-  // The place of the pointer on the dial, in minutes.
-  const at = e => { const b = svg.getBoundingClientRect(); return (Math.atan2(e.clientX - b.left - b.width / 2, b.top + b.height / 2 - e.clientY) / 2 / Math.PI + 1) % 1 * DAY; };
-  for (const c of [arc, ...knobs]) {
-    let start = null;
-    c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); start = { t: at(e), from, to }; if (c !== arc) c.focus(); };
-    c.onpointermove = e => {
-      if (!start) return;
-      const by = at(e) - start.t;
-      held = true;
-      if (c !== knobs[1]) from = near(start.from + by);
-      if (c !== knobs[0]) to = near(start.to + by);
-      show();
-    };
-    c.onpointerup = c.onpointercancel = () => { if (start && held) put(); start = null; };
-  }
+  // The pointer moves a handle, or the arc between the handles.
+  let start = null;
+  svg.onpointerdown = e => {
+    const c = knobs.includes(e.target) ? e.target : e.target.dataset?.key === 'sleep' ? 'arc' : null;
+    if (!c || e.button) return;
+    e.preventDefault();
+    svg.setPointerCapture(e.pointerId);
+    start = { c, t: dial.at(e, true), from, to };
+    if (c !== 'arc') c.focus();
+  };
+  svg.onpointermove = e => {
+    if (!start) return;
+    const by = dial.at(e, true) - start.t;
+    held = true;
+    dial.hold(true);
+    if (start.c !== knobs[1]) from = near(start.from + by);
+    if (start.c !== knobs[0]) to = near(start.to + by);
+    show();
+  };
+  svg.onpointerup = svg.onpointercancel = () => { dial.hold(false); if (start && held) put(); start = null; };
   knobs.forEach((c, i) => {
     c.onkeydown = e => {
       const by = { ArrowRight: SNAP, ArrowUp: SNAP, ArrowLeft: -SNAP, ArrowDown: -SNAP, PageUp: 60, PageDown: -60 }[e.key];
@@ -93,7 +95,8 @@ function sleep() {
     l.append(i);
     times.append(l);
   }
-  box.append(wrap, pre, times);
+  side.append(title, pre, times);
+  box.append(wrap, side);
   update.push(() => { if (!held) { read(); show(); } });
   return box;
 }
@@ -105,7 +108,7 @@ function planned(k) {
   return last ? of(last).plan : planOf(r);
 }
 function exercise() {
-  const box = part('exercise', TRACKERS.exercise.name, 'dumbbell'), kinds = el('div', 'kinds'), plan = el('div', 'plan'), moves = el('div', 'moves'), row = el('div', 'adds'), mins = el('div', 'adds'), chips = el('div', 'chips'), out = el('p', 'soft'), full = button('All sets', 'check'), none = button('Clear', '');
+  const box = part('exercise'), kinds = el('div', 'kinds'), plan = el('div', 'plan'), moves = el('div', 'moves'), row = el('div', 'adds'), mins = el('div', 'adds'), chips = el('div', 'chips'), out = el('p', 'soft'), full = button('All sets', 'check'), none = button('Clear', '');
   const k = shown, last = of(k).exercise?.at(-1)?.type;
   // A day with only a different exercise opens with that one.
   let kind = !setsOf(of(k)) && KINDS.includes(last) ? last : FIRST;
@@ -157,7 +160,10 @@ function exercise() {
   }
   view();
   glide(kinds, '[aria-pressed=true]');
-  box.append(kinds, plan, moves, row, mins, chips, out);
+  const main = el('div', 'stack'), side = el('div', 'stack side'), used = burn(k);
+  main.append(moves, row, mins);
+  side.append(plan, chips, out, used.box);
+  box.append(kinds, main, side);
   update.push(() => {
     const r = { ...of(k), plan: planned(k) }, sets = setsOf(r), n = moved(r), most = fullOf(r);
     for (const [key, { less, more, n }] of Object.entries(faces)) { n.textContent = r.plan[key]; less.disabled = r.plan[key] <= 1; more.disabled = r.plan[key] >= MOST[key]; }
@@ -180,23 +186,8 @@ function exercise() {
       return b;
     }));
     out.textContent = [sets || !n ? `${sets} of ${most} sets, ${r.plan.reps} repeats each` : '', n ? `${n} ${goals.move ? `of ${goals.move} ` : ''}min` : ''].filter(Boolean).join('. ');
+    used.draw();
   });
-  return box;
-}
-
-/* The journal */
-function journal() {
-  const box = part('journal', TRACKERS.journal.name, 'notebook-pen'), k = shown;
-  for (const [key, name] of ASK) {
-    const l = el('label', 'field', name), t = Object.assign(el('textarea'), { rows: 2, maxLength: 1000, value: of(k).journal?.[key] || '' });
-    t.dataset.journal = key;
-    let timer;
-    const put = () => { clearTimeout(timer); const v = t.value.trim(); if (v !== (of(k).journal?.[key] || '')) change(k, r => { r.journal = { ...r.journal, [key]: v }; }).catch(trouble); };
-    t.oninput = () => { clearTimeout(timer); timer = setTimeout(put, 900); };
-    t.onchange = put;
-    l.append(t);
-    box.append(l);
-  }
   return box;
 }
 
@@ -212,26 +203,29 @@ function show(id, focus) {
   tab = id;
   $$('#review-tabs button').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
   $$('#review .part').forEach(p => { p.hidden = p.dataset.habit !== id; });
+  if (id === 'day') enterDay();
+  if (id === 'sleep') enterSleep();
   $('#review-body').setAttribute('aria-labelledby', `tab-${id}`);
   $('#review-body').scrollTop = 0;
 }
 // Builds the parts for a different day. For the same day, only the numbers change, so the text of the person stays.
 function build() {
-  const meal = part('diet', TRACKERS.diet.name, 'apple');
+  const meal = part('diet'), diary = part('journal');
   update = [];
   $('#review-title').textContent = `Review ${shown === day() ? 'today' : date(shown).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`;
   $('#review-next').disabled = shown >= day();
-  const parts = [dayBox, sleep(), exercise(), meal, journal()];
-  update.push(food(meal, shown));
+  const parts = [dayBox, sleep(), exercise(), meal, diary];
+  update.push(food(meal, shown), journal(diary, shown, k => { document.activeElement?.blur(); shown = k; build(); pick(k); }));
   $('#review-body').replaceChildren(...parts);
-  show(tab);
   draw();
+  show(tab);
 }
 export function openReview(k, id = 'day') {
   shown = k;
   tab = id;
   build();
-  if (!win.open) win.showModal();
+  // The motion of the ring starts when the window is open.
+  if (!win.open) { win.showModal(); show(id); }
 }
 export const drawReview = () => { if (win.open) draw(); };
 export const showPart = id => show(id, true);

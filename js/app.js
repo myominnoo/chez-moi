@@ -255,8 +255,13 @@ function begin() {
   return card;
 }
 /* Start */
-const hour = new Date().getHours();
-$('#hello').textContent = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+function greet() {
+  const now = new Date(), hour = now.getHours(), put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  put($('#hello'), hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
+  put($('#hello-now'), `${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+}
+greet();
+setInterval(greet, 1000);
 glide($('#side-nav'), '[aria-current=true]');
 let offer;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; $('#install').hidden = false; });
