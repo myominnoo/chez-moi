@@ -1436,7 +1436,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 @media (max-width:699px) {
   :is(#type-lock,#type-focus) { display: inline-flex; }
   #b-focus:not(.going), #b-focus.going~#full { display: none; }
-  .viewset, #reader>header [data-light], #b-set, #b-lock, #undo span, #b-zoom span, #session span, #chapter {
+  .viewset, #reader>header [data-light], #b-set, #b-obsidian, #b-lock, #undo span, #b-zoom span, #session span, #chapter {
     display: none;
   }
   #org-tabs button { padding: 0 12px; font-size: 14px; }

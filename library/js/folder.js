@@ -9,6 +9,7 @@ import * as prefs from '../../core/prefs.js';
 import * as time from './time.js';
 import { recover } from './mover.js';
 import { fileAt, free, write, mark, nameOf, stemOf, find, dirAt } from '../../core/disk.js';
+import { visit } from '../../core/full.js';
 import { able, allow, allowed as permitted, homeFolder, onHome, partFolder } from '../../core/folders.js';
 import { ask } from '../../lib/shared-ui/js/index.js';
 // Kinds Chez Moi can file and rename but not open.
@@ -20,7 +21,7 @@ const usable = n => BOOK.test(n) || OTHER.test(n),
 
 export function initFolder({ addFiles, toast, changed, listed, openId, arrived }) {
   let state = 'none';
-  const setUp = () => { location.href = '../'; };
+  const setUp = () => visit('../');
   let folder = null, index = new Map(), scan = 0, working = false, mounting = null;
   if (!able()) $$('[data-dir]').forEach(b => b.hidden = true);
   vault.onTrouble(toast);

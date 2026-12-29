@@ -3,7 +3,7 @@ import { icon } from '../lib/shared-ui/js/index.js';
 import { $, count, el, icon as sign } from '../core/dom.js';
 import { dirOf, nameOf } from '../core/disk.js';
 import { partOf } from '../core/folders.js';
-import { button, line } from '../core/ui.js';
+import { button, line, trouble } from '../core/ui.js';
 import * as disk from './home.js';
 import { home } from './home.js';
 const SHOW = 200, FIRST = 40;
@@ -24,6 +24,7 @@ export function results(query, show) {
 // The history in its own window, which is as large as the settings. One row shows one change, and it opens to show all its files.
 document.body.insertAdjacentHTML('beforeend', `<dialog id="history" class="dialog" aria-labelledby="history-title">
   <div class="bar"><h2 id="history-title" tabindex="-1" autofocus>History</h2><button id="history-close" aria-label="Close" title="Close">${sign('x')}</button></div>
+  <input id="past-find" type="search" aria-label="Search the history" placeholder="Search a file, a folder, or a description" autocomplete="off">
   <div id="past" tabindex="0" role="group" aria-labelledby="history-title"></div></dialog>`);
 const win = $('#history');
 let most = FIRST, undo = () => {};
@@ -32,22 +33,28 @@ win.onclick = e => { if (e.target === win) win.close(); };
 export async function openPast(back) {
   undo = back;
   most = FIRST;
+  $('#past-find').value = '';
   await past();
   win.showModal();
 }
+$('#past-find').oninput = () => { most = FIRST; past().catch(trouble); };
 // After a change, an open history shows it.
 export const drawPast = async () => { if (win.open) await past(); };
 async function past() {
   const box = $('#past'), open = [...box.querySelectorAll('details[open]')].map(d => d.dataset.id);
-  const all = (await disk.history()).reverse(), list = el('div', 'folds small');
-  if (!all.length) return box.replaceChildren(el('p', 'note', 'There are no copies or moves.'));
+  const words = $('#past-find').value.toLowerCase().split(/\s+/).filter(Boolean), every = (await disk.history()).reverse(), list = el('div', 'folds small');
+  // A row matches when all the words are in its names, its description, or its date.
+  const when = b => new Date(b.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const all = every.filter(b => { const text = [b.about, when(b), b.added ? 'copied' : 'moved', b.undone && 'undone', ...b.moves.flatMap(m => [m.from, m.to])].filter(Boolean).join(' ').toLowerCase(); return words.every(w => text.includes(w)); });
+  $('#past-find').hidden = !every.length;
+  if (!all.length) return box.replaceChildren(el('p', 'note', every.length ? 'No change matches.' : 'There are no copies or moves.'));
   for (const b of all.slice(0, most)) {
     const d = el('details'), top = el('summary'), body = el('div'), ul = el('ul'), u = button(b.undone ? 'Undone' : 'Undo', 'undo-2'), one = b.moves.length === 1, to = b.folders?.length === 1 ? b.folders[0] : dirOf(b.moves[0].to), dirs = new Set(b.moves.map(m => dirOf(m.to)));
     d.name = 'past';
     d.dataset.id = b.id;
     d.open = open.includes(String(b.id));
     top.append(icon(b.added ? 'copy' : 'arrow-right'), el('span', '', `${one ? nameOf(b.moves[0].to) : count(b.moves.length, 'file')} ${b.added ? 'copied' : 'moved'} to ${b.folders?.length === 1 || dirs.size === 1 ? to.split('/').join(' › ') || home.name : count(dirs.size, 'folder')}`),
-      el('small', '', new Date(b.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })), icon('chevron-down'));
+      el('small', '', when(b)), icon('chevron-down'));
     if (b.about) ul.append(el('li', 'soft', `“${b.about}”`));
     for (const m of b.moves) ul.append(el('li', '', b.added ? m.to : `${m.from} → ${m.to}`));
     body.append(ul);

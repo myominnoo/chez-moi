@@ -1,5 +1,6 @@
 // The reading lock. Pages still turn, and nothing else answers until the Unlock button is held down for a second, or K for three.
 // It guards against stray taps and keys. A web page cannot stop someone from switching to another app.
+import { canFull, enterFull, isFull, keyboard, leaveFull } from '../../core/full.js';
 import { $ } from '../../core/dom.js';
 const root = document.documentElement, HOLD = 1000, HOLD_K = 3000;
 const HIDE = [
@@ -36,12 +37,12 @@ export function initLock({ reader, before, after }) {
     b.focus({ preventScroll: true });
     show();
     wake();
-    if (document.fullscreenEnabled && !document.fullscreenElement) {
+    if (canFull() && !isFull()) {
       ours = true;
-      await root.requestFullscreen().catch(() => { ours = false; });
+      await enterFull().catch(() => { ours = false; });
     }
     // Chrome and Edge then ask for Esc to be held, too.
-    if (on && document.fullscreenElement) navigator.keyboard?.lock?.(['Escape']).catch(() => {});
+    if (on && isFull()) keyboard()?.lock?.(['Escape']).catch(() => {});
   }
   function unlock() {
     if (!on) return;
@@ -55,10 +56,10 @@ export function initLock({ reader, before, after }) {
     for (const s of HIDE) $(s).inert = ['#contents', '#type', '#zooms', '#focus'].includes(s);
     awake?.release().catch(() => {});
     awake = null;
-    navigator.keyboard?.unlock?.();
-    go = ours && document.fullscreenElement;
+    keyboard()?.unlock?.();
+    go = ours && isFull();
     ours = false;
-    if (go) document.exitFullscreen().catch(() => {});
+    if (go) leaveFull().catch(() => {});
     after();
   }
   function hold(ms = HOLD) {

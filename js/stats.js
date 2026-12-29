@@ -31,7 +31,8 @@ export function drawStats(list, shown) {
       name.append(icon(t.sign), t.name);
       bars.append(...list.map((k, i) => { const b = el('i'); b.dataset.day = k; b.style.setProperty('--i', i); b.append(el('span')); return b; }));
       bars.setAttribute('aria-hidden', 'true');
-      const text = el('div', 'stat-say');
+      const text = el('button', 'stat-say');
+      text.title = id === 'reading' ? 'Show the reading' : 'Open this in the review';
       text.append(name, big, small);
       const side = el('div', 'stat-side');
       side.append(bars, goal);
@@ -48,10 +49,10 @@ export function drawStats(list, shown) {
 }
 // The pointer on one day of the grid shows the same day here.
 export function markDay(k) { for (const { bars } of rows.values()) for (const b of bars.children) b.classList.toggle('on', b.dataset.day === k); }
-// pick(k, id) selects a day. look(k, id) shows it for a short time, and look() goes back.
-export function startStats(pick, look) {
+// pick(k, id) selects a day. open(k, id) shows it in the review, and without k it is the selected day. look(k, id) shows it for a short time, and look() goes back.
+export function startStats(pick, look, open) {
   const box = $('#stats-rows'), at = e => { const b = e.target.closest('.spark i:not(.later)'); return b && [b.dataset.day, b.closest('.stat').dataset.stat]; };
-  box.onclick = e => { const a = at(e); if (a) pick(...a); };
+  box.onclick = e => { const a = at(e), row = e.target.closest('.stat'); if (a) pick(...a); if (row) open(a?.[0], row.dataset.stat); };
   box.onpointerover = e => { const a = at(e); if (a && e.pointerType === 'mouse') look(...a); };
   box.onpointerleave = () => look();
 }

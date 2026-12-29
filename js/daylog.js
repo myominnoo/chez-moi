@@ -81,13 +81,14 @@ function drawGraph() {
 dayBox.dataset.habit = 'day';
 dayBox.innerHTML = `<div class="day-ring"></div>
   <form id="slot" novalidate>
+    <h3 class="part-name">${sign('clock')}Time blocks</h3>
     <div class="slot-head"><p id="slot-when" role="status"></p><button type="button" id="slot-timer" class="tool" aria-label="Start a timer now" title="Start a timer now">${sign('timer')}</button><button type="button" id="add-block" class="tool" aria-label="Write exact times" title="Write exact times">${sign('pencil')}</button></div>
     <div id="slot-size" role="group" aria-label="Length of the block. Select one, or drag one to the ring">${[...LENGTHS, 0].map(n => `<button type="button" value="${n}"${n ? ' title="Select, or drag to the ring"' : ' title="All of this free time" aria-label="All of this free time"'}>${!n ? 'All' : n === 60 ? '1 h' : `${n} min`}</button>`).join('')}</div>
     <div id="slot-areas" role="group" aria-label="Area"></div>
     <label for="slot-what">What did you do?</label>
     <div class="slot-end"><input id="slot-what" maxlength="120" autocomplete="off" aria-required="true" aria-describedby="slot-say"><button id="slot-add" class="solid">Add</button></div>
     <p id="slot-say" role="alert"></p>
-    <p class="soft" id="slot-hint">Drag a length to the ring. You can also move a block in the ring. The two handles are for the sleep.</p>
+    <p class="soft" id="slot-hint">Hold <kbd>Shift</kbd> and select more lengths to add them. Drag a length to the ring, or move a block in the ring.</p>
   </form>
   <div id="graph" class="side"></div>`;
 const ring = makeRing({ label: 'The day on a dial of 24 hours', knobs: KNOBS }), night = sleepOn(ring, () => drawRing());
@@ -95,7 +96,16 @@ ring.box.id = 'ring';
 inside('.day-ring').append(ring.box, timerBox);
 inside('#slot').after(night.box);
 // at: the selected minute. over: the minute below the pointer. drop: the place for a length that comes from the form. held: a drag in the ring.
-let area = usual(localStorage.chezMoiArea), at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, drop = null, held = null;
+let area = usual(localStorage.chezMoiArea), at = null, size = +(localStorage.chezMoiBlock ?? 30), sum = split(size), over = null, drop = null, held = null;
+// The lengths that together give this size, the longest first.
+function split(n) { const out = []; for (const l of LENGTHS.toReversed()) while (n >= l) { out.push(l); n -= l; } return out; }
+// With the Shift key, a length goes on top of the lengths before it.
+function setSize(n, more = false) {
+  sum = more && n && size ? [...sum, n] : n ? [n] : [];
+  size = Math.min(DAY, sum.reduce((a, b) => a + b, 0));
+  localStorage.chezMoiBlock = size;
+  drawRing();
+}
 const what = inside('#slot-what'), say = inside('#slot-say');
 // The free time that has this minute.
 const freeAt = t => t == null ? null : hours(shown).free.find(([a, b]) => t >= a && t < b && b - t >= 1) || null;
@@ -142,7 +152,7 @@ function drawRing() {
   ring.say(...rest ? rest : now ? [`${clock(now.from)} to ${clock(now.to)}`, moving ? moving.block.what || moving.block.area : span((now.to - now.from) * 60)] : block ? [`${block.from} to ${block.to}`, block.what || block.area] : hover != null ? [`${clock(hover)} to ${clock(until(hover))}`, 'Click to select'] : [span(tracked * 60), `of ${span(awake * 60)} awake`]);
   inside('#slot-when').textContent = from == null ? end < LEAST ? 'The day starts now.' : 'All the time until now has a block.' : `${clock(from)} to ${clock(until(from))}, ${span((until(from) - from) * 60)}`;
   inside('#slot-add').disabled = from == null;
-  inside('#slot-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.value === size));
+  inside('#slot-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', size ? sum.includes(+b.value) : !+b.value));
   inside('#slot-timer').hidden = shown !== day() || !!running();
 }
 function drawAreas() {
@@ -241,8 +251,7 @@ function startRing() {
       setTimeout(() => { pulled = false; });
       if (!copy) return;
       if (cancel || !to) return drawRing();
-      size = n;
-      localStorage.chezMoiBlock = n;
+      setSize(n);
       take(to.from, true);
       // With a description, the drop adds the block.
       if (what.value.trim()) inside('#slot').requestSubmit();
@@ -252,7 +261,7 @@ function startRing() {
     b.onpointerup = () => end(false);
     b.onpointercancel = () => end(true);
   };
-  inside('#slot-size').onclick = e => { const b = e.target.closest('button'); if (b && !pulled) { size = +b.value; localStorage.chezMoiBlock = size; drawRing(); } };
+  inside('#slot-size').onclick = e => { const b = e.target.closest('button'); if (b && !pulled) setSize(+b.value, e.shiftKey); };
   what.oninput = () => { say.textContent = ''; };
   // Each block and each timer must have a description.
   const words = () => { const v = what.value.trim(); if (!v) { say.textContent = 'Write what you did.'; what.focus(); } return v; };

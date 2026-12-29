@@ -1,6 +1,6 @@
 // The sleep in the Day tab of the review. It uses the ring of the day: two handles at its edge for the start and the end.
 // The part between the handles moves both. Below the ring are buttons for the hours, and two time fields.
-import { el } from '../core/dom.js';
+import { el, icon } from '../core/dom.js';
 import { goals } from '../core/goals.js';
 import { date, day, span, step } from '../core/streak.js';
 import { trouble } from '../core/ui.js';
@@ -10,7 +10,7 @@ export const KNOBS = [['from', 'Went to bed'], ['to', 'Got up']];
 const HOURS = [5, 6, 7, 8, 9], SNAP = 5, FAR = 5;
 // redraw(): draws the ring again, while a handle moves.
 export function sleepOn(ring, redraw) {
-  const box = el('section', 'stack'), head = el('div', 'sleep-head'), title = el('h3'), total = el('b'), note = el('p', 'soft'), pre = el('div', 'seg'), times = el('div', 'pair'), knobs = KNOBS.map(([id]) => ring.knob(id));
+  const box = el('section', 'stack'), head = el('div', 'sleep-head'), title = el('span'), name = el('h3', 'part-name'), total = el('b'), note = el('p', 'soft'), pre = el('div', 'seg'), times = el('div', 'pair'), knobs = KNOBS.map(([id]) => ring.knob(id));
   let k = day(), from = 0, to = 0, job, held = false, start = null;
   const has = () => held || !!slept(of(k)), size = () => (to - from + DAY) % DAY, near = t => (Math.round(t / SNAP) * SNAP + DAY) % DAY;
   // Without an entry, the handles start at the times of the last night that has one.
@@ -54,7 +54,9 @@ export function sleepOn(ring, redraw) {
     times.append(l);
   }
   box.id = 'sleep';
-  head.append(title, total);
+  name.innerHTML = icon('moon');
+  name.append(title);
+  head.append(name, total);
   box.append(head, note, pre, times);
   return {
     box,

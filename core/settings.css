@@ -52,6 +52,7 @@
 .settings-body p a { color: var(--accent); }
 .settings-body section[data-page=about]>p { max-width: 460px; }
 #keys h3 { margin-top: 0; }
+#keys-find { width: 100%; max-width: 420px; margin-bottom: 16px; }
 #set-sample {
   height: 132px;
   overflow: hidden;

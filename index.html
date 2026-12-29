@@ -61,7 +61,7 @@
     <div id="cards" class="grid">
       <a class="card app" id="later" href="library/" hidden><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span><b>Reading List</b><small></small></span><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
     </div>
-    <section id="trackers" aria-labelledby="trackers-title"><div class="bar"><h2 id="trackers-title">Habits</h2><div class="row"><div id="timer-chip" hidden></div><button class="quiet" id="open-goals"><svg aria-hidden="true"><use href="#i-target"/></svg>Goals</button><button class="solid" id="review-day"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Review the day</button></div></div>
+    <section id="trackers" aria-labelledby="trackers-title"><div class="bar"><h2 id="trackers-title">Habits</h2><div class="row"><div id="timer-chip" hidden></div><button class="quiet" id="open-goals"><svg aria-hidden="true"><use href="#i-target"/></svg>Goals</button><button class="solid" id="review-day" data-keys="R"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Review the day</button></div></div>
       <div id="habit-row"><div id="habits" class="card"><div class="bar"><h3 id="grid-name"></h3><button id="grid-back"><svg aria-hidden="true"><use href="#i-chevron-left"/></svg></button><button id="grid-next"><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></button><button id="grid-now" class="quiet">Today</button><div class="tabs" id="grid-size" role="group" aria-label="Days in the grid"><button value="week">Week</button><button value="month">Month</button></div></div>
         <div id="cells" role="group" aria-label="Habits by day"></div>
         <p id="strip-day"></p><div id="strip"></div></div>
@@ -83,9 +83,9 @@
   </div>
   <nav id="side-nav" class="g" aria-label="Main">
     <h1><a class="brand" href="./" title="Home"><img src="icons/icon-192.png" alt="" width="38" height="38"><span class="mark">Chez <b>Moi</b></span></a></h1>
-    <button data-place="home" data-app="home" aria-current="true"><svg aria-hidden="true"><use href="#i-house"/></svg>Home</button>
-    <button data-place="folders" data-app="folders"><svg aria-hidden="true"><use href="#i-folder"/></svg>Folders</button>
-    <a href="library/" data-app="library"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</a>
+    <button data-keys="1" data-place="home" data-app="home" aria-current="true"><svg aria-hidden="true"><use href="#i-house"/></svg>Home</button>
+    <button data-keys="2" data-place="folders" data-app="folders"><svg aria-hidden="true"><use href="#i-folder"/></svg>Folders</button>
+    <a href="library/" data-keys="3" data-app="library"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</a>
     <button data-place="sort" data-app="sort" id="nav-sort" hidden><svg aria-hidden="true"><use href="#i-inbox"/></svg>To sort<b id="badge" class="count"></b></button>
     <section id="folder" aria-label="Home folder"><div class="row"><p id="folder-info" role="status"></p><button id="rescan" aria-label="Scan the folder again" title="Scan the folder again" hidden><svg aria-hidden="true"><use href="#i-refresh-cw"/></svg></button></div></section>
     <button id="install" class="quiet" hidden><svg aria-hidden="true"><use href="#i-download"/></svg>Install app</button>
@@ -93,9 +93,9 @@
   <div id="tools">
     <button id="b-menu" class="g" aria-label="Menu" title="Menu" aria-controls="side-nav" aria-expanded="false"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
     <a id="brand-top" class="brand" href="./" aria-label="Home" title="Home"><img src="icons/icon-192.png" alt="" width="44" height="44"></a>
-    <label id="find-box" class="g firm cap"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="find" type="search" aria-label="Search files and folders" placeholder="Search"></label>
-    <div class="g cap"><a id="open-obsidian" href="#" aria-label="Open Obsidian"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg></a><button data-settings aria-label="Settings" title="Settings"><svg aria-hidden="true"><use href="#i-settings"/></svg></button><button data-light aria-label="Change light" title="Change light"></button></div>
-    <button id="add" class="g" aria-label="Add files" title="Add files"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+    <label data-keys="Mod+F" id="find-box" class="g firm cap"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="find" type="search" aria-label="Search files and folders" placeholder="Search"></label>
+    <div class="g cap"><a id="open-obsidian" data-obsidian data-keys="O" href="obsidian://open" aria-label="Open Obsidian"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg></a><button data-settings data-keys="Mod+," aria-label="Settings" title="Settings"><svg aria-hidden="true"><use href="#i-settings"/></svg></button><button data-light data-keys="L" aria-label="Change light" title="Change light"></button></div>
+    <button id="add" data-keys="Mod+O" class="g" aria-label="Add files" title="Add files"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
   </div>
 </main>
 <datalist id="subs"></datalist>

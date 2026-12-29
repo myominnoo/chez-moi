@@ -134,7 +134,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <h3>Mac apps</h3>
       <p id="mac-now"></p>
     </section>
-    <section data-page="help"><div id="keys"><h3>Keyboard shortcuts</h3><div id="keys-list"></div></div></section>
+    <section data-page="help"><div id="keys"><h3>Keyboard shortcuts</h3><input id="keys-find" type="search" aria-label="Search the shortcuts" placeholder="Search the shortcuts" autocomplete="off"><p id="keys-none" role="status" hidden>No shortcut has these words.</p><div id="keys-list"></div></div></section>
     <section data-page="about">
       <div id="about-top"><img src="${icon}" alt="" width="64" height="64"><div><span class="mark">Chez <b>Moi</b></span><p id="set-version"></p></div></div>
       <p>Chez Moi keeps your folders, books, and notes in order. It works offline. Your files, notes, and reading time stay in your home folder. There is no account, no advertising, and no tracking.</p>

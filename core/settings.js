@@ -6,13 +6,14 @@ import { CATALOG } from './catalog.js';
 import { $, el } from './dom.js';
 import { homeFolder } from './folders.js';
 import { initLookup } from './lookup.js';
-import { checkVault } from './obsidian.js';
+import { checkVault, onSteps } from './obsidian.js';
 import { options, saveOptions } from './options.js';
 import './goals.js';
 import './plain.js';
 import './prompts.js';
 import { reset } from './reset.js';
 import './shortcuts.js';
+import './hints.js';
 import { once, trouble } from './ui.js';
 
 // library: { access(), name(), count() } tells about the Library folder. change() selects a different home folder. ai() looks for AI again.
@@ -40,6 +41,7 @@ export function initSettings({ library, change, ai, before }) {
   }
   const show = { ai, folders, about: version, apps: async () => checkVault(await homeFolder()) };
   const setup = settings($('#settings'), { before, onPart: name => Promise.resolve(show[name]?.()).catch(trouble) });
+  onSteps(() => setup.open('apps'));
   setup.refresh = () => { if (setup.isOpen && setup.part === 'folders') folders().catch(trouble); };
   $('#numbers').append(...CATALOG.flatMap(c => [el('dt', '', `${c.code} ${c.name}`), el('dd', '', c.about)]));
   $('#contents').checked = options.contents;

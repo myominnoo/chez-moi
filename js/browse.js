@@ -1,6 +1,7 @@
 // The columns of the Folders page. Each folder opens a new column, and a file shows a preview in the last column.
 // A person can drag an item to a different folder. A Mac app opens a file through the bridge (core/mac.js).
 import { icon } from '../lib/shared-ui/js/index.js';
+import { visit } from '../core/full.js';
 import { $, count, el, smooth } from '../core/dom.js';
 import { dirAt, extOf, fileAt, join, nameOf } from '../core/disk.js';
 import { isNote, partOf, PARTS } from '../core/folders.js';
@@ -159,7 +160,7 @@ export function browser({ noteLink, move, edit, undo }) {
     const inLibrary = home.dirs.library && path.startsWith(`${home.dirs.library}/`), note = isNote(name) && noteLink(path);
     if (inLibrary && /\.(epub|pdf)$/i.test(name)) {
       const b = button('Read in Library', 'library', 'solid');
-      b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ book: path.slice(home.dirs.library.length + 1) }); location.href = 'library/'; };
+      b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ book: path.slice(home.dirs.library.length + 1) }); visit('library/'); };
       acts.append(b);
     }
     if (note) {
@@ -170,7 +171,7 @@ export function browser({ noteLink, move, edit, undo }) {
     if (inLibrary) {
       if (/\.(epub|pdf)$/i.test(name)) {
         const b = button('Edit in Library', 'pencil');
-        b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ edit: path.slice(home.dirs.library.length + 1) }); location.href = 'library/'; };
+        b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ edit: path.slice(home.dirs.library.length + 1) }); visit('library/'); };
         acts.append(b);
       }
     } else if (f) {

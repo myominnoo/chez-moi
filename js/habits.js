@@ -132,7 +132,7 @@ export function startHabits(go) {
   $('#grid-now').onclick = () => pick(day());
   $('#review-day').onclick = () => openReview(shown, 'day');
   $$('#grid-size button').forEach(b => { b.onclick = () => { size = localStorage.chezMoiGrid = b.value; draw(); }; });
-  startStats((k, id) => { mark = id; pick(k); }, (k, id) => k ? strip(k, id) : strip(shown, mark));
+  startStats((k, id) => { mark = id; pick(k); }, (k, id) => k ? strip(k, id) : strip(shown, mark), (k, id) => open(k || shown, id));
   const box = $('#cells'), at = e => e.target.closest('.cell:not(:disabled)'), id = b => b.closest('.habit').dataset.tracker;
   box.onclick = e => { const b = at(e); if (b) { mark = id(b); pick(b.dataset.day); } };
   box.ondblclick = e => { const b = at(e); if (b) open(b.dataset.day, id(b)); };

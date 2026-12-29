@@ -1,5 +1,5 @@
 // The review of one day in four tabs: the day with the sleep, exercise, food, and the journal. Each change is saved immediately.
-import { glide } from '../lib/shared-ui/js/index.js';
+import { calm, glide, GLIDE } from '../lib/shared-ui/js/index.js';
 import { $, $$, el, icon as u } from '../core/dom.js';
 import { date, day, step } from '../core/streak.js';
 import { some, TRACKERS } from './days.js';
@@ -10,8 +10,8 @@ import { workout } from './workout.js';
 const TABS = ['day', 'exercise', 'diet', 'journal'].map(id => [id, TRACKERS[id].name, TRACKERS[id].sign]);
 document.body.insertAdjacentHTML('beforeend', `<dialog id="review" class="dialog" aria-labelledby="review-title">
   <header><h2 id="review-title" tabindex="-1" autofocus></h2><small id="review-count" role="status"></small>
-    <button id="review-back" aria-label="The day before" title="The day before">${u('chevron-left')}</button><button id="review-next" aria-label="The next day" title="The next day">${u('chevron-right')}</button><button id="review-close" aria-label="Close" title="Close">${u('x')}</button></header>
-  <div class="tabs" id="review-tabs" role="tablist" aria-label="Parts of the review">${TABS.map(([id, name, sign]) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="review-body">${u(sign)}<span>${name}</span><i></i></button>`).join('')}</div>
+    <button id="review-back" data-keys="[" aria-label="The day before" title="The day before">${u('chevron-left')}</button><button id="review-next" data-keys="]" aria-label="The next day" title="The next day">${u('chevron-right')}</button><button id="review-close" data-keys="Esc" aria-label="Close" title="Close">${u('x')}</button></header>
+  <div class="tabs" id="review-tabs" role="tablist" aria-label="Parts of the review">${TABS.map(([id, name, sign]) => `<button type="button" role="tab" id="tab-${id}" data-keys="${TABS.findIndex(t => t[0] === id) + 1}" data-tab="${id}" aria-controls="review-body">${u(sign)}<span>${name}</span><i></i></button>`).join('')}</div>
   <div id="review-body" role="tabpanel"></div></dialog>`);
 const win = $('#review');
 let shown = day(), update = [], tab = 'day', pick = () => {};
@@ -32,26 +32,35 @@ function draw() {
 }
 // The sleep is in the Day tab, and the weight is in the Exercise tab.
 const INSIDE = { sleep: 'day', weight: 'exercise' };
-function show(part, focus) {
-  const id = tab = INSIDE[part] || part;
+// The parts of a tab come in one after the other, from the side of the new tab. The distance is less than the space at the side,
+// so the page does not become wider.
+function slide(box, way) {
+  if (calm() || !win.open) return;
+  const far = innerWidth < 700 ? 14 : 28;
+  [...box.children].filter(e => e.offsetParent).forEach((e, i) => e.animate({ opacity: [0, 1], transform: [way ? `translateX(${way * far}px)` : 'translateY(16px)', 'none'] }, { duration: 560, delay: i * 60, easing: GLIDE, fill: 'backwards' }));
+}
+// way: 1 comes from the right, -1 from the left, and 0 from below.
+function show(part, focus, way) {
+  const ids = TABS.map(([id]) => id), was = tab, id = tab = INSIDE[part] || part;
   $$('#review-tabs button').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
   $$('#review .part').forEach(p => { p.hidden = p.dataset.habit !== id; });
+  slide($(`#review .part[data-habit=${id}]`), way ?? Math.sign(ids.indexOf(id) - ids.indexOf(was)));
   if (id === 'day') enterDay();
   $('#review-body').setAttribute('aria-labelledby', `tab-${id}`);
   $('#review-body').scrollTop = 0;
   if (INSIDE[part]) $(`#${part}`).scrollIntoView({ block: 'nearest' });
 }
 // Shows a different day.
-function turn(k) { document.activeElement?.blur(); shown = k; build(); pick(k); }
+function turn(k) { document.activeElement?.blur(); const way = k > shown ? 1 : -1; shown = k; build(way); pick(k); }
 // Builds the parts for a different day. For the same day, only the numbers change, so the text of the person stays.
-function build() {
+function build(way = 0) {
   $('#review-title').textContent = `Review ${shown === day() ? 'today' : date(shown).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`;
   $('#review-next').disabled = shown >= day();
   const [sport, meal, diary] = ['exercise', 'diet', 'journal'].map(part);
   update = [workout(sport, shown), food(meal, shown), journal(diary, shown, turn)];
   $('#review-body').replaceChildren(dayBox, sport, meal, diary);
   draw();
-  show(tab);
+  show(tab, false, way);
 }
 export function openReview(k, id = 'day') {
   shown = k;
@@ -75,5 +84,12 @@ export function startReview(go) {
   $('#review-back').onclick = () => turn(step(shown, -1));
   $('#review-next').onclick = () => turn(step(shown, 1));
   $('#review-close').onclick = () => win.close();
+  // The keys of the review: 1 to 4 for the tabs, and the brackets for the day.
+  win.onkeydown = e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || /^(input|textarea|select)$/.test(e.target.localName)) return;
+    const id = TABS[+e.key - 1]?.[0], b = { '[': '#review-back', ']': '#review-next' }[e.key];
+    if (id) show(id, true); else if (b) $(b).click(); else return;
+    e.preventDefault();
+  };
   win.onclick = e => { if (e.target === win) win.close(); };
 }

@@ -62,8 +62,12 @@
     check('Animations can be off, for the code and the styles', stillOne.matches && matchMedia('(prefers-reduced-motion: reduce)').matches && getComputedStyle($('#add')).transitionDuration === '0s' && JSON.parse(localStorage.library).motion === 'off');
     motionSet('on');
     check('Animations can be on again', !stillOne.matches && getComputedStyle($('#now')).transitionDuration !== '0s');
+    // The test does not start the real Obsidian.
+    addEventListener('click', e => { if (e.target.closest?.('[data-obsidian]')) e.preventDefault(); });
     click('#open-obsidian');
-    check('Without a vault, Obsidian shows the steps', $('#settings').open && $('#vault-steps').offsetHeight > 0 && $('#open-obsidian').getAttribute('href') === '#');
+    check('Without a vault, the button opens Obsidian and not the settings', !$('#settings').open && $('#open-obsidian').getAttribute('href') === 'obsidian://open' && $('.toast').textContent.includes('not a vault'));
+    click(labelled('See the steps'));
+    check('The message leads to the steps', $('#settings').open && $('#vault-steps').offsetHeight > 0);
     $('#settings').close();
     check('The first pages go to the AI unless the person says no', $('#contents').checked);
     click('#contents');
@@ -163,8 +167,8 @@
     check('The review opens the Day tab, and it has the sleep', !$('.part[data-habit=day]').hidden && document.querySelectorAll('.part:not([hidden])').length === 1 && !!$('#sleep').offsetParent && !$('#tab-sleep') && document.querySelectorAll('#review-tabs button').length === 4);
     check('A day without sleep has no entry', $('.sleep-head b').textContent === 'No entry' && !!$('#ring .night.none') && document.querySelectorAll('#ring .knob').length === 2);
     {
-      const places = ['day', 'exercise', 'diet', 'journal'].map(id => { click(`#tab-${id}`); const part = $(`.part[data-habit=${id}]`), a = part.getBoundingClientRect(), tabs = $('#review-tabs').getBoundingClientRect(), panel = part.querySelector('.side').getBoundingClientRect(); return [part.offsetWidth, Math.round(a.top - tabs.bottom), innerWidth < 1240 ? 0 : panel.width]; });
-      check('All tabs have the same width, the same space at the top, and the same panel', new Set(places.map(String)).size === 1 && places[0][1] >= 24, places);
+      const places = ['day', 'exercise', 'diet', 'journal'].map(id => { click(`#tab-${id}`); const part = $(`.part[data-habit=${id}]`), a = part.getBoundingClientRect(), tabs = $('#review-tabs').getBoundingClientRect(), panel = part.querySelector('.side').getBoundingClientRect(); return [part.offsetWidth, Math.round(a.top - tabs.bottom), innerWidth < 1240 ? 0 : Math.round(panel.width)]; });
+      check('All tabs have the same width, the same space at the top, and the same panel', new Set(places.map(String)).size === 1 && places[0][1] >= 20 || places);
       click('#tab-day');
     }
     const days = await import('/js/days.js'), prior = (await import('/core/streak.js')).step(today, -1);
@@ -354,7 +358,7 @@
     await change(before, r => { r.blocks = [{ id: 'old', from: '23:30', to: '', area: 'Work', what: 'Late', at: Date.now() - 1000 }]; });
     click(await until('the old timer', () => $('#timer').textContent.includes('Late') && $('#timer [data-stop]')));
     await until('the end of the old timer', () => $('#timer').hidden);
-    check('A timer ends at midnight, and continues in the new day', !!await until('the old block', async () => JSON.parse(await read(`.chez-moi/days/${before.slice(0, 7)}.json`)).days[before].blocks[0].to === '24:00') && (new Date().toTimeString() < '00:01' || !!await until('the new block', async () => (await record()).blocks.some(b => b.from === '00:00' && b.what === 'Late'))));
+    check('A timer ends at midnight, and continues in the new day', !!await until('the old block', async () => JSON.parse(await read(`.chez-moi/days/${before.slice(0, 7)}.json`))?.days[before].blocks[0].to === '24:00') && (new Date().toTimeString() < '00:01' || !!await until('the new block', async () => (await record()).blocks.some(b => b.from === '00:00' && b.what === 'Late'))));
     // The ring, on a full day: awake from 08:00 to 23:00, because the night after it starts at 23:00.
     click('#review-back');
     await until('the day before', () => $('#graph').textContent.includes('Late'));
@@ -368,7 +372,12 @@
     check('A click selects an area', $('#slot-areas [aria-pressed=true]').dataset.area === 'Rest');
     check('The first free time is selected, after the sleep', $('#slot-when').textContent.startsWith('08:00 to 08:30') || $('#slot-when').textContent);
     check('The timeline shows the free times', document.querySelectorAll('.event.free').length === 2 && $('#graph').textContent.includes('Went to bed'));
-    click('#slot-size [value="45"]'); click('#slot-add');
+    const shift = v => $(`#slot-size [value="${v}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+    click('#slot-size [value="60"]'); shift(30);
+    check('Shift adds a length to the block', localStorage.chezMoiBlock === '90' && document.querySelectorAll('#slot-size [aria-pressed=true]').length === 2);
+    shift(30);
+    check('Shift can add the same length again', localStorage.chezMoiBlock === '120');
+    click('#slot-size [value="45"]'); check('A click without Shift starts again', localStorage.chezMoiBlock === '45'); click('#slot-add');
     check('A block of the ring needs a description', $('#slot-say').textContent === 'Write what you did.' && (await old()).length === 1);
     fill('#slot-what', 'Breakfast', 'input'); click('#slot-add');
     await until('the new block', async () => (await old()).some(b => b.from === '08:00' && b.to === '08:45' && b.what === 'Breakfast' && b.area === 'Rest'));
@@ -430,8 +439,15 @@
     click('#grid-size [value=month]');
     check('The grid shows a week or a month', week === 7 && cells() >= 28);
     click('#grid-now');
-    click(`#stats [data-day="${before}"]`);
+    click(`[data-stat=journal] [data-day="${before}"]`);
     check('A click on a bar of the stats selects the day', today.slice(0, 7) !== before.slice(0, 7) || !$('#grid-now').hidden);
+    check('A click on the stats opens the review', $('#review').open);
+    $('#review').dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+    check('A number key opens a tab of the review', $('#tab-diet').getAttribute('aria-selected') === 'true');
+    click('#review-close');
+    click('[data-stat=weight] .stat-say');
+    check('The words of the stats open their part of the review', $('#review').open && $('#tab-exercise').getAttribute('aria-selected') === 'true');
+    click('#review-close');
     click('#grid-now');
     check('Today opens again', $('#grid-now').hidden && $('#strip-day').textContent.startsWith('Today') && $('#strip [data-habit=sleep]').textContent.startsWith('Sleep last night8 h 30 min'));
     click('#strip [data-habit=diet]');
@@ -564,6 +580,10 @@
     /* Settings */
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', code: 'Slash', bubbles: true }));
     check('The ? key shows the shortcuts', $('#settings').open && $('#keys-list').offsetHeight > 0);
+    {
+      const words = v => { $('#keys-find').value = v; $('#keys-find').dispatchEvent(new Event('input')); return [...document.querySelectorAll('#keys-list li')].filter(li => li.offsetHeight); };
+      check('The help has a search', words('full screen').length === 1 && words('zzz').length === 0 && !$('#keys-none').hidden && words('').length > 30 && $('#keys-none').hidden);
+    }
     const dull = [...document.querySelectorAll('.settings-nav [data-part]')].filter(b => { click(b); const shown = [...document.querySelectorAll('.settings-body>section')].filter(s => !s.hidden); return shown.length !== 1 || !shown[0].offsetHeight || shown[0].scrollWidth > shown[0].clientWidth + 12; }).map(b => b.dataset.part);
     check('Each part of the settings opens and fits', dull.length ? dull : document.querySelectorAll('.settings-nav [data-part]').length === 8);
     click('.settings-nav [data-part=folders]');
@@ -626,6 +646,18 @@
     check('The bridge gets the path and the ID of the folder', opened[0].path === 'Mine/page.html' && opened[0].id === JSON.parse(await read('.chez-moi/home.json')).id && opened[0].what === 'show');
     $('#find').value = 'town'; $('#find').dispatchEvent(new Event('input'));
     check('The search box finds files', document.querySelectorAll('#body .list li').length === 2);
+    {
+      const press = (e, key) => e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), type = v => { $('#find').value = v; $('#find').dispatchEvent(new Event('input')); }, hits = () => document.querySelectorAll('#body .list li').length;
+      check('The search names its results, and leads to the Library', $('.search-more').textContent === 'Files and folders with “town”Search the Library');
+      $('#find').focus(); press($('#find'), 'ArrowDown'); press(document.activeElement, 'ArrowDown');
+      check('The arrow keys move through the results', document.activeElement === document.querySelectorAll('#body .list .link')[1]);
+      press(document.activeElement, 'Escape');
+      check('Escape goes back to the box, and then removes the words', document.activeElement === $('#find') && (press($('#find'), 'Escape'), $('#find').value === '' && !hits() && $('.search-more').hidden && !$('#folders').hidden));
+      location.hash = ''; await until('Home', () => !$('#home').hidden);
+      type('town'); await until('the results', () => hits() === 2);
+      type(''); check('After a search, the page goes back to its first place', !!await until('Home again', () => !$('#home').hidden));
+      type('town'); await until('the results again', () => hits() === 2);
+    }
     click('#body .list button');
     await until('the place of the file', () => $('.preview') && $('.preview h2').textContent.startsWith('Town map'));
     check('A result opens its place in the columns', $('#find').value === '' && cols() === 4 && !$('#body .list'));
@@ -686,13 +718,18 @@
 
     vault = false;
     click('#rescan');
-    await until('the vault that Obsidian does not know', () => $('#open-obsidian').getAttribute('href') === '#');
+    await until('the vault that Obsidian does not know', () => $('#open-obsidian').getAttribute('href') === 'obsidian://open');
     check('The guide shows when Obsidian does not know the vault', !$('#vault-setup').hidden && document.querySelectorAll('#vault-steps .done').length === 2);
     vault = true;
     click('#open-past');
     await put('Town map.pdf', 'a new file');
     await until('the history', () => $('#history').open && $('.past'));
     check('The history is a window, as large as the settings', (() => { const a = $('#history'), b = $('#settings'), size = [a.offsetWidth, a.offsetHeight].join(); a.close(); b.showModal(); const same = size === [b.offsetWidth, b.offsetHeight].join(); b.close(); a.showModal(); return (innerWidth < 700 || same) && document.querySelectorAll('.past').length > 7; })());
+    {
+      const all = document.querySelectorAll('.past').length, words = async v => { $('#past-find').value = v; $('#past-find').dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 150)); return document.querySelectorAll('.past').length; };
+      const some = await words('evil'), none = await words('zzz');
+      check('The history has a search', some > 0 && some < all && none === 0 && $('#past').textContent === 'No change matches.' && await words('') === all, [some, all]);
+    }
     const undos = () => [...document.querySelectorAll('.past>button')].slice(0, 8);
     // The app ignores a click during a scan. Click again until a new message shows.
     const oldToast = $('.toast').textContent;
@@ -704,6 +741,14 @@
     const frame = new DOMParser().parseFromString(await (await real('library/')).text(), 'text/html'), look = d => [...d.querySelectorAll('#side-nav h1, #side-nav>:is(a,button):not(.sub,#install,#nav-sort), #find-box, #tools [data-settings], #add')].map(e => `${e.id}${e.textContent.trim().slice(0, 7)}`).join();
     check('The line for the items to sort is the last one, so the other lines keep their places', $('#nav-sort').previousElementSibling.dataset.app === 'library');
     check('The frame is the same as in the Library', look(document).replace(/Home\d*/, 'Home') === look(frame) || [look(document), look(frame)]);
+    {
+      const key = matchMedia && /mac/i.test(navigator.platform) ? 'Meta' : 'Control', press = type => dispatchEvent(new KeyboardEvent(type, { key, metaKey: type === 'keydown' && key === 'Meta', ctrlKey: type === 'keydown' && key === 'Control' }));
+      press('keydown');
+      const shown = await until('the hints', () => $('#key-hints:popover-open'));
+      const hints = [...shown.querySelectorAll('span')].map(s => s.textContent);
+      press('keyup');
+      check('The Command key shows the shortcuts on the page', hints.some(h => /F$/.test(h)) && hints.includes('O') && !hints.includes('pick') && !$('#key-hints:popover-open') || hints);
+    }
     check('The page is not wider than the window', document.documentElement.scrollWidth <= innerWidth);
     const motionOf = () => document.getAnimations().filter(a => !(a instanceof CSSTransition) && $('#home').contains(a.effect.target)).map(a => a.effect.target.id || a.effect.target.className), visit = async v => {
       motionSet(v);

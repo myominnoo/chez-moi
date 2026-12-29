@@ -52,7 +52,7 @@ Folders has two parts:
 
 - **Columns**, as in Finder. A person can drag a file to a different folder. A person can drag the line between two columns, and the app keeps the width. "Edit" changes the name and the folder, and "Suggest with AI" completes the two fields. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
 - **Changes from other apps** show in the columns immediately (`js/watch.js`). Chrome reports them. Without this function in the browser, the app looks again when the person comes back to the window.
-- **History**: a list of all copies and moves, with undo. A button opens it in its own window, which is as large as the settings.
+- **History**: a list of all copies and moves, with undo. A button opens it in its own window, which is as large as the settings. A search finds a file, a folder, a description, or a date.
 
 The AI gets the name, the description, and up to 1,200 characters from the first pages of a text file, a PDF, or an EPUB. A setting stops this. A scan has no text, so the app tells the person to write a description.
 
@@ -67,6 +67,8 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - The **review** is one window for one day, with four tabs: Day, Exercise, Food, and Journal. A dot on a tab shows that it has an entry. Each change is saved immediately.
 - All tabs have the same frame: the same width, the same space, and a panel of the same size on the right.
 - The **Day tab** has a ring of 24 hours with the sleep below it, the form for a block, and a timeline. A person can drag a length to the ring, and can drag a block to a different free time. With a description, the drop adds the block.
+- With the Shift key, a click on a length adds it to the lengths before it. The sleep has its own color in the ring and its own card, so it is different from the time blocks.
+- The keys 1 to 4 open the tabs of the review, and the brackets change the day. The parts of a tab come in from the side of the new tab. A click on the stats opens the review.
 - Each tab of the review has its own file: `js/daylog.js` (with `js/timer.js`), `js/sleep.js`, `js/workout.js`, `js/food.js`, and `js/journal.js`. `js/review.js` has only the window and the tabs.
 - The ring is in `js/ring.js`. It looks solid, and it is not flat, so the place of the pointer uses the same angle.
 - In the ring, each block has the color of its area. A person selects a free time in the ring or in the graph, selects a length from 5 minutes to all of the free time, and writes a description. The description is necessary. The day has six areas: Work, Learning, Health, People, Home, and Rest. They are fewer than the folders in Areas, so a choice is quick. An old block keeps its area. A block stops where the next one starts, and then the next free time is ready.
@@ -79,6 +81,13 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - **Food** has meals. A meal has up to 3 photos, words, or both. Three meals fill the cell of the day. There is no goal for energy.
 - The **journal** has three questions. One answer continues the streak. The entries of other days are beside it. The AI can give ideas from the day and the last 7 entries, and an idea goes in the entry only after a click.
 - The person sets the goals in Settings. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
+
+## The same on all pages
+
+- **Search** (`core/search.js`): Enter opens the first result, the arrow keys move through the results, and Escape removes the words. Then the page goes back to its first place. Home finds files and folders, and the Library finds books and notes. A line above the results leads to the same search on the other page.
+- **Obsidian**: the button is on all pages, and it always opens Obsidian. If the home folder is not a vault, a message leads to the steps.
+- **Full screen** (`core/full.js`): a browser ends full screen when it loads a new page. Thus, during full screen, the other page opens in a frame above the first page. The address does not change during this time.
+- **Shortcuts**: a person holds the Command key (Ctrl on Windows), and each control shows its keys (`core/hints.js`). The keys are in `data-keys`. The list in Help has a search.
 - A streak counts the days in a row with the goal. Today does not end a streak.
 - The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
 - The timeline has one bar for each block, with the color of its area. The height follows the time, up to a limit. A bar at the top shows the part of each area. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.

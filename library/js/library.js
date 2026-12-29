@@ -1,4 +1,5 @@
 // The library: every book on the shelf and in the chosen folder in one grid, plus all saved notes.
+import { searchBox } from '../../core/search.js';
 import { $, $$, el, icon } from '../../core/dom.js';
 import { coverOf as makeCover } from '../../core/cover.js';
 import * as store from './store.js';
@@ -549,15 +550,15 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
     box.replaceChildren(el('h2', '', 'Notes'), ...parts);
   }
 
-  $$('#side-nav [data-place]').forEach(b => b.onclick = () => go({ place: b.dataset.place, status: 'all' }));
+  $$('#side-nav [data-place]').forEach(b => b.onclick = () => { clear(); go({ place: b.dataset.place, status: 'all' }); });
   $$('[data-home]').forEach(b => b.onclick = () => {
-    view.q = $('#find').value = '';
+    clear();
     go({ place: 'home', status: 'all' });
   });
   $$('[data-status]').forEach(b => b.onclick = () => go({ status: b.dataset.status }));
   // Home has nothing to search, so a search there looks through every book, and clearing it goes back.
-  $('#find').oninput = e => {
-    view.q = e.target.value;
+  const find = searchBox({ what: 'Books and notes', other: ['Search the folders', '../#folders'], hits: () => $$('#shelf .open, #all-notes button.note'), set: words => {
+    view.q = words;
     if (view.place === 'home' && view.q) {
       view.place = 'all';
       came = true;
@@ -566,7 +567,13 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
       came = false;
     }
     draw();
-  };
+  } });
+  // A different place ends the search.
+  function clear() {
+    view.q = '';
+    came = false;
+    find.clear();
+  }
   $('#sort').onchange = e => {
     prefs.save('sort', e.target.value);
     go({ sort: e.target.value });
@@ -603,5 +610,5 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
     const f = r?.path ? folder.info(r.path) : r;
     return small({ path: r?.path || `x.${r?.type || 'epub'}` }, f?.cover && picture(r.path || id, f.cover));
   };
-  return { refresh, cover, ready, face, faceOf, go };
+  return { search: find.take, refresh, cover, ready, face, faceOf, go };
 }

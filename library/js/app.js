@@ -13,7 +13,9 @@ import { initChat } from './chat.js';
 import { initOrganise } from './organise.js';
 import { initEdit } from './edit.js';
 import { glide, loadIcons, setRange, shift, steppers, swap, toast } from '../../lib/shared-ui/js/index.js';
-import { common, fullscreen, mac, mod, named } from '../../core/shortcuts.js';
+import { canFull, fullscreen, isFull, onFull, visit } from '../../core/full.js';
+import { checkVault } from '../../core/obsidian.js';
+import { common, mac, mod, named } from '../../core/shortcuts.js';
 import { drawLook, full, look as settings, setLook as set, startLook } from '../../core/look.js';
 import { initSettings } from '../../core/settings.js';
 import { initLock } from './lock.js';
@@ -260,7 +262,6 @@ function leave() {
   book = bookId = null;
   reader.shown = null;
   document.title = 'Library · Chez Moi';
-  if (document.fullscreenElement) document.exitFullscreen();
   if (location.hash) history.replaceState(null, '', location.pathname);
   const show = () => {
     if (book || opening !== job) return;
@@ -410,15 +411,17 @@ reader.addEventListener('counted', e => {
   if (book && reader.shown === book) shelf.patch(bookId, { count: e.detail });
 });
 addEventListener('resize', scale);
-if (!document.fullscreenEnabled) $('#full').hidden = true;
+if (!canFull()) $('#full').hidden = true;
 $('#full').onclick = fullscreen;
-document.addEventListener('fullscreenchange', () => {
-  const on = !!document.fullscreenElement;
+const drawFull = () => {
+  const on = isFull();
   root.classList.toggle('is-full', on);
   const name = on ? 'Leave full screen' : 'Full screen';
   $('#full').title = `${name} (F)`;
   $('#full').setAttribute('aria-label', name);
-});
+};
+onFull(drawFull);
+drawFull();
 /* Keyboard. The list readers see is in shortcuts.js. */
 // Goes to the nearest entry in the contents that starts on a later or an earlier page.
 function chapter(dir) {
@@ -482,7 +485,7 @@ function keys(e) {
   }
   if ($('dialog[open]:not(#settings)')) return;
   // The shortcuts of all pages. The rest is for an open book.
-  if (common(e, { panel: setup, add: adding.open, book: !!book, go: [() => { location.href = '../'; }, () => { location.href = '../#folders'; }, () => $('[data-home]').click()] })) return;
+  if (common(e, { panel: setup, add: adding.open, book: !!book, go: [() => visit('../'), () => visit('../#folders'), () => $('[data-home]').click()] })) return;
   if (setup.isOpen || !book) return;
   if (mod(e)) {
     act = { '+': () => resize(1), '=': () => resize(1), '-': () => resize(-1), 0: () => resize(0) }[key];
@@ -648,7 +651,7 @@ const focus = initFocus(
 const setup = initSettings({
   library: { access: folder.access, name: folder.name, count: () => $('#folder-info').textContent },
   // A new home folder starts on the Home page, which creates the folders in it.
-  change: async () => { await pickHome(); location.href = '../'; },
+  change: async () => { await pickHome(); visit('../'); },
   before: () => panel(),
   ai: () => chat.link(),
 });
@@ -803,7 +806,7 @@ const away = keep => async (items, about) => {
     return false;
   }
   await hand({ items, about, keep });
-  location.href = '../#sort';
+  visit('../#sort');
 };
 const adding = adder({ library: true, ready: () => !lock.on, books: items => addFiles(items.flatMap(i => i.files.map(f => f.file))), place: away(false), keep: away(true) });
 $$('[data-pick]').forEach(b => b.onclick = adding.open);
@@ -844,22 +847,29 @@ glide($('#side-tabs>div'), '[aria-pressed=true]');
 glide($('#side-nav'), '[data-place][aria-current=true]');
 glide($('#folder-scroll'), '[aria-current=true]');
 // A different page of Chez Moi can ask for a book, or for a part of the Library.
-const wish = JSON.parse(sessionStorage.libraryGo || 'null');
-delete sessionStorage.libraryGo;
-if (wish?.book) folder.loaded.then(async () => {
-  // A book that is new in the folder is there only after the first scan.
-  for (let n = 0; n < 60 && !folder.info(wish.book); n++) await new Promise(r => setTimeout(r, 150));
-  const f = folder.info(wish.book);
-  if (f) await folder.open(f);
-  else toast('The Library did not find this book. Scan the folder again.');
-}).catch(fail);
-else if (wish?.edit) folder.loaded.then(async () => {
-  for (let n = 0; n < 60 && !folder.info(wish.edit); n++) await new Promise(r => setTimeout(r, 150));
-  const f = folder.info(wish.edit);
-  if (f) await edit.open(f);
-  else toast('The Library did not find this book. Scan the folder again.');
-}).catch(fail);
-else if (wish) library.go(wish);
+function wished() {
+  const wish = JSON.parse(sessionStorage.libraryGo || 'null');
+  delete sessionStorage.libraryGo;
+  if (wish?.book) folder.loaded.then(async () => {
+    // A book that is new in the folder is there only after the first scan.
+    for (let n = 0; n < 60 && !folder.info(wish.book); n++) await new Promise(r => setTimeout(r, 150));
+    const f = folder.info(wish.book);
+    if (f) await folder.open(f);
+    else toast('The Library did not find this book. Scan the folder again.');
+  }).catch(fail);
+  else if (wish?.edit) folder.loaded.then(async () => {
+    for (let n = 0; n < 60 && !folder.info(wish.edit); n++) await new Promise(r => setTimeout(r, 150));
+    const f = folder.info(wish.edit);
+    if (f) await edit.open(f);
+    else toast('The Library did not find this book. Scan the folder again.');
+  }).catch(fail);
+  else if (wish) library.go(wish);
+}
+wished();
+library.search();
+folder.loaded.then(homeFolder).then(checkVault).catch(console.warn);
+// During full screen, Home can open above this page. After that, this page reads its folder again.
+addEventListener('pageshow', e => { if (e.persisted) { wished(); if (!$('#rescan').hidden) $('#rescan').click(); } });
 // Other parts of Chez Moi open the settings here with ?settings=ai.
 const part = new URLSearchParams(location.search).get('settings');
 if (part) {

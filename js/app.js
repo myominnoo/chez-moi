@@ -4,9 +4,11 @@ import { $, $$, count, el } from '../core/dom.js';
 import { ALL, onHome, partFolder, partOf } from '../core/folders.js';
 import { enter, tools } from '../core/frame.js';
 import { startLook } from '../core/look.js';
-import { checkVault, noteLink, onVault, vaultLink, vaultName, vaultOK } from '../core/obsidian.js';
+import { visit } from '../core/full.js';
+import { checkVault, noteLink } from '../core/obsidian.js';
 import { options, saveOptions } from '../core/options.js';
 import * as prefs from '../core/prefs.js';
+import { searchBox } from '../core/search.js';
 import { initSettings } from '../core/settings.js';
 import { common } from '../core/shortcuts.js';
 import * as disk from './home.js';
@@ -60,19 +62,9 @@ $('#set-dir').onclick = async () => {
   panel.refresh();
 };
 startTrackers(() => panel.open('goals'), trouble);
-addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => { location.href = 'library/'; }] }));
+addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click() } }));
 
-/* The Library and Obsidian */
-onVault(() => {
-  const ok = vaultOK();
-  $('#open-obsidian').href = vaultLink() || '#';
-  $('#open-obsidian').title = ok ? `Open your vault “${vaultName()}”` : 'Your home folder is not a vault yet. See the steps';
-});
-$('#open-obsidian').onclick = e => {
-  if (vaultOK()) return;
-  e.preventDefault();
-  panel.open('apps');
-};
+/* The Library */
 // The current book and the reading time, from the files of the Library.
 let coverUrl = '';
 async function current() {
@@ -106,6 +98,8 @@ const at = () => ({ '#folders': 'folders', '#sort': 'sort' })[location.hash] || 
 function go() {
   const now = at(), fresh = place && now !== place, page = { home: '#home', sort: '#sorting', folders: '#folders' };
   place = now;
+  // A different place ends the search.
+  if (now !== 'folders' && query) clear();
   const change = () => {
     for (const [name, box] of Object.entries(page)) $(box).hidden = name !== now;
     $$('#side-nav [data-place]').forEach(b => b.setAttribute('aria-current', b.dataset.place === now));
@@ -119,7 +113,7 @@ function go() {
   enter(...now === 'sort' ? [$('#sorting>.top'), ...$('#sort').children] : $(page[now]).children);
 }
 const to = where => { if (at() === where) go(); else location.hash = where === 'home' ? '' : where; };
-$$('#side-nav [data-place]').forEach(b => { b.onclick = () => to(b.dataset.place); });
+$$('#side-nav [data-place]').forEach(b => { b.onclick = () => { if (query) clear(); to(b.dataset.place); }; });
 $$('.brand').forEach(b => { b.onclick = e => { e.preventDefault(); to('home'); }; });
 addEventListener('hashchange', go);
 // On a narrow window, the side menu opens above the content.
@@ -130,12 +124,21 @@ function menu(open) {
 $('#b-menu').onclick = () => menu(!$('#frame').classList.contains('menu'));
 $('.scroll').onclick = () => menu(false);
 $('#frame').onkeydown = e => { if (e.key === 'Escape' && $('#frame').classList.contains('menu')) { menu(false); $('#b-menu').focus(); } };
-// A search looks through all files.
-$('#find').oninput = e => {
-  query = e.target.value;
-  if (query && place !== 'folders') to('folders');
-  else if (place === 'folders') draw();
-};
+// A search looks through all files. It shows its results on Folders, and it goes back to the first place after that.
+let from = 'folders';
+const find = searchBox({
+  what: 'Files and folders',
+  other: ['Search the Library', 'library/'],
+  hits: () => $$('#body .list .link'),
+  set(words) {
+    const had = query, back = from;
+    query = words.trim();
+    if (query && place !== 'folders') { from = place; to('folders'); }
+    else if (!query && had && back !== 'folders') { from = 'folders'; to(back); }
+    else if (place === 'folders') draw();
+  },
+});
+function clear() { query = ''; from = 'folders'; find.clear(); }
 
 /* The home folder */
 // found() runs after the scan and before the list forgets old items.
@@ -171,7 +174,7 @@ async function parcel() {
 }
 const choose = once(async () => {
   if (sort.working()) return toast('Stop the AI first.');
-  if (await disk.choose()) { forget(); browse.reset(); sort.reset(); prefs.load(null); query = $('#find').value = ''; }
+  if (await disk.choose()) { forget(); browse.reset(); sort.reset(); prefs.load(null); clear(); }
   await rescan();
 });
 const reopen = once(async () => {
@@ -222,7 +225,7 @@ function draw() {
     b.onclick = () => to('home');
     card.append(el('h2', '', 'Open your home folder first'), b);
     $('#body').replaceChildren(card);
-  } else if (query) results(query, path => { query = $('#find').value = ''; draw(); browse.show(path).catch(trouble); });
+  } else if (query) results(query, path => { clear(); draw(); browse.show(path).catch(trouble); });
   else if (!browse.box.isConnected) {
     $('#body').replaceChildren(browse.box);
     browse.refresh().catch(trouble);
@@ -282,5 +285,6 @@ linked = page.link().catch(console.warn);
 if (home.open) await rescan().catch(trouble);
 // The Library changes its files while this page waits behind it.
 addEventListener('pageshow', e => { if (e.persisted && home.open) once(rescan)(); });
+find.take();
 onHome(() => location.reload());
 document.documentElement.dataset.ready = '1';

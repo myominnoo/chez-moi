@@ -4,6 +4,7 @@ import { el, smooth } from '../core/dom.js';
 import { goals } from '../core/goals.js';
 import { day } from '../core/streak.js';
 import { button, counter, trouble } from '../core/ui.js';
+import { enter } from '../core/frame.js';
 import { body } from './body.js';
 import { burn } from './burn.js';
 import { before, change, moved, now, of } from './days.js';
@@ -60,6 +61,7 @@ export function workout(box, k) {
     moves.hidden = row.hidden = plan.hidden = kind !== FIRST;
     mins.hidden = kind === FIRST;
     kinds.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+    enter(...kind === FIRST ? [moves, row] : [mins]);
   }
   view();
   glide(kinds, '[aria-pressed=true]');
