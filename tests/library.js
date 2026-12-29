@@ -171,11 +171,191 @@ async function library() {
   });
   for (const place of ['notes', 'organise', 'home']) {
     await check(`${place} opens`, async () => {
-      const part = { notes: '#all-notes', organise: '#organise', home: '#home-page' }[place];
+      const part = { notes: '#notes-page', organise: '#organise', home: '#home-page' }[place];
       go(place);
       await until(() => $(part).offsetHeight > 0, part);
     });
   }
+}
+
+// The person's own notes. Obsidian has the same files, so each check also looks at the file.
+async function ownNotes() {
+  const input = (e, v) => { e.focus(); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
+  const area = $('#note-area'), view = $('#note-read'), body = p => read(`Notes/${p}`).catch(() => null), row = t => $$('#note-list button').find(b => $('b', b).textContent === t);
+  const title = v => { $('#note-title').value = v; $('#note-title').dispatchEvent(new Event('change')); };
+  const mode = v => $(`#note-mode [value=${v}]`).click(), pick = async name => { await until(() => $('.menu-list:popover-open'), 'the menu'); $$('.menu-list:popover-open button').find(b => b.textContent.startsWith(name)).click(); };
+  const seen = async t => { await until(() => row(t), t); row(t).click(); await until(() => $('#note-title').value === t, `the note ${t}`); };
+  await put('Notes/Health/Tea.md', '---\ntags: [drink]\nplugin: keep me\n---\n# Tea\n\nSee [[Plan]] and `[[Plan]]`. #green/leaf\n\n- [ ] Buy tea\n- [x] Boil water\n  - Nested\n\n> [!note] Hot\n> Wait\n\n| A | B |\n|---|--:|\n| 1 | **2** |\n\n<img src=x onerror="window.bad=1"> [bad](javascript:window.bad=1) %%hidden%%\n');
+  go('notes');
+  $('[data-notes=mine]').click();
+  await check('a new note is a file in the folder Notes', async () => {
+    $('#note-new').click();
+    await until(() => !$('#note-open').hidden && $('#note-title').value === 'New note', 'the new note');
+    title('Plan');
+    await until(async () => await body('Plan.md') === '', 'the new name');
+    input(area, 'First words. [[tea');
+    await until(() => $('#note-links:popover-open'), 'the suggestions');
+    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await until(async () => await body('Plan.md') === 'First words. [[Tea]]', 'the saved link');
+    return !(await paths()).includes('Notes/New note.md');
+  });
+  await check('the suggestions also have books', async () => {
+    input(area, `${area.value}\n[[quiet`);
+    await until(() => $('#note-links:popover-open')?.textContent.includes('The Quiet Lamp'), 'the book');
+    $('#note-links button').click();
+    await until(async () => (await body('Plan.md')).endsWith('\n[[The Quiet Lamp.epub|The Quiet Lamp]]'), 'the link to the book');
+  });
+  await check('Enter continues a list, and the tools change the text', async () => {
+    input(area, '- [x] One');
+    area.setSelectionRange(9, 9);
+    const enter = () => area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    enter();
+    const next = area.value;
+    enter();
+    const end = area.value;
+    input(area, 'word');
+    area.setSelectionRange(0, 4);
+    $('#note-tools [aria-label=Bold]').click();
+    const bold = area.value;
+    $('#note-tools [aria-label=Bold]').click();
+    const plain = area.value;
+    $('#note-tools [aria-label=Checklist]').click();
+    const list = area.value;
+    input(area, 'First words. [[Tea]]\n\n[[The Quiet Lamp.epub|The Quiet Lamp]]');
+    return same([next, end, bold, plain, list], ['- [x] One\n- [ ] ', '- [x] One\n', '**word**', 'word', '- [ ] word']);
+  });
+  await check('Read shows Markdown, and nothing in it runs', async () => {
+    if (narrow) $('#note-close').click();
+    await seen('Tea');
+    mode('read');
+    const kinds = ['.props', '[data-level="1"]', '.to-note', 'code', '.tag', '.task .task, .task ul', '.callout', 'td strong'].filter(s => !$(s, view));
+    return same([kinds, $$('.to-note', view).length, $$('img,script,a[href^=java]', view).length, view.textContent.includes('hidden'), window.bad ?? 0], [[], 1, 0, false, 0]);
+  });
+  await check('a click on a task changes only its line', async () => {
+    const was = await body('Health/Tea.md');
+    $('.task input', view).click();
+    await until(async () => await body('Health/Tea.md') === was.replace('- [ ] Buy', '- [x] Buy'), 'the task in the file');
+  });
+  await check('a link opens its note, and the note shows what links to it', async () => {
+    $('.to-note', view).click();
+    await until(() => $('#note-title').value === 'Plan', 'Plan');
+    return same($('#note-back').textContent, '1 note links here:Tea');
+  });
+  await check('a new title corrects the links in the other notes', async () => {
+    title('Big plan');
+    await until(async () => (await body('Health/Tea.md'))?.includes('See [[Big plan]] and `[[Plan]]`'), 'the new link');
+    return !(await paths()).includes('Notes/Plan.md') && (await body('Health/Tea.md')).includes('plugin: keep me');
+  });
+  await check('a title that is in use changes nothing', async () => {
+    await put('Notes/Other.md', 'Other text');
+    title('Other');
+    await until(() => $('#note-title').value === 'Big plan', 'the old title');
+    return same([await body('Other.md'), (await body('Big plan.md')).startsWith('First')], ['Other text', true]);
+  });
+  await check('a change from a different app shows in the open note', async () => {
+    await put('Notes/Big plan.md', 'From Obsidian [[Tea]]');
+    dispatchEvent(new Event('focus'));
+    await until(() => area.value === 'From Obsidian [[Tea]]', 'the new text');
+  });
+  await check('with two changes, the app asks, and keeps the other text', async () => {
+    mode('edit');
+    await put('Notes/Big plan.md', 'Theirs');
+    input(area, 'Mine');
+    await until(() => !$('#note-clash').hidden, 'the question');
+    if (await body('Big plan.md') !== 'Theirs') return 'the app wrote over the text';
+    $$('#note-clash button')[0].click();
+    await until(async () => await body('Big plan.md') === 'Mine', 'the selected text');
+    const kept = await (await (await (await dirAt(home, '99 Archive/Notes')).getFileHandle('Big plan (other text).md')).getFile()).text();
+    return $('#note-clash').hidden && kept === 'Theirs';
+  });
+  await check('Windows line ends stay', async () => {
+    await put('Notes/Lines.md', 'a\r\nb');
+    dispatchEvent(new Event('focus'));
+    if (narrow) $('#note-close').click();
+    await seen('Lines');
+    mode('edit');
+    input(area, 'a\nb\nc');
+    await until(async () => await body('Lines.md') === 'a\r\nb\r\nc', 'the file');
+  });
+  await check('a tag and a folder filter the list', async () => {
+    if (narrow) $('#note-close').click();
+    const all = $$('#note-list li').length;
+    $('#note-tag').click();
+    await pick('green/leaf');
+    const one = $$('#note-list li').length;
+    $('#note-tag').click();
+    await pick('All tags');
+    $('#note-dir').click();
+    await pick('Health');
+    const dir = $$('#note-list li').length;
+    $('#note-dir').click();
+    await pick('All folders');
+    return same([all, one, dir, $$('#note-list li').length], [4, 1, 1, 4]);
+  });
+  await check('a note moves to a folder, and Archive can be undone', async () => {
+    await seen('Other');
+    $('#note-more').click();
+    await pick('Move to a folder');
+    await until(() => $('#note-folder').open, 'the window');
+    $('#note-folder input').value = 'Health/Food';
+    $('#note-folder .solid').click();
+    await until(async () => await body('Health/Food/Other.md') === 'Other text', 'the new folder');
+    $('#note-more').click();
+    await pick('Archive');
+    await until(async () => await body('Health/Food/Other.md') === null && $('.toast button:not([hidden])')?.textContent === 'Undo', 'the archive');
+    $('.toast button').click();
+    await until(async () => await body('Health/Food/Other.md') === 'Other text', 'the note again');
+  });
+  await check('a text that was not saved comes back', async () => {
+    const key = `libraryNotes-${JSON.parse(await read('.chez-moi/library.json')).id}`;
+    localStorage[key] = JSON.stringify({ 'Lines.md': { text: 'a\nb\nc\nlost', base: 'a\nb\nc' } });
+    if (narrow) $('#note-close').click();
+    await seen('Lines');
+    await until(async () => await body('Lines.md') === 'a\r\nb\r\nc\r\nlost' && !localStorage[key], 'the text in the file');
+    mode('edit');
+    input(area, 'last words');
+    dispatchEvent(new PageTransitionEvent('pagehide'));
+    const held = localStorage[key]?.includes('last words');
+    await until(async () => await body('Lines.md') === 'last words' && !localStorage[key], 'the last words');
+    return held;
+  });
+  await check('when a different app removes the open note, its text can become a new note', async () => {
+    await (await books.getDirectoryHandle('Notes')).removeEntry('Lines.md');
+    input(area, 'still here');
+    await until(() => !$('#note-clash').hidden, 'the question');
+    $$('#note-clash button')[0].click();
+    await until(async () => await body('Lines.md') === 'still here' && $('#note-clash').hidden, 'the new note');
+  });
+  if (matchMedia('(hover:hover)').matches && !narrow) await check('a new file name of a book corrects its links', async () => {
+    await put('Notes/Water.md', 'About [[River.pdf|the river]] and [[River]]');
+    dispatchEvent(new Event('focus'));
+    await until(() => row('Water'), 'the note');
+    go('all');
+    await until(() => tile('River'), 'the book');
+    $('.pen', tile('River')).click();
+    await until(() => $('#edit').open, 'the Edit window');
+    $('#edit-author').value = 'Di Water';
+    $('#edit-author').dispatchEvent(new Event('input', { bubbles: true }));
+    $('#edit-save').click();
+    await until(async () => (await body('Water.md')) === 'About [[Di Water - River.pdf|the river]] and [[Di Water - River]]', 'the corrected links');
+  });
+  await check('the search of the Library finds a note', async () => {
+    if (narrow) $('#note-close').click();
+    go('all');
+    input($('#find'), 'boil water');
+    await until(() => $('#found-notes .note'), 'the note');
+    $('#found-notes .note').click();
+    await until(() => $('#note-title').value === 'Tea' && $('#notes-page').offsetHeight > 0, 'the open note');
+    return $('#find').value === '';
+  });
+  await check('the highlights of books have their own tab', async () => {
+    $('[data-notes=books]').click();
+    await until(() => $('#all-notes').textContent.startsWith('Notes from books'), 'the other tab');
+    const hidden = $('#notes-page').hidden;
+    $('[data-notes=mine]').click();
+    document.activeElement.blur();
+    return hidden;
+  });
 }
 
 async function settings() {
@@ -288,6 +468,27 @@ async function epub() {
     const text = await read(file);
     return text.includes('An old note') && text.startsWith('<!-- library-notes ') && !text.includes('<!-- quire') || text;
   });
+  await check('a sentence goes to a note, and a note about the book opens', async () => {
+    if (!await read('Notes/Health/Tea.md').catch(() => '')) await put('Notes/Health/Tea.md', 'Tea');
+    press('Escape');
+    await wait(300);
+    await select('Sentence 2 of this chapter');
+    $('#mark-send').click();
+    await until(() => $('#send').open, 'the window');
+    $('#send-find').value = 'tea';
+    $('#send-find').dispatchEvent(new Event('input'));
+    await until(() => $$('#send-list button').length > 1, 'the note in the list');
+    $$('#send-list button')[1].click();
+    await until(async () => (await read('Notes/Health/Tea.md').catch(() => '')).endsWith('> Sentence 2 of this chapter\n\n— [[The Quiet Lamp.epub|The Quiet Lamp]], Chapter 1\n'), 'the sentence in the note');
+    $('#book-note').click();
+    await until(() => !$('#library').hidden && $('#reader').hidden && $('#note-title').value === 'The Quiet Lamp', 'the note about the book', 20000);
+    const text = await read('Notes/The Quiet Lamp.md');
+    if (text !== '---\nbook: "[[The Quiet Lamp.epub|The Quiet Lamp]]"\nauthor: "Ann Writer"\n---\n\n') return text;
+    $('#note-mode [value=read]').click();
+    $('#note-read .to-note').click();
+    await until(() => !$('#reader').hidden && / \/ /.test($('#pct').textContent), 'the book again', 20000);
+    await wait(700);
+  });
   await check('the lock hides the controls until K is held', async () => {
     press('Escape');
     await wait(300);
@@ -357,6 +558,7 @@ if (!sessionStorage.ready) {
     await epub();
   } else {
     await library();
+    await ownNotes();
     if (!narrow) await settings();
     await epub();
     if (!narrow) await pdf();

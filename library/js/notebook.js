@@ -1,0 +1,160 @@
+// The notes of the person: plain Markdown files in the folder "Notes" of the Library. Obsidian opens the same files.
+// The app never writes over a change from a different app, and it never deletes a note. A removed note goes to the Archive.
+import { dirAt, dirOf, fileAt, find, fold, free, join, move, nameOf, stemOf, taken, write } from '../../core/disk.js';
+import { homeFolder, locate } from '../../core/folders.js';
+import { owner } from './notefile.js';
+import { brief, links, relink, tags } from './markdown.js';
+export const NOTES = 'Notes';
+const MD = /\.md$/i;
+export const titleOf = path => nameOf(path).replace(MD, '');
+// A name that Mac, Windows, and the links of Obsidian accept.
+export const clean = t => t.replace(/[\\/:*?"<>|#^[\]\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 120).trim();
+const lock = fn => navigator.locks.request('library-notes', fn);
+
+export function initNotebook({ folder, changed }) {
+  let list = [], dirs = [], ready = false, where = {};
+  const at = path => join(NOTES, path), root = () => folder.root();
+  const file = async path => { const h = await find(root(), at(path)); return h && h.getFile(); };
+  const make = (path, f, text) => ({ path, title: titleOf(path), dir: dirOf(path), size: f.size, time: f.lastModified, text, tags: tags(text), links: links(text), brief: brief(text), own: !owner(text) });
+  const put = n => { list = [...list.filter(x => x.path !== n.path), n]; };
+  const tell = () => { list.sort((a, b) => b.time - a.time); changed(); };
+  // Reads the folder again. It opens only the files that are new or changed.
+  let reading = null;
+  const refresh = () => reading ??= (async () => {
+    if (await folder.access() !== 'granted') { list = []; dirs = []; ready = false; return changed(); }
+    const old = new Map(list.map(n => [n.path, n])), now = [], subs = [];
+    where = await locate(await homeFolder());
+    async function walk(dir, base) {
+      for await (const h of dir.values()) {
+        if (h.name.startsWith('.')) continue;
+        if (h.kind === 'directory') { subs.push(base + h.name); await walk(h, `${base}${h.name}/`); }
+        else if (MD.test(h.name)) {
+          const f = await h.getFile(), was = old.get(base + h.name);
+          now.push(was?.size === f.size && was.time === f.lastModified ? was : make(base + h.name, f, await f.text()));
+        }
+      }
+    }
+    try { await walk(await dirAt(root(), NOTES), ''); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+    const same = ready && now.length === list.length && now.every(n => old.get(n.path) === n) && subs.sort().join('\n') === dirs.join('\n');
+    list = now;
+    dirs = subs.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    ready = true;
+    if (!same) tell();
+  })().finally(() => { reading = null; });
+
+  const all = () => list.filter(n => n.own);
+  const full = path => join(where.library, NOTES, path);
+  // The note or the book that a link leads to: { note } or { book }, or null.
+  function resolve(target, from = '') {
+    const key = fold(target).replace(MD, ''), bare = key.split('/').pop(), deep = key.includes('/');
+    const hits = list.filter(n => fold(n.title) === bare && (!deep || `/${fold(full(n.path)).replace(MD, '')}`.endsWith(`/${key.replace(/^(\.{0,2}\/)+/, '')}`)));
+    const note = hits.find(n => n.dir === dirOf(from)) || hits.sort((a, b) => a.path.length - b.path.length)[0];
+    if (note) return { note };
+    const book = folder.files().find(f => fold(nameOf(f.path)) === bare || fold(stemOf(nameOf(f.path))) === bare);
+    return book ? { book } : null;
+  }
+  const only = title => list.filter(n => fold(n.title) === fold(title)).length < 2;
+  const nameFor = path => only(titleOf(path)) ? titleOf(path) : full(path).replace(MD, '');
+  // Writes the new targets in all notes. aim(target, note) gives the new target, or nothing. Each note is read again first.
+  async function correct(jobs, aim) {
+    let n = 0;
+    for (const { path, note } of jobs) {
+      const f = await file(path), text = f && await f.text(), next = f && relink(text, t => aim(t, note));
+      if (!f || next === text) continue;
+      await write(root(), at(path), next);
+      put(make(path, await file(path), next));
+      n++;
+    }
+    return n;
+  }
+  async function create(title, text = '', dir = '') {
+    return lock(async () => {
+      await dirAt(root(), at(dir), true);
+      const path = (await free(root(), at(join(dir, `${clean(title) || 'New note'}.md`)))).slice(NOTES.length + 1);
+      await write(root(), at(path), text);
+      put(make(path, await file(path), text));
+      tell();
+      return path;
+    });
+  }
+  return {
+    refresh, resolve, create, all, full, nameFor,
+    dirs: () => dirs,
+    ready: () => ready,
+    get: path => list.find(n => n.path === path),
+    back: path => all().filter(n => n.path !== path && n.links.some(t => resolve(t, n.path)?.note?.path === path)),
+    about: book => all().filter(n => n.links.some(t => resolve(t, n.path)?.book?.path === book)),
+    async read(path) { return (await file(path))?.text() ?? null; },
+    // base: the text that the person started from. Gives { ok }, { other: the text of a different app }, or { gone }.
+    save: (path, text, base) => lock(async () => {
+      const f = await file(path), now = f && await f.text();
+      if (!f) return { gone: true };
+      if (now !== text) {
+        if (now !== base) return { other: now };
+        await write(root(), at(path), text);
+      }
+      put(make(path, await file(path), text));
+      tell();
+      return { ok: true };
+    }),
+    append: (path, more) => lock(async () => {
+      const f = await file(path);
+      if (!f) throw new Error('That note is not in the folder now.');
+      const text = await f.text(), next = `${text.trimEnd()}${text.trim() ? '\n\n' : ''}${more}\n`;
+      await write(root(), at(path), next);
+      put(make(path, await file(path), next));
+      tell();
+    }),
+    // A new title or a new folder. The links in the other notes of this folder change too. Gives the new path and the number of notes.
+    rename: (path, to) => lock(async () => {
+      if (fold(path) !== fold(to) && await taken(root(), at(to))) throw Object.assign(new Error(`A note with the name “${titleOf(to)}” is already in that folder.`), { plain: true });
+      const jobs = list.map(note => ({ note, path: note.path === path ? to : note.path, hits: new Set(note.links.filter(t => resolve(t, note.path)?.note?.path === path)) })).filter(j => j.hits.size);
+      await move(root(), at(path), at(to));
+      const was = list.find(n => n.path === path);
+      list = list.filter(n => n.path !== path);
+      put({ ...was, path: to, title: titleOf(to), dir: dirOf(to) });
+      const hits = new Map(jobs.map(j => [j.note, j.hits])), title = nameFor(to);
+      const n = await correct(jobs, (t, note) => {
+        if (!hits.get(note).has(t)) return;
+        const next = t.includes('/') || title.includes('/') ? full(to).replace(MD, '') : title;
+        return MD.test(t) ? `${next}.md` : next === t ? '' : next;
+      });
+      tell();
+      return { path: to, links: n };
+    }),
+    addDir: dir => lock(async () => { await dirAt(root(), at(dir), true); dirs = [...new Set([...dirs, dir])].sort(); tell(); }),
+    // Moves the note to the Archive. Gives a function that moves it back.
+    archive: path => lock(async () => {
+      const home = await homeFolder(), from = full(path), to = await free(home, join(where.archive || '99 Archive', NOTES, path));
+      await move(home, from, to);
+      list = list.filter(n => n.path !== path);
+      tell();
+      return () => lock(async () => { const again = await free(home, from); await move(home, to, again); await refresh(); return again.slice(full('').length + 1); });
+    }),
+    // Keeps a text that the person did not select, as a copy in the Archive.
+    spare: (title, text) => lock(async () => {
+      const home = await homeFolder();
+      await write(home, await free(home, join(where.archive || '99 Archive', NOTES, `${clean(title)}.md`)), text);
+    }),
+    // The Library gave books new names: [[from, to]].
+    books: moves => lock(async () => {
+      const to = new Map(moves.filter(([a, b]) => nameOf(a) !== nameOf(b)).flatMap(([a, b]) => [[fold(nameOf(a)), nameOf(b)], [fold(stemOf(nameOf(a))), stemOf(nameOf(b))]]));
+      if (!to.size || await folder.access() !== 'granted') return;
+      const notes = new Set(list.map(n => fold(n.title)));
+      const next = t => { const name = nameOf(t), now = to.get(fold(name)); return now && !notes.has(fold(name)) ? join(dirOf(t), now) : ''; };
+      if (await correct(list.map(note => ({ note, path: note.path })).filter(j => j.note.links.some(next)), next)) tell();
+    }),
+    // A link to a book. Some signs in a file name are not possible in the short form.
+    bookLink: (path, title) => /[[\]#^|]/.test(nameOf(path)) ? `[${title.replace(/[[\]]/g, '')}](${encodeURI(join(where.library, path)).replace(/[#()]/g, c => `%${c.charCodeAt().toString(16)}`)})` : `[[${nameOf(path)}|${title.replace(/[[\]|]/g, ' ').replace(/\s+/g, ' ').trim()}]]`,
+    // A picture: beside the note, in the notes, in the home folder, or in the Inbox, where Obsidian puts new pictures.
+    async picture(src, from) {
+      const home = await homeFolder(), name = src.replace(/^(\.\/)+/, '');
+      for (const p of [join(full(dirOf(from)), name), full(name), name, join(where.library, name), join(where.inbox, name), full(join('attachments', nameOf(name)))]) {
+        if (p.split('/').includes('..')) continue;
+        const h = await fileAt(home, p).catch(() => null);
+        if (h) return h.getFile();
+      }
+      return null;
+    },
+  };
+}

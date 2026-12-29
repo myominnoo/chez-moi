@@ -1,4 +1,4 @@
-import { $, $$ } from '../../core/dom.js';
+import { $, $$, el } from '../../core/dom.js';
 import { openBook as open, MIME } from './book.js';
 import { viewer } from './view.js';
 import { ZOOM } from './pages.js';
@@ -9,6 +9,7 @@ import { flush } from './vault.js';
 import { initFolder } from './folder.js';
 import { initLibrary } from './library.js';
 import { initNotes } from './annotate.js';
+import { initNotePage } from './notepage.js';
 import { initChat } from './chat.js';
 import { initOrganise } from './organise.js';
 import { initEdit } from './edit.js';
@@ -485,7 +486,7 @@ function keys(e) {
   }
   if ($('dialog[open]:not(#settings)')) return;
   // The shortcuts of all pages. The rest is for an open book.
-  if (common(e, { panel: setup, add: adding.open, book: !!book, go: [() => visit('../'), () => visit('../#folders'), () => $('[data-home]').click()] })) return;
+  if (common(e, { panel: setup, add: adding.open, book: !!book, more: library.place() === 'notes' && { n: notepage.add }, go: [() => visit('../'), () => visit('../#folders'), () => $('[data-home]').click()] })) return;
   if (setup.isOpen || !book) return;
   if (mod(e)) {
     act = { '+': () => resize(1), '=': () => resize(1), '-': () => resize(-1), 0: () => resize(0) }[key];
@@ -561,6 +562,7 @@ addEventListener('hashchange', route);
 let chosen = null, pt;
 const chapterName = () => $('#chapter').textContent;
 const folder = initFolder({
+  renamed: list => notepage.book.books(list).catch(fail),
   addFiles,
   toast,
   arrived: list => organise.arrive(list.map(f => f.path)),
@@ -573,6 +575,7 @@ const folder = initFolder({
   changed: async () => {
     await moveNotes();
     await notes.load();
+    await notepage.refresh();
     if (!book) {
       await library.refresh();
       if (!$('#organise').hidden) organise.draw();
@@ -581,6 +584,7 @@ const folder = initFolder({
 });
 shelf.use(folder);
 const library = initLibrary({
+  notepage: () => notepage,
   timepage: () => goalpage,
   folder,
   toast,
@@ -596,7 +600,36 @@ const library = initLibrary({
     location.hash = id;
   }
 });
+// The person's own notes, and their connection to the open book.
+const notepage = initNotePage({
+  folder,
+  toast,
+  openBook: path => { const f = folder.info(path); if (f) folder.open(f).catch(fail); },
+  steps: () => setup.open('apps'),
+  show: () => {
+    localStorage.chezMoiNotesTab = 'mine';
+    library.go({ place: 'notes', notes: 'mine' });
+    if (book) $('#home').click();
+  },
+});
+const pathNow = async () => (await shelf.get(bookId))?.path;
+async function aboutBook() {
+  const path = book && await pathNow(), list = path ? notepage.book.about(path) : [];
+  $('#about-list').replaceChildren(...list.length ? [el('h3', '', 'Your notes about this book')] : [], ...list.map(n => { const b = el('button', 'link', n.title); b.onclick = () => notepage.go(n.path).catch(fail); return b; }));
+}
+$('#book-note').onclick = async () => {
+  if (!await folder.ready()) return;
+  const path = await pathNow(), { title, author } = book, quote = t => JSON.stringify(t.replace(/\s+/g, ' '));
+  const link = path && notepage.book.bookLink(path, title);
+  await notepage.create(title, `---\n${link?.startsWith('[[') ? `book: ${quote(link)}\n` : ''}${author ? `author: ${quote(author)}\n` : ''}---\n${link && !link.startsWith('[[') ? `${link}\n` : ''}\n`).catch(fail);
+};
 const notes = initNotes({
+  about: () => aboutBook().catch(console.warn),
+  send: async a => {
+    if (!await folder.ready()) return;
+    const path = await pathNow(), from = [path ? notepage.book.bookLink(path, book.title) : book.title, chapterName()].filter(Boolean).join(', ');
+    notepage.put([`> ${a.quote.replace(/\s+/g, ' ').trim()}`, a.note, `— ${from}`].filter(Boolean).join('\n\n'), book.title);
+  },
   look: a => setup.lookup.show(a),
   folder,
   reader,
@@ -843,6 +876,7 @@ library.refresh().catch(fail);
 route();
 started = true;
 glide($('#status'), '[aria-pressed=true]');
+glide($('#note-tabs'), '[aria-pressed=true]');
 glide($('#side-tabs>div'), '[aria-pressed=true]');
 glide($('#side-nav'), '[data-place][aria-current=true]');
 glide($('#folder-scroll'), '[aria-current=true]');

@@ -44,6 +44,10 @@ export function initSettings({ library, change, ai, before }) {
   onSteps(() => setup.open('apps'));
   setup.refresh = () => { if (setup.isOpen && setup.part === 'folders') folders().catch(trouble); };
   $('#numbers').append(...CATALOG.flatMap(c => [el('dt', '', `${c.code} ${c.name}`), el('dd', '', c.about)]));
+  // The height. A number that is not possible stays in the field, and the app does not save it.
+  $('#set-height').value = options.height || '';
+  $('#set-height').onchange = e => { if (e.target.reportValidity()) saveOptions({ height: e.target.value ? +e.target.value : '' }).then(() => document.dispatchEvent(new Event('height'))).catch(trouble); };
+  document.addEventListener('set-height', () => { setup.open('goals'); $('#set-height').closest('details').open = true; $('#set-height').focus(); });
   $('#contents').checked = options.contents;
   $('#contents').onchange = e => saveOptions({ contents: e.target.checked }).catch(err => toast(`The settings were not saved. ${err.message}`));
   $('#change').onclick = once(async () => { await change(); setup.refresh(); });

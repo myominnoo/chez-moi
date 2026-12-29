@@ -80,7 +80,18 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - **Weight** is in the Exercise tab (`js/body.js`), and it has its own row in the grid. Any entry fills the cell, and there is no goal. A line shows the last 90 days. A day without an entry uses the last one before it. A person writes the height one time. It stays in the settings of the browser, and it gives the BMI. The AI for the exercise gets the two values after a yes. The AI for the journal does not get the weight.
 - **Food** has meals. A meal has up to 3 photos, words, or both. Three meals fill the cell of the day. There is no goal for energy.
 - The **journal** has three questions. One answer continues the streak. The entries of other days are beside it. The AI can give ideas from the day and the last 7 entries, and an idea goes in the entry only after a click.
-- The person sets the goals in Settings. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
+- The person sets the goals in Settings. The height is there too, in the group “Body”. The Exercise tab only shows it. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
+
+## Notes in the Library
+
+- The notes are plain Markdown files in `03 Resources/30 Library/Notes`. The home folder is the vault, so Obsidian shows the same files.
+- **My notes** has the list, the editor, and the Read view (`library/js/notepage.js`). **From books** has the highlights. They stay in the file beside each book.
+- `library/js/markdown.js` makes each element itself. HTML in a note does not run, and a picture from the internet stays a link.
+- `[[Links]]` lead to a note or a book. A new title corrects the links in the other notes of this folder, but not in notes in other folders. A new file name of a book also corrects its links.
+- **Two apps** (`library/js/notebook.js`): the app reads the file again before each save. If the text is different from the text that the person started from, the app asks. The text that the person does not select goes to `99 Archive/Notes`.
+- Text that is not in the file yet stays in the browser until the file has it.
+- A removed note goes to `99 Archive/Notes`. The app does not delete notes.
+- Not included: the graph, canvas, plugins, themes, and an editor that hides the Markdown signs.
 
 ## The same on all pages
 

@@ -72,6 +72,10 @@ document.body.insertAdjacentHTML('beforeend', `
       <p>All kettlebell sets also reach the goal for exercise. For food, three meals fill the cell of the day.</p>
       <p>These are general values, not medical advice. Set the goals that are correct for you.</p>
       </div></details>
+      ${fold('set-goals', 'Body')}
+      <label class="field">Height, cm<input id="set-height" type="number" inputmode="decimal" min="80" max="250" step="0.5" autocomplete="off"></label>
+      <p>The app uses it for the body mass index in the Exercise tab, and for the energy of your exercise.</p>
+      </div></details>
       ${fold('set-goals', 'Focus timer')}
       <div class="slide">Read for <output></output><input data-goal="focus" type="range" min="5" max="90" step="5"></div>
       <div class="slide">Break <output></output><input data-goal="rest" type="range" min="1" max="30" step="1"></div>

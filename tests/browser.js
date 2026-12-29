@@ -287,7 +287,10 @@
       check('A day without a weight shows the last entry', words().includes('No entry') && words().includes('The last entry is 73 kg') && !words().includes('BMI'));
       fill(body('weight'), '72.4');
       await until('the weight', async () => (await record())?.weight === 72.4);
-      fill(body('height'), '180');
+      click(body('height'));
+      check('The height opens in Settings', $('#settings').open && $('#set-height').offsetHeight > 0);
+      fill('#set-height', '180');
+      click('#settings .settings-close');
       check('The weight shows the change, and the height gives the BMI', !!await until('the BMI', () => words().includes('72.4 kg') && words().includes('0.6 kg less') && words().includes('(BMI): 22.3')) && !!$('.curve path') && $('.curve').getAttribute('aria-label').includes('2 entries'));
       fill(body('weight'), '7');
       await new Promise(r => setTimeout(r, 100));
@@ -295,7 +298,7 @@
       fill(body('weight'), '72.4');
       check('The weight has a row in the grid, in the strip, and in the stats', $(`[data-tracker=weight] [data-day="${today}"]`).dataset.level === '3' && $('[data-tracker=weight] .run').textContent === '2' && $('#strip [data-habit=weight]').textContent === 'Weight72.4 kg' && $('[data-stat=weight] b').textContent === '72.4 kg');
       click('#strip [data-habit=weight]');
-      check('The weight opens in the Exercise tab', $('#tab-exercise').getAttribute('aria-selected') === 'true' && !!$('#weight').offsetParent && $(body('height')).value === '180');
+      check('The weight opens in the Exercise tab', $('#tab-exercise').getAttribute('aria-selected') === 'true' && !!$('#weight').offsetParent && $(body('height')).textContent === '180 cm');
       const diary = await import('/js/journal.js');
       check('The AI for the journal does not get the weight', !diary.context(today).includes('72.4'));
     }

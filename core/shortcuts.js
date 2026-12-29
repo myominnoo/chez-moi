@@ -6,6 +6,7 @@ import { covered, fullscreen } from './full.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const LIST = [
   ['All pages', [['Home', '1'], ['Folders', '2'], ['Library', '3'], ['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Day, Sepia, or Night', 'L'], ['Full screen', 'F'], ['Open Obsidian', 'O'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?'], ['Show the shortcuts on the page', 'Hold+Mod']]],
+  ['Notes in the Library', [['New note', 'N'], ['Edit or Read', 'Mod+E'], ['Bold', 'Mod+B'], ['Italic', 'Mod+I'], ['Link to a note or a book', 'Mod+K']]],
   ['Search', [['Open the first result', 'Enter'], ['Move through the results', '↓', '↑'], ['Remove the words', 'Esc']]],
   ['Review of the day', [['Open it, on Home', 'R'], ['Day, Exercise, Food, Journal', '1', '2', '3', '4'], ['The day before, or the next day', '[', ']'], ['Add a length to the time block', 'Shift+Click']]],
   [

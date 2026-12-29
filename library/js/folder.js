@@ -19,7 +19,7 @@ const usable = n => BOOK.test(n) || OTHER.test(n),
   stored = p => p.startsWith(ARCHIVE + '/'),
   waiting = p => p.startsWith(INBOX + '/');
 
-export function initFolder({ addFiles, toast, changed, listed, openId, arrived }) {
+export function initFolder({ renamed, addFiles, toast, changed, listed, openId, arrived }) {
   let state = 'none';
   const setUp = () => visit('../');
   let folder = null, index = new Map(), scan = 0, working = false, mounting = null;
@@ -332,6 +332,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
   addEventListener('focus', () => watch(true));
   // Files Chez Moi moved itself: [[from, to]].
   async function moved(list) {
+    renamed?.(list);
     for (const [from, to] of list) {
       const f = folder.files.find(f => f.path === from);
       if (!f) continue;
@@ -402,7 +403,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
     }
     if (await ask({
       title,
-      text: 'The app saves highlights and notes as Markdown files beside your books, in the Library folder. Create your home folder first.',
+      text: 'The app saves highlights and notes as Markdown files in the Library folder. Create your home folder first.',
       yes: 'Set up folders',
       no: 'Not now',
       icon: 'folder-open'

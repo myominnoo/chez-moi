@@ -31,8 +31,8 @@ const small = (f, url) => {
   return d;
 };
 
-export function initLibrary({ timepage, folder, savedNotes, openId, openNote, toast, organise, edit }) {
-  const view = { place: 'home', status: 'all', sort: 'recent', q: '' };
+export function initLibrary({ notepage, timepage, folder, savedNotes, openId, openNote, toast, organise, edit }) {
+  const view = { place: 'home', status: 'all', sort: 'recent', q: '', notes: localStorage.chezMoiNotesTab === 'books' ? 'books' : 'mine' };
   const SORTS = ['recent', 'title', 'author', 'subject'], sorted = v => { if (SORTS.includes(v)) view.sort = v; };
   sorted(prefs.get('sort'));
   prefs.on('sort', v => {
@@ -128,6 +128,8 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
     $('#status').hidden = ['home', 'notes', 'organise'].includes(now);
     $('#library .pick').hidden = $('#status').hidden;
     $('#org-tabs').hidden = view.place !== 'organise';
+    $('#note-tabs').hidden = now !== 'notes';
+    $$('[data-notes]').forEach(b => b.setAttribute('aria-pressed', b.dataset.notes === view.notes));
     $('#sort').value = view.sort;
   }
   // "my" becomes "Burmese", so that a search finds it.
@@ -255,7 +257,10 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
       : 'No books found here.';
     $('#none').textContent = say;
     $('#none').hidden = !say;
-    if (inNotes || q && !tidying && !timing) allNotes(q, inNotes);
+    const mine = inNotes && view.notes === 'mine', hunt = q && !tidying && !timing && !inNotes;
+    notepage().show(mine, q).catch(console.error);
+    foundNotes(hunt ? notepage().find(q) : []);
+    if (inNotes && !mine || hunt) allNotes(q, inNotes);
     else { $('#all-notes').hidden = true; }
   }
   /* Not started, Reading List, Reading or Finished: worked out from the reading place, unless the reader has said otherwise (mark). */
@@ -516,6 +521,16 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
     refresh();
   }
 
+  // The person's own notes with the words of the search.
+  function foundNotes(list) {
+    $('#found-notes').hidden = !list.length;
+    $('#found-notes').replaceChildren(...list.length ? [el('h2', '', 'My notes')] : [], ...list.slice(0, 50).map(n => {
+      const b = el('button', 'note');
+      b.append(el('b', '', n.title), el('span', '', n.brief));
+      b.onclick = () => { clear(); notepage().go(n.path); };
+      return b;
+    }));
+  }
   /* Notes from every book */
   async function allNotes(q, alone) {
     const mine = job, box = $('#all-notes');
@@ -524,7 +539,7 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
       console.error(e);
       got = [];
     }
-    if (mine !== job || q !== view.q.trim().toLowerCase() || alone !== (view.place === 'notes')) return;
+    if (mine !== job || q !== view.q.trim().toLowerCase() || alone !== (view.place === 'notes') || alone && view.notes !== 'books') return;
     const found = got.map(
       b => ({ ...b, notes: b.notes.filter(n => !q || has(q, n.quote, n.note, b.title)) })
     ).filter(b => b.notes.length);
@@ -547,7 +562,7 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
       a.onclick = () => folder.ready();
       parts.unshift(p, a);
     } else if (!parts.length) parts.push(el('p', 'soft', q ? 'No notes match.' : 'Sentences you highlight and notes you write while reading appear here.'));
-    box.replaceChildren(el('h2', '', 'Notes'), ...parts);
+    box.replaceChildren(el('h2', '', 'Notes from books'), ...parts);
   }
 
   $$('#side-nav [data-place]').forEach(b => b.onclick = () => { clear(); go({ place: b.dataset.place, status: 'all' }); });
@@ -555,9 +570,10 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
     clear();
     go({ place: 'home', status: 'all' });
   });
+  $$('[data-notes]').forEach(b => b.onclick = () => { localStorage.chezMoiNotesTab = b.dataset.notes; go({ notes: b.dataset.notes }); enter($('#all-notes')); });
   $$('[data-status]').forEach(b => b.onclick = () => go({ status: b.dataset.status }));
   // Home has nothing to search, so a search there looks through every book, and clearing it goes back.
-  const find = searchBox({ what: 'Books and notes', other: ['Search the folders', '../#folders'], hits: () => $$('#shelf .open, #all-notes button.note'), set: words => {
+  const find = searchBox({ what: 'Books and notes', other: ['Search the folders', '../#folders'], hits: () => $$('#shelf .open, #found-notes button.note, #all-notes button.note, #note-list button'), set: words => {
     view.q = words;
     if (view.place === 'home' && view.q) {
       view.place = 'all';
@@ -610,5 +626,5 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
     const f = r?.path ? folder.info(r.path) : r;
     return small({ path: r?.path || `x.${r?.type || 'epub'}` }, f?.cover && picture(r.path || id, f.cover));
   };
-  return { search: find.take, refresh, cover, ready, face, faceOf, go };
+  return { search: find.take, refresh, cover, ready, face, faceOf, go, place: () => view.place };
 }

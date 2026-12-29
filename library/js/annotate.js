@@ -8,7 +8,7 @@ import { markdown } from './export.js';
 import { rich } from './text.js';
 import { ask as decide, flip } from '../../lib/shared-ui/js/index.js';
 
-export function initNotes({ reader, current, ask, jump, toast, sync, picked, markers, reveal, folder, look }) {
+export function initNotes({ about, reader, current, ask, send, jump, toast, sync, picked, markers, reveal, folder, look }) {
   let notes = [], active = null; // active: a stored note, or a fresh { i, s, e, quote }
   const bar = $('#mark'), box = $('#note-text');
   const live = () => notes.filter(n => !n.deleted);
@@ -211,6 +211,11 @@ export function initNotes({ reader, current, ask, jump, toast, sync, picked, mar
     close();
     ask(a);
   };
+  $('#mark-send').onclick = () => {
+    const a = active;
+    close();
+    send(a);
+  };
   $('#mark-copy').onclick = () =>
     navigator.clipboard.writeText(active.quote).then(
       () => toast('Copied'),
@@ -235,6 +240,7 @@ export function initNotes({ reader, current, ask, jump, toast, sync, picked, mar
   /* The Notes panel: this page first, then the rest of the book. */
   const expanded = new Set();
   function list() {
+    about();
     const { book } = current(),
       all = live().sort((a, b) => (a.i ?? 1e9) - (b.i ?? 1e9) || a.s - b.s),
       focus = document.activeElement?.closest?.('#notes [data-id]')?.dataset.id;
