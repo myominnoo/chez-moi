@@ -5,6 +5,12 @@ export const day = (t = Date.now()) => {
   const d = new Date(t);
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 };
+// Gives a function that writes a day in words. To make a format is slow, so each one is made one time.
+// A day is not a moment, so it is read in UTC. Thus a change of the time zone does not change it.
+export function wording(how) {
+  let f;
+  return k => (f ??= new Intl.DateTimeFormat([], { ...how, timeZone: 'UTC' })).format(new Date(k));
+}
 export const date = k => {
   const [y, m, d] = k.split('-').map(Number);
   return new Date(y, m - 1, d, 12);

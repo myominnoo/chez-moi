@@ -1313,7 +1313,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
   #note-pick { order: 9; }
   /* An open note covers the list, so it gets the space of the buttons. */
   #library:has(#notes-page.open) #note-pick { display: none; }
-  .frame:not([data-place=notes]:has(#notes-page.open,#notes-in[hidden]))>#shelf-scroll { padding-top: calc(var(--t) + 140px); }
+  .frame:not([data-place=notes]:is(.unset,:has(#notes-page.open)))>#shelf-scroll { padding-top: calc(var(--t) + 140px); }
   #org-bar { left: 12px; right: 12px; max-width: calc(100% - 24px); }
 }
 @media (max-width:699px) {
@@ -1412,13 +1412,14 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 /* The subjects are for the books. */
 [data-place=notes]>#side-nav #folder { visibility: hidden; min-height: 0; flex-basis: 0; overflow: hidden; }
 /* Notes: the list at the left, and the open note at the right. Each has its own scroll. */
-[data-place=notes]>#shelf-scroll:has(#notes-in:not([hidden])) { padding-bottom: 20px; overflow: hidden; display: flex; flex-direction: column; }
+/* Do not use :has() with an attribute or a state here. The browser then examines the page again at each key in a note. */
+#library[data-place=notes]:not(.unset)>#shelf-scroll { padding-bottom: 20px; overflow: hidden; display: flex; flex-direction: column; }
 #notes-page:not([hidden]) { flex: 1; min-height: 0; display: flex; }
 #notes-in:not([hidden]) { flex: 1; min-width: 0; display: grid; grid-template-columns: clamp(220px,22%,290px) minmax(0,1fr); gap: 20px; }
 #notes-need button { margin-top: 12px; }
 #note-side, #note-main { min-height: 0; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); }
 /* The buttons for the list are in the row above it. */
-#note-pick[hidden], #library:has(#notes-in[hidden]) #note-pick { display: none; }
+#note-pick[hidden], #library.unset #note-pick { display: none; }
 #note-pick button { flex: none; min-width: 44px; padding: 0; }
 #note-pick .solid { border-radius: 22px; }
 #note-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 10px; }
@@ -1518,7 +1519,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-read .task { display: flex; gap: 10px; list-style: none; margin-left: -1.4em; }
 #note-read .task>div { min-width: 0; }
 #note-read .task input { flex: none; width: 18px; height: 18px; margin: .3em 0 0; accent-color: var(--accent); }
-#note-read .task:has(>input:checked)>div { color: var(--soft); }
+#note-read .task>input:checked~div { color: var(--soft); }
 #note-read blockquote { margin-inline: 0; padding: 2px 0 2px 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
 #note-read .callout { padding: 12px 18px; border-radius: 0 14px 14px 0; background: color-mix(in oklab,var(--accent) 8%,var(--card)); }
 #note-read :is(blockquote,li,td) p+p { margin-top: .6em; }

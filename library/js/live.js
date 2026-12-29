@@ -42,10 +42,10 @@ function inline(t, picture) {
 }
 const bars = t => [...t.matchAll(/(?<!\\)\|/g)].map(m => m.index);
 // Gives the kind of each line. The lines of one table, one code block, or the properties have one group, and they open together.
-function sort(L) {
+function sort(L, text) {
   const out = L.map(t => ({ t, kind: '', group: 0, more: '' }));
   let i = 0, group = 0;
-  const front = FRONT.exec(L.join('\n'))?.[0];
+  const front = FRONT.exec(text)?.[0];
   if (front) { const n = front.replace(/\n$/, '').split('\n').length; group++; for (; i < n; i++) Object.assign(out[i], { kind: `front${i && i < n - 1 ? '' : ' edge'}`, group }); }
   while (i < L.length) {
     const t = L[i], o = out[i];
@@ -70,9 +70,9 @@ function sort(L) {
     else if (ITEM.test(t)) o.kind = 'item';
     i++;
   }
-  for (const o of out) o.key = `${o.kind}\n${o.more}\n${o.t}`;
   return out;
 }
+const same = (a, b) => a.t === b.t && a.kind === b.kind && a.more === b.more;
 function build({ t, kind, more }, picture) {
   const line = el('div', `line ${kind}`), first = kind.split(' ')[0];
   if (!t) line.append(el('br'));
@@ -112,11 +112,11 @@ export function liveEditor(box, how) {
 
   // Makes only the lines that changed.
   function render(all = false) {
-    const L = text.split('\n'), now = sort(L);
+    const L = text.split('\n'), now = sort(L, text);
     let a = 0, z = 0;
     if (all) { box.replaceChildren(); lines = []; }
-    while (a < now.length && a < lines.length && now[a].key === lines[a].key) a++;
-    while (z < now.length - a && z < lines.length - a && now.at(-1 - z).key === lines.at(-1 - z).key) z++;
+    while (a < now.length && a < lines.length && same(now[a], lines[a])) a++;
+    while (z < now.length - a && z < lines.length - a && same(now.at(-1 - z), lines.at(-1 - z))) z++;
     const gone = lines.slice(a, lines.length - z), after = lines[lines.length - z]?.dom || null;
     gone.forEach(l => l.dom.remove());
     now.forEach((l, i) => { l.dom = i < a ? lines[i].dom : i >= now.length - z ? lines[lines.length - (now.length - i)].dom : build(l, how.picture); });

@@ -1,11 +1,12 @@
 // The journal of one day: three questions, ideas from the AI, and the entries of all other days beside them.
 import { complete, label } from '../core/ai.js';
 import { el } from '../core/dom.js';
-import { date } from '../core/streak.js';
+import { wording } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
 import { ai } from './ai.js';
 import { jsonOf, permit, short, unclear } from '../core/consent.js';
 import { all, change, of, TRACKERS } from './days.js';
+const full = wording({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const ASK = [['grateful', 'One thing I am grateful for'], ['moment', 'One meaningful moment'], ['lesson', 'One lesson learned']], IDS = ASK.map(([id]) => id), NAMES = { grateful: 'Grateful for', moment: 'Moment', lesson: 'Lesson' };
 const PAST = 7, IDEAS = 3, PAGE = 30;
 const SYSTEM = `You help a person to write a journal. The journal has three questions:
@@ -78,7 +79,7 @@ export function journal(box, k, open) {
       const li = el('li'), b = el('button', 'diary');
       b.dataset.entry = d;
       b.title = 'Open this day';
-      b.append(el('b', '', date(d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })), ...IDS.filter(id => of(d).journal[id]).map(id => { const p = el('span', '', of(d).journal[id]); p.prepend(el('small', '', NAMES[id])); return p; }));
+      b.append(el('b', '', full(d)), ...IDS.filter(id => of(d).journal[id]).map(id => { const p = el('span', '', of(d).journal[id]); p.prepend(el('small', '', NAMES[id])); return p; }));
       b.onclick = () => open(d);
       li.append(b);
       return li;

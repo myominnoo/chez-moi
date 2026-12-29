@@ -2,7 +2,7 @@
 import { tint } from '../core/palette.js';
 import { calm, glide, GLIDE } from '../lib/shared-ui/js/index.js';
 import { $, $$, el, icon as u } from '../core/dom.js';
-import { date, day, step } from '../core/streak.js';
+import { day, step, wording } from '../core/streak.js';
 import { some, TRACKERS } from './days.js';
 import { dayBox, drawDay, enterDay } from './daylog.js';
 import { food } from './food.js';
@@ -15,6 +15,7 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="review" class="dialog
   <div class="tabs" id="review-tabs" role="tablist" aria-label="Parts of the review">${TABS.map(([id, name, sign]) => `<button type="button" role="tab" id="tab-${id}" data-keys="${TABS.findIndex(t => t[0] === id) + 1}" data-tab="${id}" aria-controls="review-body">${u(sign)}<span>${name}</span><i></i></button>`).join('')}</div>
   <div id="review-body" role="tabpanel"></div></dialog>`);
 const win = $('#review');
+const long = wording({ weekday: 'long', month: 'long', day: 'numeric' });
 let shown = day(), update = [], tab = 'day', pick = () => {};
 
 function part(id) {
@@ -55,7 +56,7 @@ function show(part, focus, way) {
 function turn(k) { document.activeElement?.blur(); $('#review-title').focus({ preventScroll: true }); const way = k > shown ? 1 : -1; shown = k; build(way); pick(k); }
 // Builds the parts for a different day. For the same day, only the numbers change, so the text of the person stays.
 function build(way = 0) {
-  $('#review-title').textContent = `Review ${shown === day() ? 'today' : date(shown).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`;
+  $('#review-title').textContent = `Review ${shown === day() ? 'today' : long(shown)}`;
   $('#review-next').disabled = $('#review-now').disabled = shown >= day();
   const [sport, meal, diary] = ['exercise', 'diet', 'journal'].map(part);
   update = [workout(sport, shown), food(meal, shown), journal(diary, shown, turn)];

@@ -3,7 +3,7 @@ import { glide, icon } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import { visit } from '../core/full.js';
 import { tint } from '../core/palette.js';
-import { date, day, monday, step } from '../core/streak.js';
+import { date, day, monday, step, wording } from '../core/streak.js';
 import { button } from '../core/ui.js';
 import { level, of, row, TRACKERS } from './days.js';
 import { openReview } from './review.js';
@@ -11,7 +11,7 @@ import { drawStats, markDay, startStats } from './stats.js';
 const ALL = Object.entries(TRACKERS), narrow = matchMedia('(max-width: 699px)');
 let shown = day(), mark = 'exercise', pick = () => {}, size = localStorage.chezMoiGrid || (narrow.matches ? 'week' : 'month');
 
-const long = k => date(k).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+const long = wording({ weekday: 'long', month: 'long', day: 'numeric' }), weekdays = { short: wording({ weekday: 'short' }), narrow: wording({ weekday: 'narrow' }) };
 function days() {
   if (size === 'week') return Array.from({ length: 7 }, (_, i) => step(monday(shown), i));
   const out = [], month = shown.slice(0, 7);
@@ -54,10 +54,10 @@ function strip(k, id) {
 // The cells stay on the page while the days are the same. Thus their colors change with motion.
 let drawn = '';
 function build(list) {
-  const box = $('#cells'), today = day(), head = el('div', 'days'), kind = size === 'week' ? 'short' : 'narrow';
+  const box = $('#cells'), today = day(), head = el('div', 'days'), weekday = weekdays[size === 'week' ? 'short' : 'narrow'];
   box.dataset.size = size;
   head.append(el('span'), ...list.map(k => {
-    const s = el('small', k === today ? 'now' : '', date(k).toLocaleDateString([], { weekday: kind }));
+    const s = el('small', k === today ? 'now' : '', weekday(k));
     s.dataset.head = k;
     s.append(el('b', '', String(+k.slice(8))));
     return s;

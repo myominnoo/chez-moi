@@ -2,11 +2,11 @@
 // The height is in the settings of this browser. The tab shows it, and Settings changes it.
 import { el } from '../core/dom.js';
 import { options } from '../core/options.js';
-import { date, step } from '../core/streak.js';
+import { date, step, wording } from '../core/streak.js';
 import { trouble } from '../core/ui.js';
 import { all, before, change, kilos, of } from './days.js';
 const DAYS = 90, SPACE = .5, SVG = 'http://www.w3.org/2000/svg';
-const has = d => of(d).weight > 0, short = k => date(k).toLocaleDateString([], { month: 'short', day: 'numeric' });
+const has = d => of(d).weight > 0, short = wording({ month: 'short', day: 'numeric' });
 // The weight on this day: its own entry, or the last one before it. The old setting is for the days before the first entry.
 export const weightAt = k => of(k).weight || of(before(k, has) || k).weight || +options.weight || 0;
 const bmi = (kg, cm) => kg && cm ? (kg / (cm / 100) ** 2).toFixed(1) : '';

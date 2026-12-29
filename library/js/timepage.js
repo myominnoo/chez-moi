@@ -6,11 +6,12 @@ import { todayCard } from '../../core/today.js';
 import * as shelf from './shelf.js';
 import { button, closable } from '../../core/ui.js';
 import { arrive, RISE } from '../../core/arrive.js';
-import { day, date, step, weekday, monday, rule, met, streak, span, about } from '../../core/streak.js';
+import { day, date, step, wording, weekday, monday, rule, met, streak, span, about } from '../../core/streak.js';
 const days = n => `${n} day${n === 1 ? '' : 's'}`;
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-  long = k => date(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),
-  short = k => date(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  month = wording({ month: 'short' }),
+  long = wording({ weekday: 'long', day: 'numeric', month: 'long' }),
+  short = wording({ day: 'numeric', month: 'short' });
 export function initTime({ toast, openId, settings, face, changed, now }) {
   const today = () => {
     const s = time.all().days[day()] || 0, r = rule(goals, day());
@@ -134,7 +135,7 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
     let had = '';
     for (let i = 0; i < WEEKS; i++) {
       const k = step(start, i * 7),
-        m = date(k).toLocaleDateString(undefined, { month: 'short' }),
+        m = month(k),
         last = i === WEEKS - 1;
       over.append(
         el('span', '', m !== had && !last && (i || date(step(k, 7)).getMonth() === date(k).getMonth()) ? m : '')

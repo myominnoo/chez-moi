@@ -2,10 +2,11 @@
 // The part between the handles moves both. Below the ring are buttons for the hours, and two time fields.
 import { el, icon } from '../core/dom.js';
 import { goals } from '../core/goals.js';
-import { date, day, span, step } from '../core/streak.js';
+import { day, span, step, wording } from '../core/streak.js';
 import { trouble } from '../core/ui.js';
 import { before, change, clock, minutes, of, slept } from './days.js';
 import { DAY } from './ring.js';
+const week = wording({ weekday: 'long' });
 export const KNOBS = [['from', 'Went to bed'], ['to', 'Got up']];
 const HOURS = [5, 6, 7, 8, 9], SNAP = 5, FAR = 5;
 // redraw(): draws the ring again, while a handle moves.
@@ -64,7 +65,6 @@ export function sleepOn(ring, redraw) {
     draw(d) {
       // A change with the keys that is not saved yet goes to its own day.
       if (d !== k) { put(); start = null; k = d; }
-      const week = d => date(d).toLocaleDateString([], { weekday: 'long' });
       title.textContent = k === day() ? 'Last night' : `${week(step(k, -1))} to ${week(k)}`;
       if (!held) { read(); show(); }
     },

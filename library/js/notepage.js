@@ -538,6 +538,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     const how = await folder.access(), ok = how === 'granted';
     $('#notes-need').hidden = ok;
     $('#notes-in').hidden = !ok;
+    $('#library').classList.toggle('unset', !ok);
     if (!ok) {
       $('#notes-need p').textContent = how === 'prompt' ? `Allow access to “${folder.name()}” to show your notes.` : how === 'unsupported' ? 'This browser cannot save files in a folder. Use Chrome or Edge on a computer to write notes.' : 'The app saves your notes in the Library folder. Create your home folder first.';
       $('#notes-need button').hidden = how === 'unsupported';

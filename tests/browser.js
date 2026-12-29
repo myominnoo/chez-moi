@@ -199,6 +199,8 @@
         click('#review-back');
         const other = title(), key = document.activeElement === $('#review-title');
         click('#review-now');
+        const { date, wording } = await import('/core/streak.js'), how = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
+        check('The words of a day agree with its date', ['2026-01-01', '2026-03-29', '2026-12-31'].every(k => wording(how)(k) === date(k).toLocaleDateString([], how)));
         check('Today in the title bar shows the current day', first === 'Review today' && off && other !== first && key && title() === first && $('#review-now').disabled || [first, off, other, key, title()]);
       }
       const places = ['day', 'exercise', 'diet', 'journal'].map(id => { click(`#tab-${id}`); const part = $(`.part[data-habit=${id}]`), a = part.getBoundingClientRect(), tabs = $('#review-tabs').getBoundingClientRect(), panel = part.querySelector('.side').getBoundingClientRect(); return [part.offsetWidth, Math.round(a.top - tabs.bottom), innerWidth < 1240 ? 0 : Math.round(panel.width)]; });
