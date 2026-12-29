@@ -1,6 +1,7 @@
 // The habit grid on Home: one row for each habit, and one column for each day. The strip below it shows one day in words.
 import { glide, icon } from '../lib/shared-ui/js/index.js';
-import { $, $$, count, el, smooth } from '../core/dom.js';
+import { $, $$, count, el } from '../core/dom.js';
+import { visit } from '../core/full.js';
 import { date, day, monday, step } from '../core/streak.js';
 import { button } from '../core/ui.js';
 import { level, of, row, TRACKERS } from './days.js';
@@ -18,11 +19,11 @@ function days() {
 }
 // The Library counts the reading, so there is nothing to write. A night is in the review of the next day.
 function open(k, id) {
-  if (id === 'reading') return $('#reading-row').scrollIntoView({ block: 'center', behavior: smooth() });
+  if (id === 'reading') { sessionStorage.libraryGo = JSON.stringify({ place: 'all', past: true }); return visit('library/'); }
   const next = step(k, 1);
   openReview(id === 'sleep' && next <= day() ? next : k, id);
 }
-// One day in words, in small parts. A click opens that part of the review, or shows the reading tracker.
+// One day in words, in small parts. A click opens that part of the review, or the reading history in the Library.
 // The parts stay on the page, so the highlight can move from one to the other.
 const parts = new Map();
 let told = shown;

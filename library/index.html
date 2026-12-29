@@ -58,6 +58,9 @@
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
     <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-chevrons-left" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></symbol>
+    <symbol id="i-chevrons-right" viewBox="0 0 24 24"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></symbol>
+    <symbol id="i-panel-left-close" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></symbol>
   </defs>
 </svg>
 
@@ -110,6 +113,7 @@
       <div class="row"><p id="folder-info" role="status"></p><button id="rescan" aria-label="Rescan the folder" title="Rescan the folder" hidden><svg><use href="#i-refresh-cw"/></svg></button><button id="pick-dir" data-dir><svg><use href="#i-folder-open"/></svg><span>Set up folders</span></button></div>
     </section>
     <button id="install" class="quiet" hidden><svg><use href="#i-download"/></svg>Install app</button>
+    <div id="side-size" class="row"><button id="side-icons" data-keys="S" aria-controls="side-nav"><svg aria-hidden="true"><use href="#i-chevrons-left"/></svg></button><button id="side-hide" data-keys="Shift+S" aria-label="Hide the menu" title="Hide the menu (Shift+S)"><svg aria-hidden="true"><use href="#i-panel-left-close"/></svg></button></div>
   </nav>
   <div id="tools">
     <button id="b-menu" class="g" aria-label="Menu" title="Menu" aria-controls="side-nav" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>

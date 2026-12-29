@@ -1,42 +1,30 @@
 /* The layout of Chez Moi. The shared look is in lib/shared-ui. */
 .scroll>section { max-width: 1120px; }
 h1 { font: 600 28px/1.2 var(--serif); }
+/* The number of files is only for the page Folders. */
+#frame:not([data-page=folders]) #folder { visibility: hidden; }
 #folder .row { border-top: .5px solid var(--line); padding-top: 8px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
 #home { max-width: none; }
 #top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
 #hello-now { color: var(--soft); font-variant-numeric: tabular-nums; }
-.to-library { display: block; height: 100%; border-radius: 20px; color: inherit; text-decoration: none; transition: box-shadow .25s,transform .45s var(--spring),scale .4s var(--spring); }
-.to-library:hover { box-shadow: 0 0 0 1px var(--accent),0 14px 30px -18px var(--drop); transform: translateY(-3px); }
-.to-library:active { scale: .985; }
-#cards:has(>:not([hidden])) { margin-top: 20px; }
+/* The activities: buttons that start something now. */
+#doing { margin-top: 22px; container-type: inline-size; }
+#doing>div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+#doing button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 14px 16px; border-radius: 20px; text-align: left; font-weight: 400; transition: box-shadow .25s,transform .45s var(--spring),scale .4s var(--spring); }
+#doing button:hover { box-shadow: 0 0 0 1px var(--accent),0 14px 30px -18px var(--drop); transform: translateY(-3px); }
+#doing button:active { scale: .97; }
+#doing svg { flex: none; width: 22px; height: 22px; color: var(--accent); }
+#doing span { min-width: 0; }
+#doing :is(b,small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#doing b { font-weight: 600; }
+#doing small { font-size: 13px; }
+@container (min-width: 520px) { #doing>div { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@container (min-width: 960px) { #doing>div { grid-template-columns: repeat(6,minmax(0,1fr)); } }
 #trackers { margin-top: 28px; }
 #trackers h2 { font: 600 20px var(--serif); margin: 0 0 12px; }
 #trackers .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 #trackers h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; font-weight: 600; }
 #trackers h3 svg { width: 20px; height: 20px; color: var(--accent); }
-#reading-row { display: grid; gap: 12px; }
-#reading-row .today { height: 100%; }
-@media (min-width: 1000px) { #reading-row:has(#now:not([hidden])) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
-#now { display: flex; align-items: center; gap: 20px; padding: 18px 22px; border-radius: 20px; color: inherit; text-decoration: none; transition: box-shadow .25s,transform .45s var(--spring),scale .4s var(--spring); }
-#now[hidden] { display: none; }
-#now:hover { box-shadow: 0 0 0 1px var(--accent),0 14px 30px -18px var(--drop); transform: translateY(-3px); }
-#now:active { scale: .985; }
-#now-cover { flex: none; width: 92px; }
-#now .cover b { font-size: 10px; padding: 10px 7px 6px 11px; }
-#now .cover small { color: inherit; font-size: 9px; padding: 6px 7px 9px 11px; }
-#now .say { display: grid; gap: 4px; flex: 1; min-width: 0; }
-#now .say b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 600 18px/1.25 var(--serif); overflow-wrap: anywhere; }
-#now-author:empty { display: none; }
-#now .line { height: 5px; margin-top: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
-#now .line i { display: block; transform-origin: 0 50%; height: 100%; border-radius: inherit; background: var(--accent); }
-.card.app { display: flex; align-items: center; gap: 16px; padding: 20px; color: inherit; text-decoration: none; transition: box-shadow .25s,transform .45s var(--spring),scale .4s var(--spring); }
-.card.app:hover { box-shadow: 0 0 0 1px var(--accent),0 14px 30px -18px var(--drop); transform: translateY(-3px); }
-.card.app:active { scale: .985; }
-.app>svg:first-child { width: 28px; height: 28px; color: var(--accent); }
-.app>span { flex: 1; min-width: 0; }
-.app>svg:last-child { width: 17px; height: 17px; color: var(--soft); }
-.app b { display: block; font: 600 18px var(--serif); }
 small { font-size: 14px; color: var(--soft); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .note { margin: 12px 0; color: var(--soft); font-size: 14px; }
@@ -85,7 +73,10 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #folders.wide:not([hidden]) { display: flex; flex-direction: column; height: calc(100% + 36px); margin-bottom: -36px; }
 #folders.wide>#body { flex: 1; min-height: 0; }
 #browse { display: flex; flex-direction: column; height: 100%; }
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 0 10px -10px; font-size: 14px; }
+.crumbs { display: flex; align-items: center; gap: 2px; flex: 1 1 0; min-width: 0; margin: 4px 0 0; font-size: 14px; overflow: auto hidden; scrollbar-width: none; }
+.crumbs[hidden] { display: none; }
+.crumbs>* { flex: none; }
+@media (max-width: 699px) { .crumbs { order: 1; flex-basis: 100%; margin: -6px 0 0 -10px; } }
 .crumbs button { min-height: 36px; padding: 0 10px; border-radius: 12px; color: var(--soft); }
 .crumbs button:last-child { color: var(--ink); font-weight: 600; }
 .crumbs svg { width: 15px; height: 15px; color: var(--soft); }

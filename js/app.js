@@ -1,4 +1,3 @@
-import { coverOf } from '../core/cover.js';
 import { flip, glide, loadIcons, icon, steppers, toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import { ALL, onHome, partFolder, partOf } from '../core/folders.js';
@@ -19,6 +18,7 @@ import { canOpen } from '../core/mac.js';
 import { browser } from './browse.js';
 import { editor } from './edit.js';
 import { drawPast, openPast, results } from './find.js';
+import { drawBook, newNote, startDoing } from './doing.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
@@ -61,34 +61,23 @@ $('#set-dir').onclick = async () => {
   else { panel.close(); to('home'); }
   panel.refresh();
 };
+// The path is in the row of the title.
+$('#folders h1').after(browse.crumbs);
+startDoing();
 startTrackers(() => panel.open('goals'), trouble);
-addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click() } }));
+addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } }));
 
 /* The Library */
 // The current book and the reading time, from the files of the Library.
-let coverUrl = '';
 async function current() {
-  if (!home.open || !home.dirs.library) { $('#now').hidden = $('#later').hidden = true; return; }
+  if (!home.open || !home.dirs.library) return drawBook(null);
   const folder = await partFolder(home.handle, 'library');
   // The settings of the reader are in the Library folder.
   prefs.load(folder).catch(console.warn);
   const { book, seconds, next } = await reading(folder);
   drawTrackers(seconds);
-  $('#later').hidden = !next.length;
-  $('#later small').textContent = `${count(next.length, 'book')}: ${next.slice(0, 3).join(', ')}${next.length > 3 ? ', and more' : ''}`;
-  $('#now').hidden = !book;
-  if (!book) return arriveHome();
-  $('#now').href = `library/#${book.id}`;
-  $('#now .say b').textContent = book.title;
-  $('#now-author').textContent = book.author;
-  $('#now-part').textContent = `${book.percent}% read`;
-  $('#now .line i').style.width = `${book.percent}%`;
-  if (coverUrl) URL.revokeObjectURL(coverUrl);
-  coverUrl = book.cover ? URL.createObjectURL(book.cover) : '';
-  $('#now-cover').replaceChildren(coverOf(book.title, book.author, coverUrl));
-  arriveHome();
+  drawBook(book, next);
 }
-$('#later').onclick = () => { sessionStorage.libraryGo = JSON.stringify({ place: 'all', status: 'later' }); };
 $('#sort-back').onclick = () => to('home');
 
 /* Places */
@@ -101,6 +90,7 @@ function go() {
   // A different place ends the search.
   if (now !== 'folders' && query) clear();
   const change = () => {
+    $('#frame').dataset.page = now;
     for (const [name, box] of Object.entries(page)) $(box).hidden = name !== now;
     $$('#side-nav [data-place]').forEach(b => b.setAttribute('aria-current', b.dataset.place === now));
     draw();
@@ -211,7 +201,7 @@ function draw() {
   $('#folder-info').title = home.name;
   $('#rescan').hidden = !home.open;
   $('#setup').hidden = on;
-  $('#trackers').hidden = !on;
+  $('#trackers').hidden = $('#doing').hidden = !on;
   if (!on) $('#setup').replaceChildren(begin());
   arriveHome();
   if (on) sort.draw();
@@ -220,6 +210,7 @@ function draw() {
   if ($('#folders').hidden) return;
   $('#open-past').hidden = !on;
   $('#folders').classList.toggle('wide', !query);
+  browse.crumbs.hidden = !on || !!query;
   if (!on) {
     const card = el('div', 'card empty'), b = button('Go to Home', 'house', 'solid');
     b.onclick = () => to('home');

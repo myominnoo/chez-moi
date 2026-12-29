@@ -25,7 +25,7 @@ export function browser({ noteLink, move, edit, undo }) {
   const box = el('div'), crumbs = el('nav', 'crumbs'), strip = el('div', 'columns');
   box.id = 'browse';
   crumbs.setAttribute('aria-label', 'Path');
-  box.append(crumbs, strip);
+  box.append(strip);
   // at: the open folder. file: the selected file, or ''.
   let at = '', file = '', job = 0, url = '';
   // The width of each column, by its place from the left.
@@ -107,6 +107,8 @@ export function browser({ noteLink, move, edit, undo }) {
       b.onclick = () => open(path).catch(trouble);
       return i ? [icon('chevron-right'), b] : [b];
     }));
+    // A long path shows its end.
+    crumbs.scrollLeft = crumbs.scrollWidth;
   }
   const last = () => strip.scrollTo({ left: strip.scrollWidth, behavior: smooth() });
   // Keeps the columns that stay, so only a new column has motion.
@@ -296,6 +298,7 @@ export function browser({ noteLink, move, edit, undo }) {
     }
   };
   return {
+    crumbs,
     box,
     open,
     show,

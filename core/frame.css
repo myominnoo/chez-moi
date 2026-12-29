@@ -134,6 +134,35 @@ body { height: 100dvh; overflow: hidden; }
 #add:hover { background: color-mix(in srgb,var(--accent) 86%,var(--ink)); }
 #side-nav .row button { border-radius: 12px; }
 #side-nav.glides { position: absolute; }
+/* The size of the menu (core/side.js): full, icons only, or hidden. */
+#side-size { display: flex; gap: 4px; margin-top: 8px; }
+#side-size button { width: 44px; padding: 0; color: var(--soft); }
+#side-size button:hover { color: var(--ink); }
+#side-size svg { width: 18px; height: 18px; }
+@media (min-width:900px) {
+  [data-side=icons] .frame { --side: 68px; }
+  [data-side=off] .frame { --side: 0px; }
+  [data-side=off] #b-menu { display: inline-flex; padding: 0; }
+  #side-nav { transition: width .42s var(--glide),opacity .24s,transform .42s var(--glide),visibility .42s; }
+  #side-nav>:is(a,button):not(.quiet) { overflow: hidden; white-space: nowrap; }
+  .mark { transition: opacity .24s; }
+  #side-nav h1 .brand { transition: padding .42s var(--glide); }
+  /* A book that a person drags can go to a subject, so the full menu shows above the content. */
+  [data-side=off] #side-nav, .frame.dragging>#side-nav { --side: clamp(212px,20.5vw,252px); }
+  .frame.dragging>#side-nav { background: var(--firm); }
+  [data-side=off] .frame:not(.dragging)>#side-nav { visibility: hidden; opacity: 0; transform: translateX(-60px); }
+  [data-side=icons] .frame:not(.dragging)>#side-nav {
+    h1 { overflow: hidden; }
+    h1 .brand { padding-inline: 3px; font-size: 20px; }
+    .mark { opacity: 0; }
+    &>:is(a,button) { gap: 14px; }
+    .count { position: absolute; margin: -22px 0 0 14px; }
+    #folder { visibility: hidden; min-height: 0; flex-basis: 0; overflow: hidden; }
+    #install { padding: 0; gap: 40px; justify-content: flex-start; padding-left: 12px; overflow: hidden; white-space: nowrap; }
+    #side-size { flex-direction: column; }
+  }
+}
+@media (max-width:899px) { #side-size { display: none; } }
 @media (max-width:899px) {
   .frame { --side: 252px; }
   #brand-top { display: inline-flex; }

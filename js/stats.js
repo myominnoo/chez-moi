@@ -32,7 +32,7 @@ export function drawStats(list, shown) {
       bars.append(...list.map((k, i) => { const b = el('i'); b.dataset.day = k; b.style.setProperty('--i', i); b.append(el('span')); return b; }));
       bars.setAttribute('aria-hidden', 'true');
       const text = el('button', 'stat-say');
-      text.title = id === 'reading' ? 'Show the reading' : 'Open this in the review';
+      text.title = id === 'reading' ? 'Show the reading history' : 'Open this in the review';
       text.append(name, big, small);
       const side = el('div', 'stat-side');
       side.append(bars, goal);

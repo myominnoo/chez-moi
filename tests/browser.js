@@ -61,7 +61,7 @@
     motionSet('off');
     check('Animations can be off, for the code and the styles', stillOne.matches && matchMedia('(prefers-reduced-motion: reduce)').matches && getComputedStyle($('#add')).transitionDuration === '0s' && JSON.parse(localStorage.library).motion === 'off');
     motionSet('on');
-    check('Animations can be on again', !stillOne.matches && getComputedStyle($('#now')).transitionDuration !== '0s');
+    check('Animations can be on again', !stillOne.matches && getComputedStyle($('#doing button')).transitionDuration !== '0s');
     // The test does not start the real Obsidian.
     addEventListener('click', e => { if (e.target.closest?.('[data-obsidian]')) e.preventDefault(); });
     click('#open-obsidian');
@@ -151,11 +151,19 @@
     await put('03 Resources/30 Library/.chez-moi/library.json', JSON.stringify({ books: { 'A/River.pdf': { id: 'abc', title: 'River', pct: .42, opened: 9 }, 'A/Done.pdf': { id: 'x', pct: 1, opened: 99 } } }));
     await put('03 Resources/30 Library/.chez-moi/reading/0a1b2c3d.json', JSON.stringify({ days: { [today]: { abc: { s: 1500 } } } }));
     click('#rescan');
-    await until('the current book', () => !$('#now').hidden);
-    check('The home page shows the current book and the time', $('#now').textContent.includes('River42% read') && $('#now').getAttribute('href') === 'library/#abc' && $('#reading-today .dial b').textContent === '25');
+    await until('the current book', () => $('#doing [data-do=read]').textContent.includes('River'));
+    // In full screen, the app sends each new address through one function. The test records it, so this page stays.
+    const host = window.chezMoiHost, leave = host.go, went = [];
+    Object.defineProperty(document, 'fullscreenElement', { get: () => document.body, configurable: true });
+    host.go = u => went.push(u.replace(location.origin, ''));
+    click('#doing [data-do=read]');
+    check('The first activity continues the current book', went.at(-1)?.endsWith('library/#abc') && $('#doing [data-do=read]').textContent === 'Continue to read42% of River' || went);
+    click('#doing [data-do=note]');
+    check('An activity writes a new note', went.at(-1)?.endsWith('library/#notes') && JSON.parse(sessionStorage.libraryGo).note === true || went);
+    for (const id of ['journal', 'exercise', 'diet', 'day']) { click(`#doing [data-do=${id}]`); check(`The activity ${id} opens its part of the review`, $('#review').open && $('#review-body .part:not([hidden])').dataset.habit === id); click('#review-close'); }
+    delete sessionStorage.libraryGo;
     check('Home shows the date, and the stats have the days of the grid', $('#hello-now').textContent.includes(String(new Date().getFullYear())) && document.querySelectorAll('.stat').length === 7 && $('.spark').children.length === document.querySelectorAll('[data-tracker=reading] .cell').length && $('[data-stat=reading] b').textContent === '25 min' || $('#stats').textContent);
-    check('The reading card opens the Library', $('#reading-today a').getAttribute('href') === 'library/' && $('#reading-today a').contains($('#reading-today .dial')));
-    check('Home shows the trackers', document.querySelectorAll('#habits .habit').length === 7 && $('#reading-today dd').textContent === '1 day');
+    check('Home shows the trackers', document.querySelectorAll('#habits .habit').length === 7);
     {
     const record = async () => JSON.parse(await read(`.chez-moi/days/${today.slice(0, 7)}.json`) || '{}').days?.[today], fill = (s, v, kind = 'change') => { $(s).value = v; $(s).dispatchEvent(new Event(kind, { bubbles: true })); };
     await put(`02 Areas/Diary/${today}.md`, '# My own text\n');
@@ -323,12 +331,13 @@
     check('Reading has no tab in the review', !$('#tab-reading') && $('#review-tabs').children.length === 5 && $('#review-count').textContent.startsWith('4 of 4'));
     click('#review-close');
     click('#strip [data-habit=reading]');
-    check('Reading does not open the review', !$('#review').open);
+    check('Reading opens the reading history in the Library', !$('#review').open && went.at(-1)?.endsWith('library/') && JSON.parse(sessionStorage.libraryGo).past === true || went);
+    delete sessionStorage.libraryGo; host.go = leave; delete document.fullscreenElement;
     check('Home shows the day in seven parts', document.querySelectorAll('#strip button').length === 7 && $('#strip').textContent.includes('Kettlebell, 5 of 36 sets') && $('#strip').textContent.includes('1 of 3 answers'));
     // The timer and the blocks
     click('#review-day');
     click('#slot-timer');
-    check('A timer needs a description', $('#slot-say').textContent === 'Write what you did.' && !(await record()).blocks);
+    check('A timer needs a description', $('#slot-say').textContent === 'Write what you did.' && !(await until('the record', record)).blocks);
     $('#slot-what').value = 'Write the report'; click('#slot-areas [data-area=Work]');
     click('#slot-timer');
     await until('the timer', () => !$('#timer').hidden);
@@ -543,15 +552,6 @@
 
     /* The current book and the size of the settings */
     {
-    const store = await import('../library/js/store.js'), row = $('#reading-row'), before = await store.kv('folder');
-    check('The current book is in the row of the reading tracker, with a cover', row.contains($('#now')) && row.contains($('#reading-today')) && row.previousElementSibling.querySelector('h3').textContent === 'Reading' && !!$('#now .cover b') && /% read/.test($('#now-part').textContent));
-    const paint = Object.assign(document.createElement('canvas'), { width: 20, height: 30 });
-    paint.getContext('2d').fillRect(0, 0, 20, 30);
-    const { reading } = await import('../js/reading.js'), { readJSON: readFile, dirAt: folderAt } = await import('../core/disk.js'), shelfDir = await folderAt(root, '03 Resources/30 Library');
-    const bookPath = Object.entries((await readFile(shelfDir, '.chez-moi/library.json')).books).find(([, b]) => `library/#${b.id}` === $('#now').getAttribute('href'))[0];
-    await store.setKv('folder', { files: [{ path: bookPath, cover: await new Promise(ok => paint.toBlob(ok)) }] });
-    check('Home uses the picture that the Library keeps', (await reading(shelfDir)).book.cover instanceof Blob);
-    await store.setKv('folder', before);
     $('#tools [data-settings]').click();
     document.querySelector('[data-part=reading]').click();
     const panels = [...document.querySelectorAll('[data-page=reading] details')], opened = () => panels.filter(d => d.open).length, first = opened();
@@ -604,6 +604,7 @@
     await until('the second column', () => entry('03 Resources/Maps'));
     click(entry('03 Resources/Maps'));
     await until('the third column', () => entry('03 Resources/Maps/Town map (2).pdf'));
+    if (innerWidth >= 900) { const mid = e => { const r = $(e).getBoundingClientRect(); return r.top + r.height / 2; }; check('The path is in the row of the title', Math.abs(mid('.crumbs') - mid('#open-past')) < 8 && Math.abs(mid('.crumbs') - mid('#folders h1')) < 8 || [mid('.crumbs'), mid('#open-past'), mid('#folders h1')]); }
     check('Each folder opens a column', cols() === 3 && $('.crumbs').textContent === 'Sample03 ResourcesMaps');
     {
       const col = entry('03 Resources/Maps').closest('.column'), wideOf = () => entry('03 Resources/Maps').closest('.column').offsetWidth;
@@ -752,6 +753,24 @@
       press('keyup');
       check('The Command key shows the shortcuts on the page', hints.some(h => /F$/.test(h)) && hints.includes('O') && !hints.includes('pick') && !$('#key-hints:popover-open') || hints);
     }
+    if (innerWidth >= 900) {
+      const nav = $('#side-nav'), left = () => parseFloat(getComputedStyle($('.scroll')).paddingLeft), press = shiftKey => { document.activeElement?.blur(); dispatchEvent(new KeyboardEvent('keydown', { key: shiftKey ? 'S' : 's', code: 'KeyS', shiftKey, bubbles: true, cancelable: true })); }, full = left();
+      press(false);
+      await until('the icons', () => nav.offsetWidth === 68);
+      const some = left(), named = $('#side-nav [data-app=folders]').title;
+      $('#side-hide').click();
+      await until('the hidden menu', () => getComputedStyle(nav).visibility === 'hidden');
+      const none = left(), kept = localStorage.chezMoiSide;
+      $('#b-menu').click();
+      const back = document.documentElement.dataset.side;
+      press(false);
+      await until('the full menu', () => nav.offsetWidth > 200);
+      check('The menu can show only icons, or hide', full > some && some > none && named === 'Folders' && kept === 'off' && back === 'icons' && left() === full && !$('#frame').classList.contains('menu') || [full, some, none, named, kept, back, left()]);
+    }
+    location.hash = ''; await until('Home', () => !$('#home').hidden);
+    const onHome = getComputedStyle($('#folder-info')).visibility;
+    location.hash = 'folders'; await until('Folders', () => !$('#folders').hidden);
+    check('Only Folders shows the number of files', onHome === 'hidden' && (innerWidth < 900 || getComputedStyle($('#folder-info')).visibility === 'visible'));
     check('The page is not wider than the window', document.documentElement.scrollWidth <= innerWidth);
     const motionOf = () => document.getAnimations().filter(a => !(a instanceof CSSTransition) && $('#home').contains(a.effect.target)).map(a => a.effect.target.id || a.effect.target.className), visit = async v => {
       motionSet(v);
@@ -763,7 +782,7 @@
     // The parts of the first visit must be complete before the second visit.
     await until('the end of the motion', () => !motionOf().length);
     const partsOff = await visit('off');
-    check('Home arrives in parts', ['top', 'habits', 'cells', 'reading-today'].every(i => partsOn.includes(i)) || partsOn);
+    check('Home arrives in parts', ['top', 'card', 'habits', 'cells'].every(i => partsOn.includes(i)) || partsOn);
     check('With animations off, Home does not move', !partsOff.length || partsOff);
     motionSet('on');
     await navigator.serviceWorker.ready;

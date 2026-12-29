@@ -1361,7 +1361,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
   .next>.solid { width: 100%; }
 }
 /* The subjects are for the books. */
-[data-place=notes]>#side-nav #folder { display: none; }
+[data-place=notes]>#side-nav #folder { visibility: hidden; min-height: 0; flex-basis: 0; overflow: hidden; }
 /* Notes: the list at the left, and the open note at the right. Each has its own scroll. */
 [data-place=notes]>#shelf-scroll:has(#notes-in:not([hidden])) { padding-bottom: 20px; overflow: hidden; display: flex; flex-direction: column; }
 #notes-page:not([hidden]) { flex: 1; min-height: 0; display: flex; }

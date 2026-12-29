@@ -910,7 +910,12 @@ function wished() {
     if (f) await edit.open(f);
     else toast('The Library did not find this book. Scan the folder again.');
   }).catch(fail);
-  else if (wish) library.go(wish);
+  else if (wish) {
+    const { note, past, ...where } = wish;
+    library.go(where);
+    if (past) goalpage.open();
+    if (note) folder.loaded.then(() => $('#note-new').click()).catch(fail);
+  }
 }
 wished();
 library.search();
