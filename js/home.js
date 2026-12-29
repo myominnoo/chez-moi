@@ -92,10 +92,12 @@ export async function scan() {
   Object.assign(home, next);
 }
 // The start of a text file, for the AI. The app reads it only when the user permits it.
+const TEXT = /^\.(txt|md|markdown|csv|tsv|json|rtf|html?|log|tex)$/i;
+export const startText = async file => TEXT.test(extOf(file.name)) ? (await file.slice(0, 2400).text()).replace(/\s+/g, ' ').slice(0, 600) : '';
 export async function startOf(f) {
-  if (!/^\.(txt|md|markdown|csv|tsv|json|rtf|html?|log|tex)$/i.test(extOf(f.name))) return '';
+  if (!TEXT.test(extOf(f.name))) return '';
   const h = await find(home.handle, f.path);
-  return h ? (await (await h.getFile()).slice(0, 2400).text()).replace(/\s+/g, ' ').slice(0, 600) : '';
+  return h ? startText(await h.getFile()) : '';
 }
 
 /* Moves */
@@ -104,21 +106,69 @@ async function log(change) {
   const batches = (await readJSON(home.handle, LOG))?.batches || [];
   await write(home.handle, LOG, JSON.stringify({ version: 1, batches: change(batches).slice(-KEEP) }, null, 1));
 }
+// The place for one item in the home folder, or '' when its folder is not there. item: { name, folder, books }.
+export function target(item, r) {
+  const dir = home.dirs[r.part];
+  if (!dir || r.part === INBOX.id) return '';
+  const at = join(dir, clean(r.sub, 60)), book = (item.folder ? item.books : isBook(item.name)) && (r.part === 'library' || fold(at) === fold(home.dirs.library || ''));
+  // Only the Library sorts books.
+  return join(book ? join(home.dirs.library, LIBRARY_INBOX) : at, item.folder ? clean(r.name) || clean(item.name) || 'Folder' : rename(item.name, r.name));
+}
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+// Copies items from outside into their approved places. Undo moves the copies to the Inbox, so nothing is deleted.
+// rows: [{ item, part, sub, name }]. Gives { id, added: [{ to, folder }], failed: [{ path, error }], gone: the items that are complete }.
+export const add = (rows, about, progress) => alone(async () => {
+  if (!await allow()) throw new Error('The app does not have permission to change this folder.');
+  const jobs = [], added = [], failed = [], gone = new Set(), promised = new Set(), back = new Set();
+  for (const { item, ...r } of rows) {
+    const wanted = target(item, r);
+    if (!wanted) { failed.push({ path: item.name, error: 'It has no folder.' }); continue; }
+    const to = await free(home.handle, wanted, promised, item.folder), from = await free(home.handle, join(home.dirs.inbox, nameOf(to)), back, item.folder);
+    promised.add(fold(to));
+    back.add(fold(from));
+    added.push({ to, folder: item.folder, item });
+    for (const f of item.files) jobs.push({ item, file: f.file, to: item.folder ? join(to, f.path) : to, from: item.folder ? join(from, f.path) : from });
+  }
+  if (!jobs.length) return { added, failed, gone };
+  const id = newId(), moves = list => list.map(({ from, to }) => ({ from, to })), done = [];
+  await log(b => [...b, { id, time: Date.now(), added: true, about: about.trim(), folders: added.filter(a => a.folder).map(a => a.to), moves: moves(jobs) }]);
+  for (const j of jobs) {
+    try {
+      await write(home.handle, j.to, j.file);
+      if ((await (await find(home.handle, j.to)).getFile()).size !== j.file.size) throw new Error('The copy is not complete.');
+      done.push(j);
+    } catch (e) {
+      console.warn(j.to, e);
+      failed.push({ path: j.to, error: e.message });
+    }
+    progress?.(done.length, jobs.length);
+  }
+  if (done.length < jobs.length) await log(b => b.flatMap(x => x.id !== id ? [x] : done.length ? [{ ...x, moves: moves(done) }] : []));
+  const has = a => done.some(j => j.item === a.item), all = a => jobs.every(j => j.item !== a.item || done.includes(j));
+  // An item with a failed file stays in the list only if none of its files are there. Thus a second try does not make a second copy.
+  for (const a of added) if (has(a) || all(a)) gone.add(a.item.path);
+  return { id, added: added.filter(has).map(({ to, folder }) => ({ to, folder })), failed, gone };
+});
+// Removes the folders that are empty after an undo. The browser refuses to remove a folder that has something in it.
+async function clear(path) {
+  const dir = await dirAt(home.handle, path).catch(() => null);
+  if (!dir) return;
+  for (const e of await list(dir)) if (e.kind === 'directory') await clear(join(path, e.name));
+  await (await dirAt(home.handle, path.split('/').slice(0, -1).join('/'))).removeEntry(nameOf(path)).catch(() => {});
+}
 // rows: [{ path, part, sub, name }]. Gives { id, moved, failed: [{ path, error }] }.
 export const apply = rows => alone(async () => {
   if (!await allow()) throw new Error('The app does not have permission to change this folder.');
   const moves = [], failed = [], promised = new Set();
   for (const r of rows) {
-    const dir = home.dirs[r.part];
-    if (!dir || r.part === INBOX.id) { failed.push({ path: r.path, error: 'It has no folder.' }); continue; }
-    const at = join(dir, clean(r.sub, 60)), book = isBook(nameOf(r.path)) && (r.part === 'library' || fold(at) === fold(home.dirs.library || ''));
-    // Only the Library sorts books.
-    const wanted = join(book ? join(home.dirs.library, LIBRARY_INBOX) : at, rename(nameOf(r.path), r.name)), to = await free(home.handle, wanted, promised);
+    const wanted = target({ name: nameOf(r.path) }, r);
+    if (!wanted) { failed.push({ path: r.path, error: 'It has no folder.' }); continue; }
+    const to = await free(home.handle, wanted, promised);
     promised.add(fold(to));
     moves.push({ from: r.path, to });
   }
   if (!moves.length) return { moved: 0, failed };
-  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const id = newId();
   await log(b => [...b, { id, time: Date.now(), moves }]);
   const done = [];
   for (const m of moves) try {
@@ -146,7 +196,8 @@ export const undo = id => alone(async () => {
     left.push(m);
   }
   if (back) await log(b => b.map(x => x.id === id ? { ...x, undone: Date.now(), left: left.length } : x));
-  return { back, left: left.length };
+  if (batch.added) for (const path of batch.folders || []) await clear(path);
+  return { back, left: left.length, added: !!batch.added };
 });
 // Copies files into the Inbox. The original files stay in their place.
 export const take = files => alone(async () => {

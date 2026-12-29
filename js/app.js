@@ -1,8 +1,9 @@
-import { ask, glide, icon, loadIcons, settings, theme, toast } from '../lib/shared-ui/js/index.js';
+import { ask, flip, glide, icon, loadIcons, settings, theme, toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import * as store from '../core/folders.js';
 import { ALL, isBook, isNote, onHome, partFolder, partOf, PARTS } from '../core/folders.js';
 import { choose as useModel, label, owner } from '../core/ai.js';
+import { enter, tools } from '../core/frame.js';
 import { light, setLight } from '../core/light.js';
 import { span } from '../core/streak.js';
 import * as disk from './home.js';
@@ -10,6 +11,7 @@ import { home } from './home.js';
 import { ai, connect, suggest } from './ai.js';
 import { clean, guess, rename } from './para.js';
 import { CATALOG, names } from './catalog.js';
+import { dropped, intake } from './drop.js';
 import { reading } from './reading.js';
 import '../core/version.js';
 
@@ -103,23 +105,50 @@ function showAI() {
     : !ai.model ? 'The app does not select an online model for you. Select one to use it.'
     : owner(ai.model) ? `Data about your files goes to ${owner(ai.model)}.` : 'This model is on your computer. Data about your files stays here.';
 }
-const reconnect = async () => { ai.checked = false; showAI(); await connect(); showAI(); if (tab === 'review' && !working) draw(); };
-$('#model').onchange = e => { ai.model = models()[e.target.value]; useModel(ai.model); showAI(); if (!working) draw(); };
+const reconnect = async () => { ai.checked = false; showAI(); await connect(); showAI(); if (tab === 'review' && !working) draw(); box.draw(); };
+$('#model').onchange = e => { ai.model = models()[e.target.value]; useModel(ai.model); showAI(); if (!working) draw(); box.draw(); };
 $('#ai-check').onclick = reconnect;
 
 /* Places */
+let place = '';
+const at = () => location.hash === '#folders' ? 'folders' : 'home';
+// One change of the side menu and the content. Only a new place has motion.
 function go() {
-  const at = location.hash === '#folders' ? 'folders' : 'home';
-  $('#home').hidden = at !== 'home';
-  $('#folders').hidden = at !== 'folders';
-  $$('#places [data-place]').forEach(b => b.dataset.place === at ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  draw();
+  const now = at() === 'home' ? 'home' : tab, fresh = place && now !== place;
+  place = now;
+  const change = () => {
+    $('#home').hidden = now !== 'home';
+    $('#folders').hidden = now === 'home';
+    $$('#side-nav [data-tab]').forEach(b => { b.hidden = now === 'home'; b.setAttribute('aria-current', b.dataset.tab === now); });
+    $('#side-nav [data-place=home]').setAttribute('aria-current', now === 'home');
+    $('#side-nav [data-place=folders]').classList.toggle('on', now !== 'home');
+    draw();
+  };
+  if (!fresh) return change();
+  menu(false);
+  tools(() => flip($('#side-nav'), 'app', change));
+  $('.scroll').scrollTop = 0;
+  enter(...now === 'home' ? $('#home').children : [$('#folder-name'), ...$('#body').children]);
 }
-const to = place => { location.hash = place === 'home' ? '' : place; };
-$$('#places button').forEach(b => { b.onclick = () => to(b.dataset.place); });
-$('#brand').onclick = () => to('home');
+const to = (where, part = tab) => { tab = part; if (at() === where) go(); else location.hash = where === 'home' ? '' : where; };
+$$('#side-nav [data-place]').forEach(b => { b.onclick = () => to(b.dataset.place); });
+$$('#side-nav [data-tab]').forEach(b => { b.onclick = () => to('folders', b.dataset.tab); });
+$$('.brand').forEach(b => { b.onclick = e => { e.preventDefault(); to('home'); }; });
 addEventListener('hashchange', go);
-$$('#tabs button').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
+// On a narrow window, the side menu opens above the content.
+function menu(open) {
+  $('#frame').classList.toggle('menu', open);
+  $('#b-menu').setAttribute('aria-expanded', open);
+}
+$('#b-menu').onclick = () => menu(!$('#frame').classList.contains('menu'));
+$('.scroll').onclick = () => menu(false);
+$('#frame').onkeydown = e => { if (e.key === 'Escape' && $('#frame').classList.contains('menu')) { menu(false); $('#b-menu').focus(); } };
+// A search looks through all files.
+$('#find').oninput = e => {
+  query = e.target.value;
+  if (query && place !== 'files') to('folders', 'files');
+  else if (place === 'files') draw();
+};
 
 /* The home folder */
 async function rescan() {
@@ -141,7 +170,7 @@ async function rescan() {
 }
 const choose = once(async () => {
   if (working) return toast('Stop the AI first.');
-  if (await disk.choose()) { plans = new Map(); shown = query = ''; }
+  if (await disk.choose()) { box.reset(); plans = new Map(); shown = query = ''; }
   await rescan();
 });
 const reopen = once(async () => {
@@ -151,7 +180,7 @@ const reopen = once(async () => {
 const preset = once(async () => { await disk.create(); await rescan(); toast('The folders are ready.'); });
 $('#change').onclick = choose;
 $('#rescan').onclick = once(rescan);
-$('#add').onclick = () => $('#pick').click();
+$('#add').onclick = () => (at() === 'home' ? $('#add-files') : $('#pick')).click();
 const take = once(async files => {
   if (!files.length) return;
   if (!home.open || !home.dirs.inbox) return toast('Select a home folder and create the preset folders first.');
@@ -162,7 +191,7 @@ const take = once(async files => {
 $('#pick').onchange = e => { const files = [...e.target.files]; e.target.value = ''; take(files); };
 let over = 0;
 const carries = e => e.dataTransfer?.types.includes('Files');
-addEventListener('dragenter', e => { if (carries(e)) { over++; $('#drop').hidden = false; } });
+addEventListener('dragenter', e => { if (carries(e)) { over++; $('#drop').hidden = false; $('#drop p').textContent = $('#home').hidden ? 'Drop the files to copy them into the Inbox' : 'Drop the files or folders to find a place for them'; } });
 addEventListener('dragleave', e => { if (carries(e) && --over <= 0) { over = 0; $('#drop').hidden = true; } });
 addEventListener('dragover', e => { if (carries(e)) e.preventDefault(); });
 addEventListener('drop', e => {
@@ -170,8 +199,9 @@ addEventListener('drop', e => {
   e.preventDefault();
   over = 0;
   $('#drop').hidden = true;
+  if (!$('#home').hidden) return void box.add(dropped(e.dataTransfer));
   const items = [...e.dataTransfer.items].filter(i => i.kind === 'file'), files = items.filter(i => !i.webkitGetAsEntry?.()?.isDirectory).map(i => i.getAsFile()).filter(Boolean);
-  if (files.length < items.length) toast('The app cannot add a folder. Add the files in it.');
+  if (files.length < items.length) toast('Drop folders on the home page.');
   take(files);
 });
 
@@ -181,12 +211,15 @@ function draw() {
   $('#badge').hidden = !n;
   $('#badge').textContent = n;
   $('#set-folder').textContent = home.name || 'No folder';
+  $('#folder-info').textContent = home.open ? count(home.files.length + n, 'file') : home.name;
+  $('#folder-info').title = home.name;
+  $('#rescan').hidden = !home.open;
   $('#start').hidden = ready;
   $('#work').hidden = !ready;
   $('#summary').replaceChildren(ready ? summary() : begin());
+  box.draw();
   if (!ready) return void $('#start').replaceChildren(begin());
-  $('#folder-name').textContent = home.name;
-  $$('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+  $('#folder-name').textContent = { review: 'To sort', files: 'All files', past: 'History' }[tab];
   if ($('#folders').hidden) return;
   if (tab === 'review') review();
   else if (tab === 'files') catalog();
@@ -228,7 +261,7 @@ function begin() {
 function summary() {
   const t = el('div', 'tile card'), text = el('div'), b = button(home.waiting.length ? 'Sort files' : 'Open folders');
   text.append(el('b', '', home.name), el('p', '', `${count(home.waiting.length, 'file')} to sort, ${count(home.files.length, 'file')} in the preset folders`));
-  b.onclick = () => { tab = home.waiting.length ? 'review' : 'files'; to('folders'); };
+  b.onclick = () => to('folders', home.waiting.length ? 'review' : 'files');
   t.append(icon('folder'), text, b);
   return t;
 }
@@ -251,7 +284,7 @@ function review() {
   go.onclick = moveChosen;
   bar.append(say, ask, go);
   const list = el('div', 'stack');
-  list.append(...files.slice(0, SHOW).map(row));
+  list.append(...files.slice(0, SHOW).map(f => row(f)));
   body.replaceChildren(bar, list, ...files.length > SHOW ? [el('p', 'note', `The page shows the first ${SHOW} files. Move them to see more.`)] : [], ...extras());
   status();
 }
@@ -268,47 +301,59 @@ function extras() {
   if (home.others.length) out.push(`The app does not sort these folders: ${home.others.slice(0, 8).join(', ')}${home.others.length > 8 ? ', and more' : ''}.`);
   return out.map(t => el('p', 'note', t));
 }
-function row(f) {
-  const plan = plans.get(f.path) || { part: '', sub: '', name: f.name, pick: false }, box = el('article', 'card file');
+// The file and the plan for it, with fields to change the plan. The drop zone has plans of its own.
+const sorting = { get: p => plans.get(p), set: (p, plan) => { plans.set(p, plan); keepPlans(); }, changed: () => status() };
+function row(f, shop = sorting) {
+  const books = f.folder ? f.books : isBook(f.name), plan = shop.get(f.path) || { part: '', sub: '', name: f.name, pick: false }, box = el('article', 'card file');
   box.dataset.path = f.path;
   const label = el('label', 'check'), pick = Object.assign(el('input'), { type: 'checkbox', checked: plan.pick, disabled: !plan.part });
-  pick.setAttribute('aria-label', `Move ${f.name}`);
+  pick.setAttribute('aria-label', `Select ${f.name}`);
   label.append(pick);
   const why = el('p', `why${plan.part && !plan.sure && plan.by !== 'You' ? ' doubt' : ''}`, plan.part ? plan.by === 'You' ? 'You selected this folder.' : `${plan.why} ${plan.sure ? '' : 'Examine this one.'} (${plan.by})` : 'There is no suggestion. Select a folder.');
   const to = el('div', 'to'), field = (name, input) => { const l = el('label', 'field', name); l.append(input); return l; };
   const part = el('select'), sub = Object.assign(el('input'), { value: plan.sub, placeholder: 'None' }), name = Object.assign(el('input'), { value: plan.name });
-  part.append(Object.assign(el('option', '', 'Select'), { value: '' }), ...PARTS.filter(p => p.id !== 'library' || isBook(f.name)).map(p => Object.assign(el('option', '', p.name), { value: p.id })));
+  part.append(Object.assign(el('option', '', 'Select'), { value: '' }), ...PARTS.filter(p => p.id !== 'library' || books).map(p => Object.assign(el('option', '', p.name), { value: p.id })));
   part.value = plan.part;
   // The Library gives books their subject folders.
-  const book = plan.part === 'library' && isBook(f.name);
+  const book = plan.part === 'library' && books;
   if (book) Object.assign(sub, { value: '', placeholder: 'The Library selects it', disabled: true });
   sub.setAttribute('list', 'subs');
   sub.onfocus = () => $('#subs').replaceChildren(...(part.value ? names(part.value, home.subs) : []).map(s => Object.assign(el('option'), { value: s })));
   const change = (more, again) => {
-    plans.set(f.path, { ...plans.get(f.path) || plan, ...more });
-    keepPlans();
-    if (again) box.replaceWith(row(f));
-    status();
+    shop.set(f.path, { ...shop.get(f.path) || plan, ...more });
+    if (again) box.replaceWith(row(f, shop));
+    else place();
+    shop.changed();
   };
+  // The full path, as it will be in the home folder.
+  const where = el('p', 'where'), place = () => {
+    const path = disk.target(f, shop.get(f.path) || plan);
+    where.hidden = !path;
+    where.textContent = path.split('/').join(' › ');
+  };
+  place();
   pick.onchange = () => change({ pick: pick.checked });
   part.onchange = () => change({ part: part.value, sub: '', by: 'You', sure: true, why: '', pick: !!part.value }, true);
   sub.onchange = () => { sub.value = clean(sub.value, 60); change({ sub: sub.value }); };
-  name.onchange = () => { name.value = rename(f.name, name.value); change({ name: name.value }); };
+  name.onchange = () => { name.value = f.folder ? clean(name.value) || f.name : rename(f.name, name.value); change({ name: name.value }); };
   to.append(field('Folder', part), field('Subfolder', sub), field('Name', name));
-  box.append(label, el('p', 'old', f.name), why, to);
+  box.append(label, el('p', 'old', f.name), why, where, to);
   return box;
 }
 
+// An online AI gets data only after a yes. The app asks again when the model or the kind of data changes.
+async function permit(m, key, text) {
+  const to = owner(m), agreed = `${m.base} ${m.id} ${set.contents}`;
+  if (!to || set[key] === agreed) return true;
+  if (await ask({ title: `Send data to ${to}?`, text: text + (set.contents ? ' It also gets the first 600 characters of text files.' : ' It does not get the contents.'), yes: 'Send' }) !== true) return false;
+  await save({ [key]: agreed });
+  return true;
+}
 async function withAI() {
   const m = model();
   // Files that already have an answer from AI or from the user are not sent again, unless all of them have one.
   const settled = f => plans.get(f.path) && !/^File /.test(plans.get(f.path).by), open = home.waiting.filter(f => !settled(f)), files = open.length ? open : [...home.waiting];
-  const to = owner(m), agreed = `${m.base} ${m.id} ${set.contents}`;
-  if (to && set.agreed !== agreed) {
-    const ok = await ask({ title: `Send data to ${to}?`, text: `${label(m)} gets the name, size, and date of ${count(files.length, 'file')}, and the names of your subfolders.${set.contents ? ' It also gets the first 600 characters of text files.' : ' It does not get the contents.'}`, yes: 'Send' });
-    if (ok !== true) return;
-    await save({ agreed });
-  }
+  if (!await permit(m, 'agreed', `${label(m)} gets the name, size, and date of ${count(files.length, 'file')}, and the names of your subfolders.`)) return;
   if (working) return;
   const stop = working = new AbortController();
   said = `${label(m)} examines ${count(files.length, 'file')}…`;
@@ -344,14 +389,14 @@ const moveChosen = once(async () => {
   else toast(`${count(moved, 'file')} moved.`, { label: 'Undo', run: () => back(id) });
 });
 const back = once(async id => {
-  const { back: n, left } = await disk.undo(id);
+  const { back: n, left, added } = await disk.undo(id);
   await rescan();
+  if (added && !left) return toast(`${count(n, 'file is', 'files are')} in the Inbox now.`);
   toast(left ? `${count(n, 'file')} moved back. ${count(left, 'file')} stayed, because it moved again or its old place is in use.` : `${count(n, 'file')} moved back.`);
 });
 
 function catalog() {
-  const parts = el('div', 'parts'), find = Object.assign(el('input'), { type: 'search', placeholder: 'Search names and folders', value: query }), out = el('div');
-  find.setAttribute('aria-label', 'Search files');
+  const parts = el('div', 'parts'), out = el('div');
   for (const p of PARTS) {
     const b = el('button');
     b.type = 'button';
@@ -379,8 +424,7 @@ function catalog() {
       home.repos && `The app does not list the files in ${count(home.repos, 'code repository', 'code repositories')}.`, home.full && 'The folder has too many files. The list is not complete.'].filter(Boolean);
     out.replaceChildren(...hits.length ? [list] : [], ...notes.map(t => el('p', 'note', t)));
   };
-  find.oninput = () => { query = find.value; fill(); };
-  $('#body').replaceChildren(parts, find, el('p', 'note'), out);
+  $('#body').replaceChildren(parts, out);
   fill();
 }
 async function past() {
@@ -389,8 +433,9 @@ async function past() {
   if (!all.length) list.append(el('p', 'note', 'There are no moves.'));
   for (const b of all) {
     const line = el('div', 'past'), d = el('details', 'card'), ul = el('ul'), u = button(b.undone ? 'Undone' : 'Undo', 'undo-2');
-    d.append(el('summary', '', `${count(b.moves.length, 'file')}, ${new Date(b.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`));
-    for (const m of b.moves) ul.append(el('li', '', `${m.from} → ${m.to}`));
+    d.append(el('summary', '', `${b.added ? 'Added: ' : ''}${count(b.moves.length, 'file')}, ${new Date(b.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`));
+    if (b.about) ul.append(el('li', 'soft', `“${b.about}”`));
+    for (const m of b.moves) ul.append(el('li', '', b.added ? m.to : `${m.from} → ${m.to}`));
     d.append(ul);
     u.disabled = !!b.undone;
     u.onclick = () => back(b.id);
@@ -400,14 +445,17 @@ async function past() {
   $('#body').replaceChildren(list);
 }
 
+/* The drop zone on the home page */
+const box = intake({ row, button, toast, trouble, model, name: label, permit, contents: () => set.contents, done: rescan, undo: back });
+
 /* Start */
 const hour = new Date().getHours();
 $('#hello').textContent = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-glide($('#tabs'), '[aria-pressed=true]');
+glide($('#side-nav'), '[aria-current=true]');
 let offer;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; $('#install').hidden = false; });
 $('#install').onclick = async () => { await offer?.prompt(); offer = null; $('#install').hidden = true; };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(console.warn);
 await disk.restore().catch(console.warn);
 showAI();
 links();
@@ -415,8 +463,8 @@ numbers();
 current();
 go();
 if (home.open) await rescan().catch(trouble);
-connect().then(() => { showAI(); if (!working) draw(); });
+connect().then(() => { showAI(); if (!working) draw(); box.draw(); });
 // The Library changes its files while this page waits behind it.
-addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+addEventListener('pageshow', e => { if (e.persisted) { theme.refresh(); if (home.open) once(rescan)(); } });
 onHome(() => location.reload());
 document.documentElement.dataset.ready = '1';

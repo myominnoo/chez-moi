@@ -1,0 +1,176 @@
+/* The frame that all pages of Chez moi share: the side menu, the tools, and the space for the content. */
+body { height: 100dvh; overflow: hidden; }
+.frame {
+  height: 100%;
+  position: relative;
+  --side: clamp(212px,20.5vw,252px);
+  --l: max(12px,env(safe-area-inset-left));
+  --t: max(12px,env(safe-area-inset-top));
+}
+.scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: calc(var(--t) + 88px) 40px 48px calc(var(--l) + var(--side) + 40px);
+}
+#side-nav {
+  position: absolute;
+  left: var(--l);
+  top: var(--t);
+  bottom: max(12px,env(safe-area-inset-bottom));
+  width: var(--side);
+  border-radius: 24px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  z-index: 3;
+}
+#side-nav h1 { margin: 0 0 8px; font: inherit; container-type: inline-size; }
+
+/* The app's icon and name, which lead to Home. The name gets smaller in a narrow space, then loses its second word. */
+.brand { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; gap: 10px; padding: 0; min-width: 0; font: italic 600 25px/1.1 var(--serif); white-space: nowrap; }
+.brand img { flex: none; width: 38px; height: 38px; border-radius: 10px; }
+.brand i { font-style: inherit; }
+.brand:hover { background: none; }
+.brand:hover img { scale: 1.05; }
+.brand img { transition: scale .4s var(--spring); }
+#side-nav h1 .brand { padding: 6px 8px; font-size: clamp(20px,11.4cqi,26px); }
+@container (max-width:176px) {
+  .brand i { display: none; }
+}
+#brand-top { display: none; }
+#side-nav :is(button,a):not(.quiet,.brand,.row *) {
+  color: inherit;
+  text-decoration: none;
+  justify-content: flex-start;
+  width: 100%;
+  border-radius: 12px;
+  text-align: left;
+}
+#side-nav a:not(.brand) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; transition: background-color .2s,scale .4s var(--spring); }
+#side-nav a:not(.brand):hover { background: var(--fill); }
+#side-nav :is(button,a):not(.brand):active { scale: .98; }
+#side-nav :is([aria-current=true],.on) { font-weight: 600; }
+#side-nav .on>svg { color: var(--accent); }
+#side-nav .count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 11px; background: var(--accent); color: var(--on); font-size: 12px; text-align: center; }
+#side-nav .thumb { background: var(--fill); border-radius: 12px; }
+#side-nav button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side-nav button.sub { padding-left: 28px!important; }
+#side-nav { overflow: hidden auto; scrollbar-width: none; -webkit-user-select: none; user-select: none; }
+#side-nav>:not(#folder) { flex: none; }
+#folder { margin-top: 18px; flex: 1 1 auto; min-height: 190px; display: flex; flex-direction: column; }
+#folder>* { flex: none; }
+#folder h2 { font-size: 13px; font-weight: 600; color: var(--soft); margin: 0 12px 4px; }
+#folder #folder-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  border-radius: 12px;
+  --a: 0px;
+  --b: 0px;
+  -webkit-mask: linear-gradient(#0000,#000 var(--a),#000 calc(100% - var(--b)),#0000);
+  mask: linear-gradient(#0000,#000 var(--a),#000 calc(100% - var(--b)),#0000);
+  transition: --a .25s,--b .25s;
+}
+#folder #folder-scroll.up { --a: 30px; }
+#folder #folder-scroll.down { --b: 30px; }
+@property --a { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --b { syntax: "<length>"; inherits: false; initial-value: 0px; }
+#folder .row { display: flex; align-items: center; margin-top: 4px; }
+#folder-info { flex: 1; min-width: 0; font-size: 13px; color: var(--soft); padding: 4px 0 4px 12px; }
+#folder .row button { min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
+#folder .row svg { width: 17px; height: 17px; }
+#folder.bare .row { display: block; }
+#folder.bare #folder-info { padding: 4px 12px 10px; }
+#folder.bare .row button { padding: 0 14px; margin-left: 8px; color: var(--accent); }
+#install { margin-top: 10px; }
+#ai-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px 0 14px;
+  font-size: 14px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+#ai-line svg { width: 17px; height: 17px; }
+#ai-line::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3d9a5b; }
+@media (max-width:1240px) {
+  #ai-line span { display: none; }
+}
+#tools {
+  position: absolute;
+  left: calc(var(--l) + var(--side) + 40px);
+  right: 40px;
+  top: calc(var(--t) + 4px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+#tools>* { pointer-events: auto; }
+#b-menu { display: none; }
+#find-box { margin-left: auto; gap: 10px; padding: 0 8px 0 18px; flex: 0 1 260px; min-width: 0; }
+#find-box:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+#find { background: none; border: 0; padding: 0; outline: 0; min-width: 0; }
+.pick {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+}
+.pick:hover { background: var(--fill); }
+.pick:focus-within { outline: 2px solid var(--accent); }
+.pick select { position: absolute; inset: 0; opacity: 0; cursor: pointer; padding: 0; }
+#add { background: var(--accent); color: var(--on); padding: 0; }
+#add:hover { background: color-mix(in srgb,var(--accent) 86%,var(--ink)); }
+#side-nav .row button { border-radius: 12px; }
+#side-nav.glides { position: absolute; }
+@media (max-width:899px) {
+  .frame { --side: 252px; }
+  #brand-top { display: inline-flex; }
+  #brand-top img { width: 44px; height: 44px; border-radius: 12px; }
+  #b-menu { display: inline-flex; padding: 0; }
+  #tools { left: 12px; right: 12px; gap: 8px; flex-wrap: wrap; }
+  #find-box { flex: 1 1 120px; margin: 0; }
+  #tools :is([data-light],#ai-line) { display: none; }
+  .scroll { padding: calc(var(--t) + 84px) 20px 40px; }
+  #side-nav {
+    top: calc(var(--t) + 64px);
+    background: var(--firm);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(-28px) scale(.97);
+    transform-origin: 0 0;
+    transition: opacity .2s,transform .24s var(--glide),visibility .24s;
+  }
+  .menu #side-nav {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition: opacity .2s,transform .5s var(--spring),visibility 0s;
+  }
+}
+@media (max-width:379px) {
+  #tools { gap: 6px; }
+  #find-box { gap: 4px; padding: 0 2px 0 10px; }
+  #tools .g { min-width: 44px; min-height: 44px; }
+  #brand-top img { width: 40px; height: 40px; }
+}
+
+/* The change from one page to a different page. The frame is the same on the two pages, so only the content moves. */
+@view-transition { navigation: auto; }
+::view-transition-group(page) { animation: none; }
+::view-transition-old(page) { animation: page-out .16s var(--glide) both; }
+::view-transition-new(page) { animation: page-in .46s .06s var(--glide) both; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion:reduce) {
+  @view-transition { navigation: none; }
+}

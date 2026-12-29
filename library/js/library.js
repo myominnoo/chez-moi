@@ -4,6 +4,7 @@ import * as store from './store.js';
 import { rich } from './text.js';
 import { ask, flip, menu } from '../../lib/shared-ui/js/index.js';
 import { arrive, RISE } from './arrive.js';
+import { enter, tools } from '../../core/frame.js';
 import * as prefs from './prefs.js';
 import { entry, note } from './vault.js';
 import { subject, isDewey } from './dewey.js';
@@ -128,12 +129,15 @@ export function initLibrary({ timepage, folder, savedNotes, openId, openNote, to
   const places = () => folder.name() ? ['dir:', ...tops().map(t => `dir:${t}/`)] : [];
 
   function go(change) {
+    const fresh = change.place && change.place !== view.place;
     came = false;
     Object.assign(view, change);
     $('#library').classList.remove('menu');
     $('#b-menu').setAttribute('aria-expanded', false);
-    draw();
+    tools(draw);
     $('#shelf-scroll').scrollTop = 0;
+    // The covers and the Reading page have motion of their own.
+    if (fresh) enter($('#empty'), $('#none'), $('#all-notes'), $('#organise'));
   }
   function sidebar() {
     const now = view.place;

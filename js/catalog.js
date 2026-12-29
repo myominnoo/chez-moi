@@ -33,7 +33,8 @@ export const NONE = 'Unknown', MANY = 40;
 // All folders that a file can go to. subs has the folders that exist now, by part. A folder keeps its number when the person
 // changes its name, and the new name is then its meaning. Folders without a number get a temporary code.
 // Each folder has a different key. The model writes the key. In tests, small models were much better with names than with numbers.
-export function options(subs) {
+// A folder can also become a new project.
+export function options(subs, folder = false) {
   const out = [], used = new Set();
   for (const c of CATALOG) {
     if (c.part === 'library') { out.push({ ...c, sub: '' }); continue; }
@@ -43,7 +44,8 @@ export function options(subs) {
     out.push({ ...c, sub: hit || `${c.code} ${c.name}`, name: same ? c.name : hit.replace(/^\d+\s+/, ''), about: same ? c.about : '' });
   }
   const own = (part, letter) => (subs[part] || []).filter(d => !used.has(`${part}/${d}`)).slice(0, MANY).map((d, i) => ({ code: `${letter}${i + 1}`, part, sub: d, name: d, about: '' }));
-  const all = [...own('projects', 'P'), ...out, ...own('areas', 'A'), ...own('resources', 'R')], keys = new Set([NONE.toLowerCase()]);
+  const fresh = folder ? [{ code: 'P0', part: 'projects', sub: '', name: 'New project', about: 'a folder for work with a goal and an end, when no other project fits' }] : [];
+  const all = [...own('projects', 'P'), ...fresh, ...out, ...own('areas', 'A'), ...own('resources', 'R')], keys = new Set([NONE.toLowerCase()]);
   return all.map(o => {
     const key = keys.has(o.name.toLowerCase()) ? `${o.name} (${o.code})` : o.name;
     keys.add(key.toLowerCase());

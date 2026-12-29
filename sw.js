@@ -1,10 +1,11 @@
-// The network is first, so updates arrive immediately. The cache supplies the files when the app is offline.
+// On the web, the cache is first, so a page opens immediately and without the network. A new number in core/version.js starts an update.
+// On this computer, the network is first, so each change of the code shows immediately.
 importScripts('core/version.js');
 const CACHE = 'chez-moi-' + self.CHEZ_MOI, UI = 'lib/shared-ui/';
 const SHELL = [
   './', 'app.css', 'library/', 'library/app.css', 'library/books/guide.epub',
-  'core/ai.js', 'core/bridge.js', 'core/cloud.js', 'core/db.js', 'core/disk.js', 'core/dom.js', 'core/folders.js', 'core/light.js', 'core/streak.js', 'core/version.js',
-  'js/ai.js', 'js/app.js', 'js/catalog.js', 'js/home.js', 'js/para.js', 'js/reading.js',
+  'core/ai.js', 'core/bridge.js', 'core/cloud.js', 'core/db.js', 'core/disk.js', 'core/dom.js', 'core/early.js', 'core/frame.css', 'core/frame.js', 'core/folders.js', 'core/light.js', 'core/streak.js', 'core/version.js',
+  'js/ai.js', 'js/app.js', 'js/catalog.js', 'js/drop.js', 'js/home.js', 'js/para.js', 'js/reading.js',
   'library/js/annotate.js', 'library/js/app.js', 'library/js/arrive.js', 'library/js/book.js', 'library/js/bridge.js', 'library/js/catalog.js', 'library/js/chat.js', 'library/js/dewey.js', 'library/js/edit.js', 'library/js/epub.js', 'library/js/export.js', 'library/js/focus.js', 'library/js/folder.js', 'library/js/library.js', 'library/js/lock.js', 'library/js/lookup.js', 'library/js/mover.js', 'library/js/names.js', 'library/js/notefile.js', 'library/js/organise.js', 'library/js/pages.js', 'library/js/pdf.js', 'library/js/picker.js', 'library/js/plain.js', 'library/js/prefs.js', 'library/js/reader.js', 'library/js/roll.js', 'library/js/settings.js', 'library/js/shelf.js', 'library/js/shortcuts.js', 'library/js/store.js', 'library/js/text.js', 'library/js/time.js', 'library/js/timepage.js', 'library/js/turn.js', 'library/js/vault.js', 'library/js/view.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
@@ -42,12 +43,17 @@ self.addEventListener('fetch', e => {
     if (r.status === 200) e.waitUntil(cache.put(url.href, r.clone()));
     return r;
   })());
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
+  e.respondWith(LOCAL ? network(e) : caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(had => had || network(e)));
+});
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+function network(e) {
+  const url = new URL(e.request.url);
+  return fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok && !r.redirected) {
       const copy = r.clone();
       e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
     }
     return r;
   }).catch(async () => await caches.match(e.request, { ignoreSearch: true })
-    || (e.request.mode === 'navigate' ? caches.match(at(url.href.startsWith(at('library')) ? 'library/' : './')) : Response.error())));
-});
+    || (e.request.mode === 'navigate' ? caches.match(at(url.href.startsWith(at('library')) ? 'library/' : './')) : Response.error()));
+}

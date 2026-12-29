@@ -11,14 +11,33 @@
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
 <link rel="stylesheet" href="../lib/shared-ui/shared-ui.css">
+<link rel="stylesheet" href="../core/frame.css">
 <link rel="stylesheet" href="app.css">
+<script src="../core/early.js"></script>
 <link rel="preload" href="../lib/shared-ui/icons.svg" as="fetch" type="image/svg+xml" crossorigin>
-<script type="module" src="js/app.js"></script>
+<script type="module" blocking="render" src="js/app.js"></script>
 </head>
 <body>
 <svg hidden>
   <!-- The icons that only Chez moi uses. The others are in lib/shared-ui/icons.svg. Lucide 1.96.0, https://lucide.dev, ISC License. See icons/LUCIDE-LICENSE.txt. -->
   <defs>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"/><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/></symbol>
+    <symbol id="i-wand-sparkles" viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+    <symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></symbol>
+    <symbol id="i-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M12 9V3"/><path d="m15 6-3 3-3-3"/><path d="M16 17a4 4 0 0 0-8 0"/><path d="m19.07 9.93-1.41 1.41"/><path d="M2 17h2"/><path d="M20 17h2"/><path d="M22 21H2"/><path d="m4.93 9.93 1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
     <symbol id="i-book-a" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/></symbol>
     <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
     <symbol id="i-highlighter" viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></symbol>
@@ -31,8 +50,8 @@
   </defs>
 </svg>
 
-<main id="library">
-  <div id="shelf-scroll">
+<main id="library" class="frame">
+  <div id="shelf-scroll" class="scroll">
     <section id="empty" hidden>
       <h2>Your library is empty</h2>
       <p>Drop an EPUB or PDF anywhere on this page, or add one. Your books, notes and reading places stay in the Library folder of Chez moi.</p>
@@ -44,12 +63,15 @@
     <section id="home-page" aria-label="Reading" hidden><h2>Reading</h2><div id="home-in"><div id="home-now"></div><div id="home-also" hidden></div><div id="time-body"></div></div></section>
     <section id="organise" aria-label="Organise" hidden><h2>Organise</h2><div id="org-body"></div></section>
   </div>
-  <nav id="side-nav" class="g" aria-label="Library">
+  <nav id="side-nav" class="g" aria-label="Main">
     <h1><a class="brand" href="../" title="Go to Chez moi"><img src="../icons/icon-192.png" alt="" width="38" height="38"><span>Chez moi</span></a></h1>
-    <button data-place="home"><svg><use href="#i-book-open"/></svg>Reading<b id="streak" class="count" hidden></b></button>
-    <button data-place="all"><svg><use href="#i-library"/></svg>All books</button>
-    <button data-place="notes"><svg><use href="#i-notebook-pen"/></svg>Notes</button>
-    <button data-place="organise"><svg><use href="#i-wand-sparkles"/></svg>Organise<b id="org-count" hidden></b></button>
+    <a href="../"><svg aria-hidden="true"><use href="#i-house"/></svg>Home</a>
+    <a href="../#folders"><svg aria-hidden="true"><use href="#i-folder"/></svg>Folders</a>
+    <button data-home class="on"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</button>
+    <button class="sub" data-place="home"><svg><use href="#i-book-open"/></svg>Reading<b id="streak" class="count" hidden></b></button>
+    <button class="sub" data-place="all"><svg><use href="#i-files"/></svg>All books</button>
+    <button class="sub" data-place="notes"><svg><use href="#i-notebook-pen"/></svg>Notes</button>
+    <button class="sub" data-place="organise"><svg><use href="#i-wand-sparkles"/></svg>Organise<b id="org-count" hidden></b></button>
     <section id="folder" aria-label="Library folder">
       <h2>Subjects</h2>
       <div id="folder-scroll"><ul id="folder-dirs"></ul></div>
@@ -59,7 +81,7 @@
     <button id="install" class="quiet" hidden><svg><use href="#i-download"/></svg>Install app</button>
   </nav>
   <div id="tools">
-    <button id="b-menu" class="g" aria-label="Library menu" title="Library menu" aria-controls="side-nav" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+    <button id="b-menu" class="g" aria-label="Menu" title="Menu" aria-controls="side-nav" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
     <a id="brand-top" class="brand" href="../" aria-label="Go to Chez moi" title="Go to Chez moi"><img src="../icons/icon-192.png" alt="" width="44" height="44"></a>
     <div id="status" class="g cap" role="group" aria-label="Show"><button data-status="all">All</button><button data-status="reading">Reading</button><button data-status="done">Finished</button></div>
     <div id="org-tabs" class="g cap" role="group" aria-label="Organise" hidden><button data-org="review"><svg><use href="#i-list-checks"/></svg><span>To review</span></button><button data-org="twins"><svg><use href="#i-files"/></svg><span>Duplicates</span></button><button data-org="archived"><svg><use href="#i-archive"/></svg><span>Archive</span></button><button data-org="past"><svg><use href="#i-history"/></svg><span>History</span></button></div>

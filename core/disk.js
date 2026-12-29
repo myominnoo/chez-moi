@@ -36,10 +36,10 @@ export async function taken(root, path) {
   }
 }
 // A path that no other file uses: "Map.pdf", then "Map (2).pdf". `also` contains the paths that other files will get.
-export async function free(root, path, also = new Set()) {
-  const name = nameOf(path);
+export async function free(root, path, also = new Set(), folder = false) {
+  const name = nameOf(path), ext = folder ? '' : extOf(name);
   let now = path;
-  for (let n = 2; also.has(fold(now)) || await taken(root, now); n++) now = join(dirOf(path), `${stemOf(name)} (${n})${extOf(name)}`);
+  for (let n = 2; also.has(fold(now)) || await taken(root, now); n++) now = join(dirOf(path), `${name.slice(0, name.length - ext.length)} (${n})${ext}`);
   return now;
 }
 export async function write(root, path, data) {

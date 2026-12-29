@@ -36,6 +36,23 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - Data about the folder stays in `.chez-moi/` in the home folder. Data about books stays in `.chez-moi/` in the Library folder.
 - The app can read notes and reading data that Quire wrote. It copies the data from `.quire/` the first time, and the old folder stays.
 
+## Drop zone
+
+1. The user drops files or folders on the home page, or selects them.
+2. A short description is necessary. The AI uses it more than the name.
+3. The AI gives one place for each item. A folder stays complete, and it can become a new project.
+4. The app shows the full path. The user can change it. Before the approval, the app writes nothing to the home folder.
+5. After the approval, the app copies the items. Undo moves the copies to the Inbox, and it deletes no file.
+
+The app refuses code repositories, apps, items that are already in the home folder, and folders with more than 5000 files.
+
+## Look and motion
+
+- All pages use the same frame: `core/frame.css` for the side menu, the tools, and the space for the content.
+- `core/early.js` sets the light before the first picture. It also gives the content its name for the transition between pages. The glass parts get no name, because they are the same on all pages.
+- Motion changes only the position, the size (`scale`), and the opacity. Reduce Motion stops it.
+- On the web, the offline copy is first, so a page opens without the network. Thus a new number in `core/version.js` is necessary for each release.
+
 ## Folder catalog and names
 
 The catalog is in `js/catalog.js`. Areas have the numbers 20 to 29, and Resources have the numbers 30 to 39. The numbers have two digits, so they do not look like the Dewey numbers in the Library.
@@ -75,7 +92,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - Only Chrome and Edge on a computer can move files in a folder.
 - Chrome does not let a web app select Desktop, Documents, or Downloads directly. A folder inside them is permitted.
 - Files from other places come in through the Inbox. The app copies them, and the original files stay in their place.
-- A web app cannot move a full folder. It can move only files.
+- A web app cannot move a full folder. It can move only files. The drop zone copies a full folder, and the original stays.
 
 ## Part 1: Folders
 
@@ -83,6 +100,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] Use a folder that already exists, such as `Projects` or `01 Projects`
 - [x] Find the files to sort: loose files and files in the Inbox
 - [x] Drop or add files to the Inbox
+- [x] Drop zone on the home page for files and full folders: description, place from AI, approval, copy, undo
 - [x] Get a folder, a name, and a reason from AI
 - [x] Give simple suggestions without AI
 - [x] Review, change, and approve the moves
@@ -125,4 +143,5 @@ In this test, the 2B model was better with names than with numbers in the catalo
 
 - [x] Installable, with an offline copy
 - [x] Light, Sepia, and Night
+- [x] The same frame, and smooth transitions, on all pages
 - [x] Browser tests on sample files
