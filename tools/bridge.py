@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 COLORS = ('amber', 'moss', 'sky', 'rose')
-SITES = set()  # Other websites that may use the bridge. There are none: the app is served from here.
+SITES = {'https://myominnoo.github.io'}  # Other websites that may use the bridge: the copy of the app on GitHub Pages.
 LOCAL = re.compile(r'https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?')
 FIELDS = ('id', 'book', 'i', 's', 'e', 'quote', 'color', 'note', 'created', 'updated', 'deleted', 'by')
 VERSIONS = ('2025-06-18', '2025-03-26', '2024-11-05')

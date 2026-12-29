@@ -16,12 +16,14 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 ## Start and test
 
 - Start: double-click `Start Chez moi.command`, or run `python3 tools/bridge.py --open`. Then open <http://localhost:8330/> in Chrome.
+- Web: <https://myominnoo.github.io/chez-moi/>. GitHub Pages supplies the `main` branch, so each push changes the web app. For Claude Code, Codex, and local models, start the app on the computer also, because the bridge connects them.
+- The web app and the app at `localhost` have different settings and keys. Files, notes, and history are in the home folder, so they are the same.
 - Test: `python3 tests/browser.py` for Chez moi, and `python3 tests/library.py` for the Library. The tests use sample files and a fake AI.
 - When you add a file to the app, add it to the list in `sw.js`. When you release a change, increase the number in `core/version.js`.
 
 ## Decisions
 
-- The app is a PWA that operates offline. `tools/bridge.py` supplies the app and the AI on this computer.
+- The app is a PWA that operates offline. `tools/bridge.py` supplies the app and the AI on this computer. The bridge accepts only this computer and `https://myominnoo.github.io`.
 - The Library is a one-time copy of Quire Reader (version 0.37, commit `61b925a`) with a new name. This repository is now its source. There is no link to `quire-reader`, and work on Chez moi does not change it.
 - The Library always uses `03 Resources/30 Library` in the home folder. A person cannot select a different folder there.
 - Only the Library sorts books. Other parts put books in `03 Resources/30 Library/Inbox`.
