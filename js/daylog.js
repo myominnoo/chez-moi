@@ -1,12 +1,11 @@
 // The Day tab of the review: a ring of 24 hours that a person fills with time blocks, a timer, and a graph like a Git tree.
 // In the graph, the day is the main line, each area is a branch, and each block is a commit. A free time is a dotted part of the main line.
-import { icon, menu, toast } from '../lib/shared-ui/js/index.js';
+import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { $, el } from '../core/dom.js';
-import { CATALOG, options } from '../core/catalog.js';
+import { CATALOG } from '../core/catalog.js';
 import { day, span, step } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
 import { change, clock, hours, length, minutes, of, all, slept } from './days.js';
-import { home } from './home.js';
 const ROW = 56, LANE = 20, LEFT = 14, REST = 'Rest', NS = 'http://www.w3.org/2000/svg';
 let shown = day();
 const LENGTHS = [5, 10, 15, 30, 45, 60], SNAP = 15, LEAST = 5, DAY = 1440, R = 112;
@@ -15,16 +14,13 @@ export const dayBox = el('section', 'part');
 const inside = s => dayBox.querySelector(s);
 const now = () => new Date().toTimeString().slice(0, 5), id = () => Math.random().toString(36).slice(2, 10);
 
-// The areas and the projects, with the names that the person gave them.
-function areas() {
-  const list = options(home.subs), of = part => list.filter(o => o.part === part).map(o => o.name);
-  return { Projects: of('projects'), Areas: [...of('areas'), REST] };
-}
+// The areas of the day. They are fewer than the folders in Areas, so a choice is quick. The description has the details.
+const AREAS = { Work: 'Paid work, meetings, projects', Learning: 'Courses, study, practice', Health: 'Exercise, doctor, sleep, care', People: 'Family, friends, calls', Home: 'Housework, money, shopping, travel', Rest: 'Breaks, meals, free time' };
+const usual = a => a in AREAS ? a : 'Work';
+// An old block can have a different area, and it keeps it.
 function choices(select, value) {
-  const groups = Object.entries(areas()).filter(([, l]) => l.length);
-  if (value && !groups.some(([, l]) => l.includes(value))) groups.push(['Other', [value]]);
-  select.replaceChildren(...groups.map(([name, l]) => { const g = el('optgroup'); g.label = name; g.append(...l.map(a => new Option(a, a))); return g; }));
-  if (value) select.value = value;
+  select.replaceChildren(...[...Object.keys(AREAS), ...value in AREAS ? [] : [value]].map(a => new Option(a, a)));
+  select.value = value;
 }
 // Each area always has the same color.
 function hue(area) {
@@ -157,7 +153,7 @@ dayBox.innerHTML = `<div class="day-left">
     <div class="slot-more"><button type="button" id="slot-timer" class="quiet">Start a timer now</button><button type="button" id="add-block" class="quiet">Write exact times</button></div>
   </form></div>
   <div id="graph"></div>`;
-let area = localStorage.chezMoiArea || 'Work', at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, parts = new Map();
+let area = usual(localStorage.chezMoiArea), at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, parts = new Map();
 const what = inside('#slot-what'), say = inside('#slot-say');
 // The free time that has this minute.
 const freeAt = t => t == null ? null : hours(shown).free.find(([a, b]) => t >= a && t < b && b - t >= 1) || null;
@@ -209,33 +205,10 @@ function drawRing() {
   inside('#no-sleep').hidden = !!slept(of(shown));
   inside('#slot-timer').hidden = shown !== day() || !!running();
 }
-// The areas that the person used most in the last weeks are in a row. The others are in a menu.
-const ROW_OF = 4, USUAL = ['Work', 'Learning', 'People', 'Health', 'Rest'], WEEKS = 60;
 function drawAreas() {
-  const groups = areas(), every = [...groups.Areas, ...groups.Projects], used = new Map(), since = step(day(), -WEEKS);
-  for (const k of all()) if (k >= since) for (const b of of(k).blocks || []) used.set(b.area, (used.get(b.area) || 0) + 1);
-  // An area without an entry comes after all used areas, and the usual ones come first.
-  const rank = a => (used.get(a) || 0) * 10 + (USUAL.includes(a) ? 1 : 0);
-  if (!every.includes(area)) area = every.includes('Work') ? 'Work' : every[0];
-  // An area from the menu takes the last place, so the row keeps its length.
-  const top = [...every].sort((a, b) => rank(b) - rank(a)).slice(0, ROW_OF);
-  if (!top.includes(area)) top[ROW_OF - 1] = area;
-  const row = every.filter(a => top.includes(a)), rest = every.filter(a => !row.includes(a)), box = inside('#slot-areas'), key = JSON.stringify([row, rest]);
-  if (box.dataset.key !== key) {
-    box.dataset.key = key;
-    box.replaceChildren(...row.map(a => { const b = el('button'); b.append(el('span', '', a)); b.type = 'button'; b.title = a; b.dataset.area = a; b.style.setProperty('--h', hue(a)); b.onclick = () => { area = a; drawAreas(); }; return b; }));
-    if (rest.length) {
-      const more = button('', 'ellipsis-vertical', '');
-      more.type = 'button';
-      more.id = 'more-areas';
-      more.title = 'More areas';
-      more.setAttribute('aria-label', 'More areas');
-      more.setAttribute('aria-haspopup', 'menu');
-      more.onclick = () => menu(more, { label: 'More areas', options: rest.map(a => ({ value: a, name: a, hint: groups.Projects.includes(a) ? 'Project' : '' })), onPick: a => { area = a; drawAreas(); what.focus(); } });
-      box.append(more);
-    }
-  }
-  box.querySelectorAll('[data-area]').forEach(b => b.setAttribute('aria-pressed', b.dataset.area === area));
+  const box = inside('#slot-areas');
+  if (!box.children.length) box.append(...Object.entries(AREAS).map(([a, hint]) => { const b = el('button', '', a); b.type = 'button'; b.title = hint; b.dataset.area = a; b.style.setProperty('--h', hue(a)); b.onclick = () => { area = a; drawAreas(); }; return b; }));
+  for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.area === area);
 }
 // The minute below the pointer, or null when the pointer is not on the ring.
 function minuteOf(e) {
@@ -295,7 +268,7 @@ function edit(block = '') {
   const from = old ? old.from : at != null ? clock(startOf(at)) : last && last < t ? last : clock(Math.max(0, minutes(t) - 60));
   $('#block-title').textContent = old ? 'Change the time block' : 'Add a time block';
   $('#block-what').value = old ? old.what || '' : what.value.trim();
-  choices($('#block-area'), old?.area || localStorage.chezMoiArea || 'Work');
+  choices($('#block-area'), old?.area || area);
   $('#block-from').value = from;
   $('#block-to').value = old ? old.to === '24:00' ? '00:00' : old.to : at != null ? clock(until(startOf(at)) % DAY) : t > from ? t : '';
   $('#block-drop').hidden = !old;
