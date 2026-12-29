@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reset · Chez moi</title>
+<title>Reset · Chez Moi</title>
 <style>body { font: 17px/1.5 system-ui,sans-serif; display: grid; place-items: center; min-height: 90vh; color-scheme: light dark; }</style>
 <p id="say">The app removes its data from this browser…</p>
 <script type="module">
@@ -13,7 +13,7 @@ else try {
     const r = indexedDB.deleteDatabase(name);
     r.onsuccess = yes;
     r.onerror = () => no(r.error);
-    r.onblocked = () => { document.querySelector('#say').textContent = 'Close the other windows of Chez moi to continue.'; };
+    r.onblocked = () => { document.querySelector('#say').textContent = 'Close the other windows of Chez Moi to continue.'; };
   });
   for (const name of ['chez-moi', 'chez-moi-library']) await gone(name);
   localStorage.clear();

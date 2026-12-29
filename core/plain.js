@@ -1,5 +1,5 @@
 // Writing styles for AI answers. Small models rarely know "ASD-STE100" by name, so the principles are spelled out here,
-// in Chez moi's own words, and each answer is then measured. An answer that breaks the rules is sent back once with the sentences to fix.
+// in Chez Moi's own words, and each answer is then measured. An answer that breaks the rules is sent back once with the sentences to fix.
 import './window.js';
 import { $$ } from './dom.js';
 import * as prefs from './prefs.js';

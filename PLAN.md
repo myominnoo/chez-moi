@@ -1,6 +1,6 @@
-# Chez moi: plan and progress
+# Chez Moi: plan and progress
 
-Chez moi is an installable web app (PWA). It uses plain HTML, CSS, and JavaScript, and `shared-ui`. It has no build step.
+Chez Moi is an installable web app (PWA). It uses plain HTML, CSS, and JavaScript, and `shared-ui`. It has no build step.
 
 Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
@@ -15,16 +15,16 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Start and test
 
-- Start: double-click `Start Chez moi.command`, or run `python3 tools/bridge.py --open`. Then open <http://localhost:8330/> in Chrome.
+- Start: double-click `Start Chez Moi.command`, or run `python3 tools/bridge.py --open`. Then open <http://localhost:8330/> in Chrome.
 - Web: <https://myominnoo.github.io/chez-moi/>. GitHub Pages supplies the `main` branch, so each push changes the web app. For Claude Code, Codex, and local models, start the app on the computer also, because the bridge connects them.
 - The web app and the app at `localhost` have different settings and keys. Files, notes, and history are in the home folder, so they are the same.
-- Test: `python3 tests/browser.py` for Chez moi, `python3 tests/library.py` for the Library, and `python3 tests/bridge.py` for the bridge. The tests use sample files and a fake AI.
+- Test: `python3 tests/browser.py` for Chez Moi, `python3 tests/library.py` for the Library, and `python3 tests/bridge.py` for the bridge. The tests use sample files and a fake AI.
 - When you add a file to the app, add it to the list in `sw.js`. When you release a change, increase the number in `core/version.js`.
 
 ## Decisions
 
 - The app is a PWA that operates offline. `tools/bridge.py` supplies the app and the AI on this computer. The bridge accepts only this computer and `https://myominnoo.github.io`.
-- The Library is a one-time copy of Quire Reader (version 0.37, commit `61b925a`) with a new name. This repository is now its source. There is no link to `quire-reader`, and work on Chez moi does not change it.
+- The Library is a one-time copy of Quire Reader (version 0.37, commit `61b925a`) with a new name. This repository is now its source. There is no link to `quire-reader`, and work on Chez Moi does not change it.
 - The Library always uses `03 Resources/30 Library` in the home folder. A person cannot select a different folder there.
 - Only the Library sorts books. Other parts put books in `03 Resources/30 Library/Inbox`.
 - The home folder is also the Obsidian vault. Notes stay beside the files of the same subject. The user has Obsidian only on a Mac, so sync to a phone is not a problem.
@@ -38,7 +38,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Home, Folders, and the + button
 
-Home shows the day: the current book, the Reading List, and the trackers. Two small buttons open the items to sort and Obsidian. The reading tracker works. Sleep, exercise, diet, and the journal are only plans on the page. Later Home also shows the day manager.
+Home shows the day: the Reading List and the trackers. The reading tracker and the current book with its cover are in one row. Two small buttons open the items to sort and Obsidian. The reading tracker works. Sleep, exercise, diet, and the journal are only plans on the page. Later Home also shows the day manager.
 
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
@@ -70,6 +70,8 @@ A web page cannot open a Mac app, so the bridge does it. Browse has the buttons 
 All pages have the same Settings window. `core/window.js` has its HTML, and `core/settings.js` opens it. The preferences for reading and AI are in `.chez-moi/settings.json` in the Library folder. The newer copy is used.
 
 The usual text size is 20, the usual line height is 1.6, and the usual writing style is Plain English. The AI part shows the state of each connection.
+
+Long parts of the settings use collapsible panels (`.folds` in shared-ui). Only one panel is open. The settings and the + dialog have the same size, which is in `core/frame.css`.
 
 "Reset everything" is in About. It saves the last reading place and time in the Library folder, and removes the settings there. Then `reset.html` removes all data of the app from the browser. It does not change files, books in the home folder, notes, or history.
 

@@ -2,6 +2,8 @@
 // Each control starts where its setting is: look.js, goals.js, aipage.js, prompts.js, plain.js, lookup.js, obsidian.js, settings.js.
 const u = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const part = (id, sign, name) => `<button data-part="${id}">${u(sign)}<span>${name}</span></button>`;
+// The start of a collapsible panel. Only one panel of a group is open.
+const fold = (group, name, open) => `<details name="${group}"${open ? ' open' : ''}><summary><span>${name}</span>${u('chevron-down')}</summary><div>`;
 const icon = new URL('../icons/icon-192.png', import.meta.url).href;
 document.body.insertAdjacentHTML('beforeend', `
 <dialog id="settings" class="dialog settings" aria-labelledby="set-title">
@@ -26,38 +28,49 @@ document.body.insertAdjacentHTML('beforeend', `
       <p id="set-saved"></p>
     </section>
     <section data-page="reading">
-      <h3>Text of EPUB books</h3>
+      <div class="folds">
+      ${fold('set-reading', 'Text of EPUB books', true)}
       <div id="set-sample" aria-hidden="true"><p>The river moved slowly past the old houses. By evening the lamps were lit, and the traveler sat down to read.</p></div>
       <fieldset><legend>Typeface</legend><div class="seg pairs" data-set="font"></div></fieldset>
       <div class="slide">Size <output data-out="size"></output><input data-range="size" type="range" min="12" max="36" step="1"></div>
       <div class="slide">Line height <output data-out="leading"></output><input data-range="leading" type="range" min="1.1" max="2.4" step="0.1"></div>
       <fieldset><legend>Page margins</legend><div class="seg" data-set="edge"><button value="narrow">Narrow</button><button value="normal">Normal</button><button value="wide">Wide</button></div></fieldset>
-      <h3>Pages</h3>
+      </div></details>
+      ${fold('set-reading', 'Pages')}
       <fieldset class="viewset"><legend>Pages side by side</legend><div class="seg" data-set="view"><button value="single">One</button><button value="double">Two</button></div></fieldset>
       <fieldset><legend>Page animation</legend><div class="seg" data-set="turn"><button value="turn">Turn</button><button value="slide">Slide</button></div></fieldset>
       <fieldset><legend>Note markers on the page</legend><div class="seg" data-set="margin"><button value="on">Shown</button><button value="off">Hidden</button></div></fieldset>
-      <h3>PDFs</h3>
+      </div></details>
+      ${fold('set-reading', 'PDFs')}
       <fieldset><legend>Move through the PDF</legend><div class="seg" data-set="scroll"><button value="off">Page by page</button><button value="on">Continuous</button></div></fieldset>
       <fieldset><legend>At 100%, show the</legend><div class="seg" data-set="fit"><button value="page">Whole page</button><button value="width">Full width</button></div></fieldset>
-      <h3>Dictionary</h3>
+      </div></details>
+      ${fold('set-reading', 'Dictionary')}
       <fieldset><legend>Look up button for selected words</legend><div class="seg" id="look-on"><button value="true">Shown</button><button value="false">Hidden</button></div></fieldset>
       <div id="look-row"><label>Dictionary address <input id="look-url" type="url" spellcheck="false" autocapitalize="off" aria-describedby="look-help look-bad"></label>
         <p id="look-bad" role="alert" hidden>The address was not saved. It must start with https:// and have %s where the word goes.</p>
         <p id="look-help">%s is the place of the word. The app sends only the word that you look up. Clear the box to use MyOrdbok again.</p></div>
+      </div></details>
+      </div>
     </section>
     <section data-page="goals">
-      <h3>Reading</h3>
+      <div class="folds">
+      ${fold('set-goals', 'Reading', true)}
       <div class="slide">Daily goal <output></output><input data-goal="minutes" type="range" min="0" max="120" step="5"></div>
       <fieldset><legend>Reading days</legend><div class="seg" id="goals-days" data-goal="days"></div></fieldset>
       <fieldset><legend>One missed day a week</legend><div class="seg" data-goal="free"><button value="true">Forgive it</button><button value="false">Ends the streak</button></div></fieldset>
       <p>A new goal starts today. Earlier days keep the goal that they had.</p>
-      <h3>Focus timer</h3>
+      </div></details>
+      ${fold('set-goals', 'Focus timer')}
       <div class="slide">Read for <output></output><input data-goal="focus" type="range" min="5" max="90" step="5"></div>
       <div class="slide">Break <output></output><input data-goal="rest" type="range" min="1" max="30" step="1"></div>
       <label class="check"><input type="checkbox" data-goal="lock"> Lock the screen while reading</label>
-      <h3>Reading time</h3>
+      </div></details>
+      ${fold('set-goals', 'Reading time')}
       <fieldset><legend>Count my reading time</legend><div class="seg" data-goal="on"><button value="true">On</button><button value="false">Off</button></div></fieldset>
       <p>The app counts time while a book is open and you use it. It stops after three minutes without activity. The time stays with your books, and the app does not send it.</p>
+      </div></details>
+      </div>
     </section>
     <section data-page="ai" id="chat-set">
       <h3>Connections</h3>
@@ -65,33 +78,41 @@ document.body.insertAdjacentHTML('beforeend', `
       <label>Model <select id="ai-model" disabled></select></label>
       <p id="ai-now" role="status"></p>
       <p id="ai-goes"></p>
-      <h3>Files</h3>
+      <div class="folds">
+      ${fold('set-ai', 'Files')}
       <label class="check"><input type="checkbox" id="contents"> Let the AI read the start of text files</label>
       <p>The AI always gets the name, size, and date of each file that you sort. With this option, it also gets the first 600 characters of text files.</p>
-      <h3>Local AI</h3>
+      </div></details>
+      ${fold('set-ai', 'Local AI')}
       <p>The app finds Llama, Ollama, and LM Studio when they run. Write an address only if yours is in a different place.</p>
       <label>AI address <input id="ai-url" type="url" placeholder="Find automatically"></label>
       <label>Bridge address <input id="bridge-url" type="url"></label>
       <p id="bridge-state"></p>
       <button id="ai-connect" type="button" class="solid">Connect</button> <button id="bridge-off" type="button" class="quiet" hidden>Disconnect bridge</button>
-      <h3>Claude Code and Codex</h3>
+      </div></details>
+      ${fold('set-ai', 'Claude Code and Codex')}
       <p>If these are on this computer and you signed in, the app can use them without an API key. Your own plan counts the questions. They get no access to your files or apps.</p>
       <div id="agent-list"></div>
       <button id="agent-find" type="button" class="quiet">${u('refresh-cw')}Look again</button>
-      <h3>API keys</h3>
+      </div></details>
+      ${fold('set-ai', 'API keys')}
       <p>You can also use your own API key. Anthropic or OpenAI charges your API account for the questions.</p>
       <div id="key-list"></div>
       <label class="check"><input id="key-keep" type="checkbox"> Remember keys in this browser</label>
       <p>The app sends a key only to its own service. An online model gets your question, the sentence, its paragraph, the title, author, and chapter of the book, and the chat. A local model keeps all of this on your computer.</p>
-      <h3>Writing style</h3>
+      </div></details>
+      ${fold('set-ai', 'Writing style')}
       <p>The style of answers in English. You can use both. The app checks each answer, and asks one time for a simpler answer if necessary.</p>
       <label class="check"><input type="checkbox" data-style="plain"> Plain English</label>
       <label class="check"><input type="checkbox" data-style="ste"> Simplified Technical English</label>
       <p>The second style uses the main rules of ASD-STE100. It does not check the dictionary of the standard. Read the standard at <a href="https://www.asd-ste100.org/" target="_blank" rel="noopener noreferrer">asd-ste100.org</a>.</p>
-      <h3>Prompts for books</h3>
+      </div></details>
+      ${fold('set-ai', 'Prompts for books')}
       <p>General goes with each question. Each other prompt is the text of its button. The app always sends the sentence and its paragraph. Clear a box to use the original.</p>
       <div id="prompt-list"></div>
       <button id="prompt-reset" type="button" class="quiet">Restore originals</button>
+      </div></details>
+      </div>
     </section>
     <section data-page="apps">
       <h3>Obsidian</h3>
@@ -104,8 +125,8 @@ document.body.insertAdjacentHTML('beforeend', `
     </section>
     <section data-page="help"><div id="keys"><h3>Keyboard shortcuts</h3><div id="keys-list"></div></div></section>
     <section data-page="about">
-      <div id="about-top"><img src="${icon}" alt="" width="64" height="64"><div><b>Chez moi</b><p id="set-version"></p></div></div>
-      <p>Chez moi keeps your folders, books, and notes in order. It works offline. Your files, notes, and reading time stay in your home folder. There is no account, no advertising, and no tracking.</p>
+      <div id="about-top"><img src="${icon}" alt="" width="64" height="64"><div><span class="mark">Chez <b>Moi</b></span><p id="set-version"></p></div></div>
+      <p>Chez Moi keeps your folders, books, and notes in order. It works offline. Your files, notes, and reading time stay in your home folder. There is no account, no advertising, and no tracking.</p>
       <p>Only the AI that you select gets data about your files.</p>
       <h3>Reset</h3>
       <p>Remove all settings, goals, and keys, and all data of the app in this browser. Your files, notes, and history in the home folder stay.</p>

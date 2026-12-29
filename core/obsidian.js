@@ -44,7 +44,7 @@ function draw() {
   $('#vault-steps').replaceChildren(...steps.map(([done, text]) => { const li = el('li', done ? 'done' : '', text); if (done) li.append(el('b', '', ' Complete')); return li; }));
   $('#vault-setup').hidden = ready;
   $('#vault-app').hidden = !canOpen();
-  $('#mac-now').textContent = canOpen() ? 'The bridge is on. Folders can open files in their usual Mac apps, and show them in Finder.' : 'To open files in their usual Mac apps, start the bridge. Double-click “Start Chez moi” in the folder of the app.';
+  $('#mac-now').textContent = canOpen() ? 'The bridge is on. Folders can open files in their usual Mac apps, and show them in Finder.' : 'To open files in their usual Mac apps, start the bridge. Double-click “Start Chez Moi” in the folder of the app.';
   changed();
 }
 $('#vault').value = options.vault;

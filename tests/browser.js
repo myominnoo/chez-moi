@@ -188,6 +188,30 @@
     check('An item from the Library keeps its description', !!await until('the row', () => card('00 Inbox/sent.txt')?.querySelector('.about input').value === 'Notes of the meeting'));
     await until('Folders', () => !$('#folders').hidden);
 
+    /* The current book and the size of the settings */
+    {
+    const store = await import('../library/js/store.js'), row = $('#reading-row'), before = await store.kv('folder');
+    check('The current book is in the row of the reading tracker, with a cover', row.contains($('#now')) && row.contains($('#reading-today')) && $('#trackers h3').textContent === 'Reading' && !!$('#now .cover b') && /% read/.test($('#now-part').textContent));
+    const paint = Object.assign(document.createElement('canvas'), { width: 20, height: 30 });
+    paint.getContext('2d').fillRect(0, 0, 20, 30);
+    const { reading } = await import('../js/reading.js'), { readJSON: readFile, dirAt: folderAt } = await import('../core/disk.js'), shelfDir = await folderAt(root, '03 Resources/30 Library');
+    const bookPath = Object.entries((await readFile(shelfDir, '.chez-moi/library.json')).books).find(([, b]) => `library/#${b.id}` === $('#now').getAttribute('href'))[0];
+    await store.setKv('folder', { files: [{ path: bookPath, cover: await new Promise(ok => paint.toBlob(ok)) }] });
+    check('Home uses the picture that the Library keeps', (await reading(shelfDir)).book.cover instanceof Blob);
+    await store.setKv('folder', before);
+    $('#tools [data-settings]').click();
+    document.querySelector('[data-part=reading]').click();
+    const panels = [...document.querySelectorAll('[data-page=reading] details')], opened = () => panels.filter(d => d.open).length, first = opened();
+    panels[2].querySelector('summary').click();
+    check('Only one panel of the settings is open', panels.length === 4 && first === 1 && opened() === 1 && panels[2].open);
+    const win = $('#settings'), big = [win.offsetWidth, win.offsetHeight];
+    win.close();
+    $('#add').click();
+    await until('the + dialog', () => $('#adder').open);
+    check('The settings are as large as the + dialog', innerWidth < 700 || big.join() === [$('#adder').offsetWidth, $('#adder').offsetHeight].join() || big);
+    $('#adder').close();
+    }
+
     /* Shortcuts */
     const tap = key => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), was = document.documentElement.dataset.theme;
     tap('l');

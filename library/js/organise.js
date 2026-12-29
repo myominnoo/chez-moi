@@ -44,7 +44,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
 
   /* One job at a time, with its progress in the bar */
   async function work(text, fn, stop = true) {
-    if (job) return toast('Chez moi is still busy with the last step.');
+    if (job) return toast('Chez Moi is still busy with the last step.');
     const mine = job = new AbortController();
     state(text, stop);
     try { return await fn(mine.signal, t => state(t, stop)); } catch (e) {
@@ -292,7 +292,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       await catalog.decline([r]);
       edits.delete(r.path);
       draw();
-      toast('Chez moi will not suggest that again.');
+      toast('Chez Moi will not suggest that again.');
     }, `Do not suggest this for ${what}`));
     li.append(tick, picture(r.f), mid, end);
     return li;
@@ -321,7 +321,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       el(
         'p',
         '',
-        'Chez moi suggests a name, “Author - Title”, and a Dewey subject folder for each book. Nothing moves until you tick it and choose Rename and file. Notes and your reading place move with the book. To add books, use the + button or drop them on the page.'
+        'Chez Moi suggests a name, “Author - Title”, and a Dewey subject folder for each book. Nothing moves until you tick it and choose Rename and file. Notes and your reading place move with the book. To add books, use the + button or drop them on the page.'
       ),
       acts
     );
@@ -333,7 +333,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     opts.append(
       checkbox('online', 'Look up titles on Open Library (only the title is sent)'),
       checkbox('every', 'Also check books that already have a Dewey folder'),
-      checkbox('auto', 'File new books automatically when Chez moi is sure')
+      checkbox('auto', 'File new books automatically when Chez Moi is sure')
     );
     left.append(opts);
     if (gaps.length) out.push(helper(gaps));
@@ -419,7 +419,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       el(
         'p',
         '',
-        `The title, author or subject could not be found. An AI can read the first pages and suggest them. Chez moi checks each answer against the book. ${!model ? 'Choose an AI first.' : far ? `The first pages of each book go to ${chat.owner(model)}.` : 'The pages stay on this computer.'}`
+        `The title, author or subject could not be found. An AI can read the first pages and suggest them. Chez Moi checks each answer against the book. ${!model ? 'Choose an AI first.' : far ? `The first pages of each book go to ${chat.owner(model)}.` : 'The pages stay on this computer.'}`
       ),
       line
     );
@@ -558,7 +558,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       el(
         'p',
         '',
-        'Chez moi compares files of the same size byte by byte, then looks for matching titles. Archived copies move to the Archive folder. Chez moi never deletes a book file.'
+        'Chez Moi compares files of the same size byte by byte, then looks for matching titles. Archived copies move to the Archive folder. Chez Moi never deletes a book file.'
       ),
       acts
     );
@@ -640,7 +640,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   async function past() {
     const list = (await history()).toReversed(), top = el('div', 'lead');
     top.append(
-      el('p', '', 'Every change Chez moi has made to your book files, newest first. Undo one book, or a whole step.')
+      el('p', '', 'Every change Chez Moi has made to your book files, newest first. Undo one book, or a whole step.')
     );
     if (!list.length) return [top, nothing('history', 'No changes yet.')];
     const ul = el('ul', 'jobs');
@@ -697,8 +697,8 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     if (access !== 'granted') {
       const p = el('div', 'lead'),
         text = {
-          unsupported: 'Renaming and filing need a browser that can change files in a folder. Open Chez moi in Chrome or Edge on a computer.',
-          none: 'Create the folders in Chez moi first. The Library can then suggest names and subjects, find duplicates and keep an archive.',
+          unsupported: 'Renaming and filing need a browser that can change files in a folder. Open Chez Moi in Chrome or Edge on a computer.',
+          none: 'Create the folders in Chez Moi first. The Library can then suggest names and subjects, find duplicates and keep an archive.',
           prompt: `Allow access to “${folder.name()}” to organise the books in it.`
         }[access];
       p.append(el('p', '', text));

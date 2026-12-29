@@ -16,7 +16,7 @@ function parse(text, book) {
   const cut = text.indexOf(REST),
     bad = () =>
       new Error(
-        'Chez moi could not read part of this book’s notes file, so it was left unchanged. Undo recent edits to its “<!-- library” lines.'
+        'Chez Moi could not read part of this book’s notes file, so it was left unchanged. Undo recent edits to its “<!-- library” lines.'
       );
   if (cut < 0) throw bad();
   const main = text.slice(0, cut), notes = [], ids = new Set();
@@ -71,7 +71,7 @@ export function noteFiles(folder) {
       throw e;
     }
   }
-  // The notes file for a book. A file of that name which is not Chez moi's is never touched; another name is used.
+  // The notes file for a book. A file of that name which is not Chez Moi's is never touched; another name is used.
   async function target(id, book) {
     const rec = await shelf.get(id), stem = (await folder.path(id, rec, book)).replace(BOOK, '');
     const names = [stem + '.md', `${stem} (Library notes).md`, ...[2, 3, 4, 5].map(n => `${stem} (Library notes ${n}).md`)];
@@ -87,7 +87,7 @@ export function noteFiles(folder) {
         !text.trim() || who?.book === id || (who && who.title === book.title && (who.type === 'pdf') === !!book.fixed)
       ) return { path, text, time: f.lastModified, moved: !!who && who.book !== id };
     }
-    throw new Error(`Chez moi found no free name for the notes file “${stem}.md”.`);
+    throw new Error(`Chez Moi found no free name for the notes file “${stem}.md”.`);
   }
   async function read(id, book) {
     const t = await target(id, book), got = t.text.trim() ? parse(t.text, book) : { notes: [], tail: '' };

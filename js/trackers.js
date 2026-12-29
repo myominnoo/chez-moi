@@ -13,7 +13,12 @@ const PLANS = [
 let read = {}, openGoals = () => {};
 export function drawTrackers(seconds = read) {
   read = seconds;
-  if (goals.on) return $('#reading-today').replaceChildren(todayCard(read, goals, openGoals).card);
+  if (goals.on) {
+    const { card, set } = todayCard(read, goals, openGoals);
+    // On Home, this button is beside the name of the tracker.
+    set.remove();
+    return $('#reading-today').replaceChildren(card);
+  }
   const off = el('div', 'today'), on = button('Turn on', 'clock');
   on.onclick = () => setGoals({ on: true });
   off.append(el('p', 'soft', 'The app does not count your reading time.'), on);
@@ -21,6 +26,7 @@ export function drawTrackers(seconds = read) {
 }
 export function startTrackers(open) {
   openGoals = open;
+  $('#open-goals').onclick = open;
   $('#plans').replaceChildren(...PLANS.map(([sign, name, about]) => {
     const li = el('li', 'plan'), text = el('span'), head = el('b', '', name);
     head.append(el('i', 'tag', 'Planned'));

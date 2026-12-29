@@ -1,4 +1,4 @@
-/* The Settings window. lib/shared-ui has the frame of the window, and these are the parts of Chez moi. */
+/* The Settings window. lib/shared-ui has the frame of the window, and these are the parts of Chez Moi. */
 #goals-days button { min-width: 0; padding: 0; }
 #auto-times { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
 #auto-times label { display: flex; align-items: center; gap: 10px; }
@@ -101,3 +101,11 @@
   #goals-days { grid-auto-flow: row; grid-template-columns: repeat(4,1fr); }
   .settings-body .viewset { display: none; }
 }
+
+/* The window is as large as the + dialog. On a phone it fills the screen. */
+@media (min-width: 700px) { #settings { --w: var(--wide-w); height: var(--wide-h); min-height: var(--wide-least); } }
+.settings-body .folds { max-width: 720px; }
+#ai-connect.on svg { color: var(--accent); }
+#about-top .mark { font-size: 26px; }
+#about-top .mark b { font: inherit; }
+:is(#ai-connect,#bridge-off) { vertical-align: middle; }

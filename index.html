@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez moi</title>
+<title>Chez Moi</title>
 <meta name="description" content="Your folders, days, and habits in one place.">
 <meta name="theme-color" content="#e4dfea">
 <link rel="manifest" href="manifest.webmanifest">
@@ -53,15 +53,16 @@
 <main id="frame" class="frame">
   <div class="scroll">
   <section id="home" hidden>
-    <div id="top"><h1 id="hello">Chez moi</h1>
+    <div id="top"><h1 id="hello">Chez Moi</h1>
       <div class="row"><button class="quiet" id="open-sort" hidden><svg aria-hidden="true"><use href="#i-inbox"/></svg>To sort<b class="count" id="sort-line" hidden></b></button><a class="quiet" id="open-obsidian" href="#"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Obsidian</a></div></div>
     <div id="setup" hidden></div>
     <div id="cards" class="grid">
-      <a class="card app" id="now" hidden><svg aria-hidden="true"><use href="#i-book-open"/></svg><span><b></b><small></small></span><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
       <a class="card app" id="later" href="library/" hidden><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span><b>Reading List</b><small></small></span><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
     </div>
     <section id="trackers" aria-labelledby="trackers-title"><h2 id="trackers-title">Trackers</h2>
-      <div id="reading-today"></div>
+      <div class="bar"><h3><svg aria-hidden="true"><use href="#i-book-open"/></svg>Reading</h3><button class="quiet" id="open-goals"><svg aria-hidden="true"><use href="#i-target"/></svg>Goals</button></div>
+      <div id="reading-row"><div id="reading-today"></div>
+        <a class="card" id="now" hidden><span id="now-cover"></span><span class="say"><small>Continue reading</small><b></b><small id="now-author"></small><span class="line"><i></i></span><small id="now-part"></small></span></a></div>
       <ul id="plans" class="grid"></ul></section>
   </section>
 
@@ -72,7 +73,7 @@
   </section>
   </div>
   <nav id="side-nav" class="g" aria-label="Main">
-    <h1><a class="brand" href="./" title="Home"><img src="icons/icon-192.png" alt="" width="38" height="38"><span>Chez moi</span></a></h1>
+    <h1><a class="brand" href="./" title="Home"><img src="icons/icon-192.png" alt="" width="38" height="38"><span class="mark">Chez <b>Moi</b></span></a></h1>
     <button data-place="home" data-app="home" aria-current="true"><svg aria-hidden="true"><use href="#i-house"/></svg>Home</button>
     <button data-place="folders" data-app="folders"><svg aria-hidden="true"><use href="#i-folder"/></svg>Folders<b id="badge" class="count" hidden></b></button>
     <button class="sub" data-tab="review" data-app="review" hidden><svg aria-hidden="true"><use href="#i-inbox"/></svg>To sort</button>

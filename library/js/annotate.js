@@ -60,7 +60,7 @@ export function initNotes({ reader, current, ask, jump, toast, sync, picked, mar
     const ask = source === 'prompt'
       ? `Allow access to “${folder.name()}” to show and save your notes.`
       : source === 'none' && notes.length
-      ? 'Create the folders in Chez moi to keep your notes as Markdown files.'
+      ? 'Create the folders in Chez Moi to keep your notes as Markdown files.'
       : '';
     $('#need').hidden = !ask;
     $('#need span').textContent = ask;
@@ -117,7 +117,7 @@ export function initNotes({ reader, current, ask, jump, toast, sync, picked, mar
         e.name === 'NotFoundError'
           ? 'The notes folder has moved or was deleted. Choose it again in the library.'
           : e.name === 'NotAllowedError'
-          ? 'Chez moi no longer has permission to save in that folder.'
+          ? 'Chez Moi no longer has permission to save in that folder.'
           : `Not saved. ${e.message}`
       );
       return false;

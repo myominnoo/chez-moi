@@ -48,7 +48,7 @@ export function initLookup() {
       `popup,width=${w},height=${h},left=${x},top=${y}`
     );
     if (win) win.focus();
-    else toast('The browser blocked the dictionary window. Allow pop-ups for Chez moi, then try again.');
+    else toast('The browser blocked the dictionary window. Allow pop-ups for Chez Moi, then try again.');
   };
   $('#look-on').onclick = e => {
     const x = e.target.closest('button');

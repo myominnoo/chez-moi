@@ -89,7 +89,7 @@ async function select(text) {
 }
 
 async function library() {
-  await check('the Library folder of Chez moi fills the library', filled);
+  await check('the Library folder of Chez Moi fills the library', filled);
   await check('there is no button to choose a different folder', () => $('#pick-dir').hidden && !$('#forget') && $('.brand').getAttribute('href') === '../');
   await check('data from Quire is copied, and the old data stays', async () => {
     const now = JSON.parse(await read('.chez-moi/library.json')), old = await paths();
@@ -325,7 +325,7 @@ async function pdf() {
 async function send(path, data) { await fetch(path, { method: 'POST', body: JSON.stringify(data) }); }
 
 if (!sessionStorage.ready) {
-  // First visit: there is no home folder. Then Chez moi selects one.
+  // First visit: there is no home folder. Then Chez Moi selects one.
   await check('without a home folder, the library is empty and shows the way', () => until(() => !$('#empty').hidden && $('#pick-dir').textContent.trim() === 'Set up folders', 'the empty library'));
   await fill();
   await setHome(home);

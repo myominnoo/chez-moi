@@ -1,4 +1,4 @@
-// The Library folder: the preset folder for books in the home folder of Chez moi. It is always this folder, so there is nothing to
+// The Library folder: the preset folder for books in the home folder of Chez Moi. It is always this folder, so there is nothing to
 // choose here. Books are read and opened in place; what the Library knows about them is kept there too (vault.js).
 // Without a home folder, as on a phone, this browser keeps the books.
 import { $, $$ } from '../../core/dom.js';
@@ -11,7 +11,7 @@ import { recover } from './mover.js';
 import { fileAt, free, write, mark, nameOf, stemOf, find, dirAt } from '../../core/disk.js';
 import { able, allow, allowed as permitted, homeFolder, onHome, partFolder } from '../../core/folders.js';
 import { ask } from '../../lib/shared-ui/js/index.js';
-// Kinds Chez moi can file and rename but not open.
+// Kinds Chez Moi can file and rename but not open.
 const OTHER = /\.(mobi|azw3?|fb2|djvu|cbz|cbr)$/i;
 export const INBOX = 'Inbox', ARCHIVE = 'Archive';
 const usable = n => BOOK.test(n) || OTHER.test(n),
@@ -49,13 +49,13 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
     }
     return state = 'granted';
   }
-  // Reads what Chez moi keeps in the folder, and finishes anything a closed window left half done.
+  // Reads what Chez Moi keeps in the folder, and finishes anything a closed window left half done.
   function mount() {
     if (vault.vault.on) return Promise.resolve();
     return mounting ??= (async () => {
       await vault.mount(folder.handle);
       const mended = await recover(folder.handle);
-      if (mended) toast('Chez moi was closed while moving books. It has checked them; see History in Organise.');
+      if (mended) toast('Chez Moi was closed while moving books. It has checked them; see History in Organise.');
       await prefs.load(folder.handle);
       await time.load().catch(console.error);
     })().finally(() => { mounting = null; });
@@ -192,9 +192,9 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
     const n = books().length;
     status(
       !able()
-        ? 'This browser keeps your books. To use the Library folder, open Chez moi in Chrome or Edge on a computer.'
+        ? 'This browser keeps your books. To use the Library folder, open Chez Moi in Chrome or Edge on a computer.'
         : !folder
-        ? state === 'prompt' ? 'The browser asks for permission to open your Library folder.' : 'Your books are in the Library folder of Chez moi. Create the folders first.'
+        ? state === 'prompt' ? 'The browser asks for permission to open your Library folder.' : 'Your books are in the Library folder of Chez Moi. Create the folders first.'
         : `${n} book${n === 1 ? '' : 's'}`
     );
     $('#rescan').hidden = !folder;
@@ -214,7 +214,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
   }
   async function open(f) {
     if (folder.handle) {
-      if (!await allowed()) return toast('Chez moi needs permission to open books in that folder.');
+      if (!await allowed()) return toast('Chez Moi needs permission to open books in that folder.');
       return openId(await identify(f));
     }
   }
@@ -226,12 +226,12 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
   /* Books coming in */
   async function take(files) {
     if (!await allowed()) {
-      toast(`Chez moi needs permission to add books to “${folder?.name || 'Library'}”.`);
+      toast(`Chez Moi needs permission to add books to “${folder?.name || 'Library'}”.`);
       return [];
     }
     const out = [];
     for (const f of files) try {
-      if (!usable(f.name)) throw new Error('Chez moi keeps EPUB, PDF and other ebook files.');
+      if (!usable(f.name)) throw new Error('Chez Moi keeps EPUB, PDF and other ebook files.');
       if (BOOK.test(f.name)) (await openBook(f, { metaOnly: true })).close();
       let had = null, id = null;
       for (const x of folder.files.filter(x => x.size === f.size)) {
@@ -293,7 +293,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
     await ask(
       {
         title: `Move ${n === 1 ? 'one book' : `${n} books`} into “${folder?.name || 'Library'}”?`,
-        text: `Chez moi keeps ${n === 1 ? 'it' : 'them'} in this browser now. ${n === 1 ? 'It goes' : 'They go'} into the folder’s Inbox with your reading place, and each copy is checked before the browser’s one is removed.`,
+        text: `Chez Moi keeps ${n === 1 ? 'it' : 'them'} in this browser now. ${n === 1 ? 'It goes' : 'They go'} into the folder’s Inbox with your reading place, and each copy is checked before the browser’s one is removed.`,
         yes: 'Move',
         no: 'Not now',
         icon: 'inbox',
@@ -301,7 +301,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
       }
     );
   }
-  // New, renamed or removed files, noticed while Chez moi is open.
+  // New, renamed or removed files, noticed while Chez Moi is open.
   let looking = false;
   async function watch(all) {
     if (looking || working || document.hidden || !folder?.handle || !vault.vault.on) return;
@@ -329,7 +329,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
   }
   setInterval(() => watch(false), 8000);
   addEventListener('focus', () => watch(true));
-  // Files Chez moi moved itself: [[from, to]].
+  // Files Chez Moi moved itself: [[from, to]].
   async function moved(list) {
     for (const [from, to] of list) {
       const f = folder.files.find(f => f.path === from);
@@ -384,7 +384,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
     if (now === 'prompt') {
       try {
         if (await allowed()) return true;
-        toast(`Chez moi needs permission to use “${folder?.name || 'Library'}”.`);
+        toast(`Chez Moi needs permission to use “${folder?.name || 'Library'}”.`);
       } catch (e) { toast(e.message); }
       return false;
     }
@@ -393,7 +393,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
       await ask(
         {
           title,
-          text: 'This browser can’t save files into a folder, so this note was not saved. Open Chez moi in Chrome or Edge on a computer to keep notes.',
+          text: 'This browser can’t save files into a folder, so this note was not saved. Open Chez Moi in Chrome or Edge on a computer to keep notes.',
           no: 'OK'
         }
       );
@@ -420,7 +420,7 @@ export function initFolder({ addFiles, toast, changed, listed, openId, arrived }
     return ask(
       {
         title: `Open “${folder?.name || 'Library'}”?`,
-        text: 'Your books are in this folder. The browser asks you to allow it again each time Chez moi starts, unless you choose “Allow on every visit”.',
+        text: 'Your books are in this folder. The browser asks you to allow it again each time Chez Moi starts, unless you choose “Allow on every visit”.',
         yes: 'Allow',
         no: 'Not now',
         icon: 'folder-open',

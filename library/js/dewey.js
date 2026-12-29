@@ -1,4 +1,4 @@
-// Dewey numbers: ten classes, each with ten divisions. The names here are Chez moi's own short labels.
+// Dewey numbers: ten classes, each with ten divisions. The names here are Chez Moi's own short labels.
 import { $, el, icon } from '../../core/dom.js';
 export const CLASSES = [
   'General works', 'Philosophy and psychology', 'Religion', 'Social sciences', 'Language', 'Science', 'Technology',

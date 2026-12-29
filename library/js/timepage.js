@@ -131,7 +131,7 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
     looks = look;
     const scrolled = box.querySelector('.shelfful')?.scrollTop || 0;
     if (!goals.on) {
-      const p = el('p', 'soft', 'Chez moi is not counting your reading time.'), b = el('button', 'quiet', 'Turn on');
+      const p = el('p', 'soft', 'Chez Moi is not counting your reading time.'), b = el('button', 'quiet', 'Turn on');
       b.onclick = () => setGoals({ on: true });
       const d = el('div', 'off');
       d.append(p, b);

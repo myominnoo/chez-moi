@@ -1,10 +1,10 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "files": {
     "LUCIDE-LICENSE.txt": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
     "css/base.css": "b40f00159d31eee5fef814b48c7e471f607d7996fccee68f7a2085977325173a",
-    "css/controls.css": "ab64860646ec1ca4b6c0473c2fa49157d85523bcba2c9c4ee197e753f3455a01",
-    "css/motion.css": "35e622f405b68c7c1863a3a4ab2789cd46ae591b5be8c096ff2cb68fff1ce62c",
+    "css/controls.css": "17cc34b47ebedd4f73b91b24bd2efdef37b075f028748da9ffd7ce8b781c640f",
+    "css/motion.css": "03e4209ab63d2b37bab024fa7c1f01fe5b90693918396f7eadec2eeb296cfb21",
     "css/overlays.css": "bc103a9e3c466091256d1fe7295264db9947e33774fe71b1953fbc8fa7a70258",
     "css/tokens.css": "012b41a70047d3ab797b2bb4878a76e2096771e2470b3ae9c72b3c83ffa0fd1c",
     "icons.svg": "ba4d50e49237402604845818ffbae70767cc34e4c79dc9c6aaafec1f578be155",

@@ -71,6 +71,15 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     if (watched()) timer = setTimeout(() => { if (watched() && !choice) link(true); }, 5000);
     return false;
   }
+  // The button says "Connected" until the person writes a different address. A click looks for the connection again.
+  let connected = false;
+  function button() {
+    const b = $('#ai-connect'), ok = connected && $('#ai-url').value.trim().replace(/\/+$/, '') === (conf.url || '') && $('#bridge-url').value.trim().replace(/\/+$/, '') === bridge.url;
+    b.innerHTML = ok ? icon('check') : '';
+    b.append(ok ? 'Connected' : 'Connect');
+    b.className = ok ? 'quiet on' : 'solid';
+    b.title = ok ? 'Look for the connection again' : '';
+  }
   // One line for each connection, so the person sees what is ready.
   function status(up) {
     const local = up.filter(s => s.list.length && isLocal(s.list[0])), rows = [
@@ -88,7 +97,8 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
       li.append(el('b', '', name), el('span', '', text));
       return li;
     }));
-    $('#ai-connect').textContent = local.length ? 'Connect again' : 'Connect';
+    connected = local.length > 0;
+    button();
   }
   const name = () =>
     say(
@@ -154,7 +164,7 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
   }
   const setup = run => {
     const p = document.createElement('p');
-    p.textContent = `To get a Start bridge button here, ${bridge.on ? 'run this once in Terminal, then press Look again' : 'use this command once instead'}. It adds a small app, Chez moi Bridge, to the Applications folder in your home folder.`;
+    p.textContent = `To get a Start bridge button here, ${bridge.on ? 'run this once in Terminal, then press Look again' : 'use this command once instead'}. It adds a small app, Chez Moi Bridge, to the Applications folder in your home folder.`;
     return [p, line(run + ' --install')];
   };
   function agentRows() {
@@ -167,10 +177,10 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
         );
       const full = localStorage.chezMoiBridgeCommand,
         run = full || 'python3 tools/bridge.py',
-        where = full ? 'paste this into Terminal' : 'run this in Chez moi’s folder';
+        where = full ? 'paste this into Terminal' : 'run this in Chez Moi’s folder';
       if (bridge.on) {
         p.append(
-          `The running bridge is an older version. Stop it, update Chez moi’s files, then ${where} to start it again:`
+          `The running bridge is an older version. Stop it, update Chez Moi’s files, then ${where} to start it again:`
         );
         return list.replaceChildren(p, line(run));
       }
@@ -180,20 +190,20 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
       }
       if (bridge.blocked) {
         p.append(
-          'Your browser is blocking this website from reaching your computer. Open the site settings beside the web address, allow access to apps on this device or the local network, then press Look again. Or start the bridge and use Chez moi at ',
+          'Your browser is blocking this website from reaching your computer. Open the site settings beside the web address, allow access to apps on this device or the local network, then press Look again. Or start the bridge and use Chez Moi at ',
           here,
           `, where nothing needs allowing. To start it, ${where}:`
         );
         return list.replaceChildren(p, line(run));
       }
-      const why = 'A web page cannot see other apps, so Chez moi looks for these through its bridge, which is not running. ';
+      const why = 'A web page cannot see other apps, so Chez Moi looks for these through its bridge, which is not running. ';
       if (MAC && localStorage.chezMoiStarter) {
         const go = Object.assign(document.createElement('button'), { type: 'button', className: 'solid start' }),
           or = document.createElement('p');
         put(go, 'play', 'Start bridge');
         go.onclick = () => {
           location.href = 'chez-moi-bridge:start';
-          toast('If your browser asks, choose Open Chez moi Bridge. Chez moi then connects by itself.');
+          toast('If your browser asks, choose Open Chez Moi Bridge. Chez Moi then connects by itself.');
         };
         p.append(why, 'Start it here, and keep the Terminal window that opens.');
         or.append(`Or ${where}:`);
@@ -202,8 +212,8 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
       p.append(
         why,
         MAC
-          ? `Double-click Start Chez moi in Chez moi’s folder, or ${where}. Chez moi then connects by itself.`
-          : `To start it, ${where}. Chez moi then connects by itself.`
+          ? `Double-click Start Chez Moi in Chez Moi’s folder, or ${where}. Chez Moi then connects by itself.`
+          : `To start it, ${where}. Chez Moi then connects by itself.`
       );
       return list.replaceChildren(p, line(run), ...MAC ? setup(run) : []);
     }
@@ -215,7 +225,7 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
         ready: `Signed in. Uses ${a.plan}.`,
         'signed-out': `Found, but not signed in. ${SIGN_IN[a.id]}`,
         missing: 'Not found on this computer.'
-      }[a.state] || 'Found, but this version does not work with Chez moi.';
+      }[a.state] || 'Found, but this version does not work with Chez Moi.';
       row.append(h, p);
       if (a.state === 'ready') {
         const b = document.createElement('button'), using = choice?.agent === a.name;
@@ -304,7 +314,7 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     row.querySelector('.drop').onclick = async () => {
       if (!await ask({
         title: `Remove your ${s.name} key?`,
-        text: `Chez moi forgets the key. It still works until you delete it on ${s.company}’s website.`,
+        text: `Chez Moi forgets the key. It still works until you delete it on ${s.company}’s website.`,
         yes: 'Remove',
         icon: 'trash-2'
       })) return;
@@ -331,6 +341,8 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     for (const [id, k] of all) cloud.setKey(id, k, e.target.checked);
   };
   keyRows();
+  $('#ai-url').addEventListener('input', button);
+  $('#bridge-url').addEventListener('input', button);
   $('#ai-connect').onclick = async () => {
     conf.url = $('#ai-url').value.trim().replace(/\/+$/, '');
     keep();

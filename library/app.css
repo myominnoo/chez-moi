@@ -1,4 +1,4 @@
-/* Chez moi's own styles. Colours, controls, dialogs and motion come from lib/shared-ui, in a layer that these rules override. */
+/* Chez Moi's own styles. Colours, controls, dialogs and motion come from lib/shared-ui, in a layer that these rules override. */
 #side-nav button:active, #toc button:active, .note:active, .card .go:active { scale: .98; }
 #track { --rail: color-mix(in srgb,var(--ink) 20%,transparent); }
 
@@ -31,35 +31,6 @@
 #library .open:hover { transform: translateY(-5px) scale(1.015); }
 #library .open:active { scale: .97; }
 #shelf .open:disabled { opacity: .5; transform: none; }
-.cover {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  aspect-ratio: 2/3;
-  border-radius: 4px 9px 9px 4px;
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: 0 14px 26px -14px var(--drop);
-  text-align: left;
-}
-.cover::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 5px 0 6px -5px #0006,inset 0 0 0 .5px var(--line);
-}
-.cover img { width: 100%; height: 100%; object-fit: cover; }
-.cover svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; }
-.cover b, .cover small {
-  position: relative;
-  padding: 18px 16px 16px 20px;
-  overflow-wrap: anywhere;
-  overflow: hidden;
-}
-.cover b { font: 600 21px/1.14 var(--serif); max-height: 62%; }
-.cover small { font-size: 13px; font-weight: 600; max-height: 38%; }
 .about {
   display: flex;
   align-items: center;

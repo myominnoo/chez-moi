@@ -137,7 +137,7 @@ export function browser({ noteLink }) {
     acts.append(app, finder);
     const facts = f ? [extOf(name).slice(1).toUpperCase(), size(f.size), new Date(f.lastModified).toLocaleDateString([], { dateStyle: 'medium' })] : ['Package'];
     side.append(view, el('h2', '', name), el('p', 'note', facts.filter(Boolean).join(', ')), acts);
-    if (!canOpen()) side.append(el('p', 'note', 'To open files in Mac apps, start the bridge: double-click “Start Chez moi” in the folder of the app.'));
+    if (!canOpen()) side.append(el('p', 'note', 'To open files in Mac apps, start the bridge: double-click “Start Chez Moi” in the folder of the app.'));
     strip.querySelector('.preview')?.remove();
     strip.append(side);
     mark();

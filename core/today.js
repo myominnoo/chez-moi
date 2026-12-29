@@ -2,7 +2,7 @@
 import { el, icon } from './dom.js';
 import { day, monday, rule, span, streak, weekday } from './streak.js';
 const days = n => `${n} day${n === 1 ? '' : 's'}`;
-// read: { '2026-12-28': seconds }. Gives { card, share }, where share is the part of the goal from 0 to 1.
+// read: { '2026-12-28': seconds }. Gives { card, share, set }: share is the part of the goal from 0 to 1, and set is the button for the goals.
 export function todayCard(read, goals, openGoals) {
   const k = day(), s = read[k] || 0, r = rule(goals, k), goal = r.minutes * 60, run = streak(read, goals, k), free = !r.days.includes(weekday(k)), share = goal ? Math.min(1, s / goal) : 0;
   const card = el('div', 'today'), dial = el('div', 'dial'), mid = el('p'), say = el('div'), stats = el('dl'), set = el('button', 'quiet');
@@ -25,5 +25,5 @@ export function todayCard(read, goals, openGoals) {
   set.innerHTML = icon('target') + 'Goals';
   set.onclick = openGoals;
   card.append(dial, say, set);
-  return { card, share };
+  return { card, share, set };
 }

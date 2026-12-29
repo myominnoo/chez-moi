@@ -4,7 +4,7 @@ export function database(name, version, upgrade) {
   const open = () => db ||= new Promise((ok, no) => {
     const r = indexedDB.open(name, version);
     r.onupgradeneeded = e => upgrade(r.result, e.oldVersion);
-    r.onblocked = () => no(new Error('Chez moi was updated. Close its other tabs, then reload.'));
+    r.onblocked = () => no(new Error('Chez Moi was updated. Close its other tabs, then reload.'));
     r.onsuccess = () => {
       r.result.onversionchange = () => {
         r.result.close();

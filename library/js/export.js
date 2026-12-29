@@ -55,7 +55,7 @@ function cfi(book, part, i, s, e) {
   return `epubcfi(${book.spineStep}/${2 * (book.spine[i].n + 1)}!${a.slice(0, k).join('')},${a.slice(k).join('')},${b.slice(k).join('')})`;
 }
 
-// Markers let Chez moi read a notes file back. HTML comments stay invisible in Markdown viewers.
+// Markers let Chez Moi read a notes file back. HTML comments stay invisible in Markdown viewers.
 export const HEAD = '<!-- library-notes ', LOST = '## Not found in the book', REST = '<!-- Your own text below this line is kept. -->';
 export const INTRO = 'Highlights and notes from Chez moi. You can edit the notes here.';
 // Notes files that Quire Reader wrote are still read. The next change writes them in the new form.
@@ -144,7 +144,7 @@ function write(book, notes, id, tail, { placed: found, chapter, where }) {
   out.push(
     id
       ? INTRO
-      : `${notes.length} ${notes.length === 1 ? 'highlight' : 'highlights'}, exported from Chez moi on ${new Date().toLocaleDateString('en-CA')}.`
+      : `${notes.length} ${notes.length === 1 ? 'highlight' : 'highlights'}, exported from Chez Moi on ${new Date().toLocaleDateString('en-CA')}.`
   );
   let head = null;
   for (const n of notes.toSorted((a, b) => (a.i ?? 1e9) - (b.i ?? 1e9) || a.s - b.s)) {

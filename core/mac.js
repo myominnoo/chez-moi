@@ -13,11 +13,11 @@ async function idOf(handle) {
 }
 // what: 'open', 'show', or 'find'. Gives { found, vault }. When Spotlight does not find the folder, the Mac asks for it one time.
 export async function mac(handle, what, path = '') {
-  if (!canOpen()) throw new Error('Start the bridge first. Double-click “Start Chez moi” in the folder of the app.');
+  if (!canOpen()) throw new Error('Start the bridge first. Double-click “Start Chez Moi” in the folder of the app.');
   const about = { name: handle.name, id: await idOf(handle) }, ask = () => call(`/api/files/${what}`, { ...about, path });
   const got = await ask();
   if (got.found || what === 'find') return got;
-  if (!(await call('/api/files/choose', about)).found) throw new Error(`The Mac did not find “${handle.name}”. Select the home folder of Chez moi in the window of the Mac.`);
+  if (!(await call('/api/files/choose', about)).found) throw new Error(`The Mac did not find “${handle.name}”. Select the home folder of Chez Moi in the window of the Mac.`);
   return ask();
 }
 export const openObsidian = () => call('/api/files/obsidian', {});

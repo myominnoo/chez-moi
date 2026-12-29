@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Library · Chez moi</title>
-<meta name="apple-mobile-web-app-title" content="Chez moi">
+<title>Library · Chez Moi</title>
+<meta name="apple-mobile-web-app-title" content="Chez Moi">
 <meta name="description" content="A quiet, offline reader for EPUB and PDF.">
 <meta name="theme-color" content="#e4dfea">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -20,7 +20,7 @@
 </head>
 <body>
 <svg hidden>
-  <!-- The icons that only Chez moi uses. The others are in lib/shared-ui/icons.svg. Lucide 1.96.0, https://lucide.dev, ISC License. See icons/LUCIDE-LICENSE.txt. -->
+  <!-- The icons that only Chez Moi uses. The others are in lib/shared-ui/icons.svg. Lucide 1.96.0, https://lucide.dev, ISC License. See icons/LUCIDE-LICENSE.txt. -->
   <defs>
     <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>
     <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
@@ -56,7 +56,7 @@
   <div id="shelf-scroll" class="scroll">
     <section id="empty" hidden>
       <h2>Your library is empty</h2>
-      <p>Drop an EPUB or PDF anywhere on this page, or add one. Your books, notes and reading places stay in the Library folder of Chez moi.</p>
+      <p>Drop an EPUB or PDF anywhere on this page, or add one. Your books, notes and reading places stay in the Library folder of Chez Moi.</p>
       <div><button class="solid" data-dir><svg><use href="#i-folder-open"/></svg>Open the Library folder</button><button class="quiet" data-pick><svg><use href="#i-file-plus"/></svg>Add book</button><button id="sample" class="quiet"><svg><use href="#i-book-open"/></svg>Open the short guide</button></div>
     </section>
     <ul id="shelf"></ul>
@@ -66,7 +66,7 @@
     <section id="organise" aria-label="Organise" hidden><h2>Organise</h2><div id="org-body"></div></section>
   </div>
   <nav id="side-nav" class="g" aria-label="Main">
-    <h1><a class="brand" href="../" title="Go to Chez moi"><img src="../icons/icon-192.png" alt="" width="38" height="38"><span>Chez moi</span></a></h1>
+    <h1><a class="brand" href="../" title="Go to Chez Moi"><img src="../icons/icon-192.png" alt="" width="38" height="38"><span class="mark">Chez <b>Moi</b></span></a></h1>
     <a href="../"><svg aria-hidden="true"><use href="#i-house"/></svg>Home</a>
     <a href="../#folders"><svg aria-hidden="true"><use href="#i-folder"/></svg>Folders</a>
     <button data-home class="on"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</button>
@@ -84,7 +84,7 @@
   </nav>
   <div id="tools">
     <button id="b-menu" class="g" aria-label="Menu" title="Menu" aria-controls="side-nav" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
-    <a id="brand-top" class="brand" href="../" aria-label="Go to Chez moi" title="Go to Chez moi"><img src="../icons/icon-192.png" alt="" width="44" height="44"></a>
+    <a id="brand-top" class="brand" href="../" aria-label="Go to Chez Moi" title="Go to Chez Moi"><img src="../icons/icon-192.png" alt="" width="44" height="44"></a>
     <div id="status" class="g cap" role="group" aria-label="Show"><button data-status="all">All</button><button data-status="later">Reading List</button><button data-status="reading">Reading</button><button data-status="done">Finished</button></div>
     <div id="org-tabs" class="g cap" role="group" aria-label="Organise" hidden><button data-org="review"><svg><use href="#i-list-checks"/></svg><span>To review</span></button><button data-org="twins"><svg><use href="#i-files"/></svg><span>Duplicates</span></button><button data-org="archived"><svg><use href="#i-archive"/></svg><span>Archive</span></button><button data-org="past"><svg><use href="#i-history"/></svg><span>History</span></button></div>
     <label id="find-box" class="g firm cap"><svg><use href="#i-search"/></svg><input id="find" type="search" aria-label="Search books and notes" placeholder="Search"></label>
@@ -199,16 +199,16 @@
 <dialog id="dewey" class="dialog" aria-labelledby="dewey-title">
   <div class="head"><h2 id="dewey-title">About Dewey numbers</h2><button id="dewey-close" aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
   <div id="dewey-body" tabindex="0" role="group" aria-labelledby="dewey-title">
-    <p>The Dewey Decimal system gives every subject a number, so books on the same subject stand together. Most public libraries use it. Chez moi uses the number at the start of a folder’s name.</p>
+    <p>The Dewey Decimal system gives every subject a number, so books on the same subject stand together. Most public libraries use it. Chez Moi uses the number at the start of a folder’s name.</p>
     <h3>How a number works</h3>
     <p>Each digit narrows the subject.</p>
     <ol class="steps"><li><b>600</b><span>Technology, one of ten main classes</span></li><li><b>610</b><span>Medicine, a division of it</span></li><li><b>616</b><span>Diseases, a section of medicine</span></li><li><b>616.8</b><span>Diseases of the nervous system. More digits after the point narrow it again</span></li></ol>
-    <h3>How Chez moi chooses a folder</h3>
+    <h3>How Chez Moi chooses a folder</h3>
     <ul class="plain"><li>It looks for your own folder with the same three digits, then the same first two. A book numbered 616 goes to your <b>610 Medicine</b> folder.</li><li>If you have none, it suggests the division’s folder. The folder is made only when you file a book in it.</li><li>Statistics has its own number, <b>519</b>, inside Mathematics. A Burmese title goes to <b>495 Burmese</b>, inside Other languages.</li><li>A book whose subject is not known goes to <b>000 General</b> until you decide.</li></ul>
     <p>A number follows the book’s main subject, not how good or how hard it is. Some books fit two places. Choose the one where you would look first.</p>
     <h3>The ten classes</h3>
     <div id="dewey-classes"></div>
-    <p class="small">Dewey and Dewey Decimal Classification are trademarks of OCLC. Chez moi is not connected with OCLC, and the names above are Chez moi’s own short labels.</p>
+    <p class="small">Dewey and Dewey Decimal Classification are trademarks of OCLC. Chez Moi is not connected with OCLC, and the names above are Chez Moi’s own short labels.</p>
   </div>
 </dialog>
 </body>

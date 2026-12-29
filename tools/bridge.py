@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Chez moi bridge: connects the reader to AI tools on this computer. Python 3.9+, no dependencies.
+"""Chez Moi bridge: connects the reader to AI tools on this computer. Python 3.9+, no dependencies.
 
   python3 tools/bridge.py            serve the app, notes sync, AI proxy and MCP (http://localhost:8330/mcp)
-  python3 tools/bridge.py --open     the same, and opens Chez moi in your browser
-  python3 tools/bridge.py --install  the same, and on a Mac adds a Start bridge button to Chez moi (--uninstall removes it)
+  python3 tools/bridge.py --open     the same, and opens Chez Moi in your browser
+  python3 tools/bridge.py --install  the same, and on a Mac adds a Start bridge button to Chez Moi (--uninstall removes it)
   python3 tools/bridge.py --stdio    the same, speaking MCP over stdio for clients that launch it themselves
 
 It listens on this computer only. A copy of your notes for AI tools is kept in ~/.chez-moi/bridge.sqlite3;
@@ -91,7 +91,7 @@ def tool(name, about, props=None, need=()):
     return {'name': name, 'description': about, 'inputSchema': {'type': 'object', 'properties': props or {}, 'required': list(need)}}
 TEXT, COLOR = {'type': 'string'}, {'type': 'string', 'enum': list(COLORS)}
 TOOLS = [
-    tool('current_page', 'What the reader has open in Chez moi: book, chapter, the text of the visible page and any sentence they have selected.'),
+    tool('current_page', 'What the reader has open in Chez Moi: book, chapter, the text of the visible page and any sentence they have selected.'),
     tool('list_books', 'Books known to the bridge, with their ids and highlight counts.'),
     tool('search_notes', 'Find highlights and notes. Leave query empty to list the newest.', {'query': TEXT, 'book': {**TEXT, 'description': 'Book id'}, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 200}}),
     tool('add_highlight', 'Highlight a sentence, optionally with a note. The quote must be copied exactly from the book. Defaults to the open book.', {'quote': TEXT, 'note': TEXT, 'color': COLOR, 'book': {**TEXT, 'description': 'Book id'}}, ('quote',)),
@@ -101,7 +101,7 @@ TOOLS = [
 def call(store, name, a):
     page = json.loads(store.get('page') or 'null')
     show = lambda n: {k: n.get(k) for k in ('id', 'book', 'quote', 'note', 'color')}
-    if name == 'current_page': return page or 'No book is open, or Chez moi is not connected to the bridge.'
+    if name == 'current_page': return page or 'No book is open, or Chez Moi is not connected to the bridge.'
     if name == 'list_books':
         ns = store.notes()
         return [{**b, 'highlights': sum(n['book'] == b['id'] for n in ns)} for b in store.books()]
@@ -114,9 +114,9 @@ def call(store, name, a):
     if name == 'add_highlight':
         quote, book = str(a.get('quote') or '').strip(), a.get('book') or (page or {}).get('book_id')
         if not quote: raise ValueError('quote is required')
-        if book not in {b['id'] for b in store.books()}: raise ValueError('Unknown book. Open it in Chez moi, or pass an id from list_books.')
+        if book not in {b['id'] for b in store.books()}: raise ValueError('Unknown book. Open it in Chez Moi, or pass an id from list_books.')
         t = now(); n = {'id': uuid.uuid4().hex, 'book': book, 'quote': quote, 'note': str(a.get('note') or ''), 'color': color or 'sky', 'created': t, 'updated': t, 'by': 'ai'}
-        store.put(n); return {**show(n), 'status': 'Chez moi writes it to the notes file the next time the book is open.'}
+        store.put(n); return {**show(n), 'status': 'Chez Moi writes it to the notes file the next time the book is open.'}
     if name == 'edit_note':
         n = next((n for n in store.notes() if n['id'] == a.get('id')), None)
         if not n: raise ValueError('No highlight has that id.')
@@ -133,7 +133,7 @@ def mcp(store, m):
     if method == 'initialize':
         v = p.get('protocolVersion')
         return {**out, 'result': {'protocolVersion': v if v in VERSIONS else VERSIONS[0], 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'chez-moi', 'version': '1.0.0'},
-                'instructions': 'Chez moi has a library with an EPUB and PDF reader. Use current_page to see what the reader is looking at. Quote sentences exactly when highlighting.'}}
+                'instructions': 'Chez Moi has a library with an EPUB and PDF reader. Use current_page to see what the reader is looking at. Quote sentences exactly when highlighting.'}}
     if method == 'ping': return {**out, 'result': {}}
     if method == 'tools/list': return {**out, 'result': {'tools': TOOLS}}
     if method == 'tools/call':
@@ -166,7 +166,7 @@ def ai_ports():
 
 
 # ---------- Claude Code and Codex ----------
-# Both are used as installed, with the sign-in they already have. Chez moi asks each whether it is signed in and never reads
+# Both are used as installed, with the sign-in they already have. Chez Moi asks each whether it is signed in and never reads
 # passwords or tokens. Text from a book could try to give orders, so neither gets tools: no files, commands, apps or web.
 PLACES = [str(Path(p).expanduser()) for p in ('~/.local/bin', '~/.claude/local', '/opt/homebrew/bin', '/usr/local/bin', '~/.npm-global/bin',
           '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin', '/Applications/Codex.app/Contents/Resources')]
@@ -231,7 +231,7 @@ def agent_event(id, d):
         return None
     item = d.get('item') or {}
     if kind == 'item.completed' and item.get('type') == 'agent_message': return None if item.get('phase') == 'commentary' else ('text', item.get('text', ''))
-    if kind in ('item.started', 'item.completed') and item.get('type') not in ('agent_message', 'reasoning', 'error'): return 'error', 'Codex tried to use a tool instead of answering, so Chez moi stopped it. Try asking again.'
+    if kind in ('item.started', 'item.completed') and item.get('type') not in ('agent_message', 'reasoning', 'error'): return 'error', 'Codex tried to use a tool instead of answering, so Chez Moi stopped it. Try asking again.'
     if kind == 'turn.failed': return 'error', (d.get('error') or {}).get('message') or 'Codex stopped with an error.'
     return ('end', None) if kind == 'turn.completed' else None
 
@@ -278,7 +278,7 @@ def agent_answer(id, model, messages):
 # ---------- The Start bridge button (Mac) ----------
 # A web page cannot start a program. It can open a link that belongs to an app, once the reader agrees, so --install makes a small app
 # for chez-moi-bridge: links. It ignores what the link says and only runs this file in Terminal, so a link from another page can do no more.
-STARTER, SCHEME = Path.home() / 'Applications' / 'Chez moi Bridge.app', 'chez-moi-bridge'
+STARTER, SCHEME = Path.home() / 'Applications' / 'Chez Moi Bridge.app', 'chez-moi-bridge'
 LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 
 def command():
@@ -292,8 +292,8 @@ def ours(app, scheme):
 def install(app=STARTER, scheme=SCHEME, run=None):
     if app.exists() and not ours(app, scheme): sys.exit(f'{app} is a different app, so nothing was changed.')
     files = {
-        'MacOS/start': '#!/bin/sh\nexec /usr/bin/open -a Terminal "$(dirname "$0")/../Resources/Chez moi Bridge.command"\n',
-        'Resources/Chez moi Bridge.command': f'#!/bin/sh\nclear\nexec {run or command()}\n',
+        'MacOS/start': '#!/bin/sh\nexec /usr/bin/open -a Terminal "$(dirname "$0")/../Resources/Chez Moi Bridge.command"\n',
+        'Resources/Chez Moi Bridge.command': f'#!/bin/sh\nclear\nexec {run or command()}\n',
     }
     for name, text in files.items():
         f = app / 'Contents' / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(text); f.chmod(0o755)
@@ -331,7 +331,7 @@ def find_home(store, name, id, run=subprocess.run):
 
 def choose_home(store, name, id, run=subprocess.run):
     # The name goes in as an argument, so it cannot become a part of the script.
-    script = 'on run a\nPOSIX path of (choose folder with prompt "Select “" & item 1 of a & "”, the home folder of Chez moi.")\nend run'
+    script = 'on run a\nPOSIX path of (choose folder with prompt "Select “" & item 1 of a & "”, the home folder of Chez Moi.")\nend run'
     try: got = run(['/usr/bin/osascript', '-e', script, name], capture_output=True, text=True, timeout=180).stdout.strip()
     except (OSError, subprocess.SubprocessError): got = ''
     return keep_home(store, id, Path(got) if got and is_home(Path(got), id) else None)
@@ -484,13 +484,13 @@ def running(port):
 
 def report():
     say = {'ready': 'ready, uses {}', 'signed-out': 'found, but not signed in', 'missing': 'not found'}
-    for a in agents(): print(f"{a['name']}: {say.get(a['state'], 'found, but this version does not work with Chez moi').format(a['plan'])}", flush=True)
+    for a in agents(): print(f"{a['name']}: {say.get(a['state'], 'found, but this version does not work with Chez Moi').format(a['plan'])}", flush=True)
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--stdio', action='store_true', help='speak MCP over stdio')
-    ap.add_argument('--open', action='store_true', help='open Chez moi in the browser')
-    ap.add_argument('--install', action='store_true', help='add a Start bridge button to Chez moi (Mac)')
+    ap.add_argument('--open', action='store_true', help='open Chez Moi in the browser')
+    ap.add_argument('--install', action='store_true', help='add a Start bridge button to Chez Moi (Mac)')
     ap.add_argument('--uninstall', action='store_true', help='remove the Start bridge button')
     ap.add_argument('--port', type=int, default=8330)
     ap.add_argument('--ai', help='OpenAI-compatible address, e.g. http://127.0.0.1:1234/v1 (default: find Llama, Ollama and LM Studio)')
@@ -507,13 +507,13 @@ def main():
     except OSError as e:
         # Another bridge already serves the app; both share the same database.
         if not o.stdio and running(o.port):
-            print(f'Chez moi is already running at http://localhost:{o.port}')
+            print(f'Chez Moi is already running at http://localhost:{o.port}')
             if o.open: webbrowser.open(f'http://localhost:{o.port}/')
             return
         if not o.stdio: sys.exit(f'Port {o.port} is in use ({e}). Stop the other server or pass --port.')
         server = None
     if not o.stdio:
-        print(f'Chez moi: http://localhost:{o.port}\nMCP:   http://localhost:{o.port}/mcp\nKeep this window open while you read. Press Control-C to stop.', flush=True)
+        print(f'Chez Moi: http://localhost:{o.port}\nMCP:   http://localhost:{o.port}/mcp\nKeep this window open while you read. Press Control-C to stop.', flush=True)
         threading.Thread(target=report, daemon=True).start()
         if o.open: webbrowser.open(f'http://localhost:{o.port}/')
         try: server.serve_forever()

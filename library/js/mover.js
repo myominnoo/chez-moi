@@ -166,7 +166,7 @@ export const recover = root => alone(async () => {
       const moved = m.to === m.from || !await taken(root, m.from) && await taken(root, m.to);
       m.state = moved ? 'done' : 'failed';
       if (!moved) {
-        m.error = 'Chez moi was closed before this one.';
+        m.error = 'Chez Moi was closed before this one.';
         continue;
       }
       for (const x of m.notes) if (await taken(root, x.from)) {

@@ -1,4 +1,4 @@
-// What Chez moi knows about the books in the reader's folder, kept in that folder as plain files under ".chez-moi":
+// What Chez Moi knows about the books in the reader's folder, kept in that folder as plain files under ".chez-moi":
 //   library.json   details, reading place and progress of each book, by path
 //   history.json   every rename and move, so it can be undone
 //   reading/       how long each book was read, one file for each computer (time.js)
@@ -45,7 +45,7 @@ export async function mount(handle) {
     console.error(e);
     root = null;
     throw new Error(
-      `Chez moi could not read ${LIB} in your folder, so nothing in it was changed. Repair or rename that file, then rescan.`
+      `Chez Moi could not read ${LIB} in your folder, so nothing in it was changed. Repair or rename that file, then rescan.`
     );
   }
   vault.on = true;
@@ -72,7 +72,7 @@ export async function unmount() {
 
 // Reads the file afresh, changes it and writes it, so two windows cannot undo each other's work.
 export const update = change => lock(async () => {
-  if (!vault.on) throw new Error('Chez moi needs permission to use your Library folder.');
+  if (!vault.on) throw new Error('Chez Moi needs permission to use your Library folder.');
   const data = { ...fresh(), ...await readJSON(root, LIB) }, sent = waiting;
   waiting = {};
   try {

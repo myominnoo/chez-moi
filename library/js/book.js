@@ -1,4 +1,4 @@
-// Opens any book Chez moi can read. Both kinds offer the same things: title, contents, text by part, and a search for quotations.
+// Opens any book Chez Moi can read. Both kinds offer the same things: title, contents, text by part, and a search for quotations.
 import { Epub } from './epub.js';
 import { Pdf } from './pdf.js';
 export const BOOK = /\.(epub|pdf)$/i;
@@ -12,6 +12,6 @@ export async function openBook(file, { name = file.name || '', metaOnly = false 
   throw new Error(
     BOOK.test(name)
       ? `This file is not a valid ${name.split('.').pop().toUpperCase()}.`
-      : 'Chez moi opens EPUB and PDF files.'
+      : 'Chez Moi opens EPUB and PDF files.'
   );
 }

@@ -166,7 +166,7 @@ async function openBook(id) {
     book = b;
     bookId = id;
     marked = rec.mark;
-    document.title = `${rec.title || b.title} · Chez moi`;
+    document.title = `${rec.title || b.title} · Chez Moi`;
     $('#title').textContent = rec.title || b.title;
     $('#reader').classList.toggle('pdf', !!b.fixed);
     $('#toc-none').hidden = b.toc.length > 0;
@@ -259,7 +259,7 @@ function leave() {
   book?.close();
   book = bookId = null;
   reader.shown = null;
-  document.title = 'Library · Chez moi';
+  document.title = 'Library · Chez Moi';
   if (document.fullscreenElement) document.exitFullscreen();
   if (location.hash) history.replaceState(null, '', location.pathname);
   const show = () => {
@@ -453,7 +453,7 @@ function keys(e) {
   const typing = /^(input|textarea|select|option)$/.test(at.localName), sliding = typing && at.type === 'range';
   let act, again = false; // again: holding the key down repeats it
   if (lock.on) {
-    // Turning pages, and nothing else. Chez moi's own shortcuts and the browser's for zoom and Back are kept from doing anything.
+    // Turning pages, and nothing else. Chez Moi's own shortcuts and the browser's for zoom and Back are kept from doing anything.
     lock.show();
     if (key === 'Enter') {
       e.preventDefault();
@@ -799,7 +799,7 @@ async function addFiles(files, { here, show } = {}) {
 // The same + dialog as on the other pages. Items that are not books go to Folders, which finds a place for them.
 const away = keep => async (items, about) => {
   if (!await homeFolder()) {
-    toast('Create your home folder in Chez moi first.');
+    toast('Create your home folder in Chez Moi first.');
     return false;
   }
   await hand({ items, about, keep });
@@ -843,7 +843,7 @@ glide($('#status'), '[aria-pressed=true]');
 glide($('#side-tabs>div'), '[aria-pressed=true]');
 glide($('#side-nav'), '[data-place][aria-current=true]');
 glide($('#folder-scroll'), '[aria-current=true]');
-// A different page of Chez moi can ask for a book, or for a part of the Library.
+// A different page of Chez Moi can ask for a book, or for a part of the Library.
 const wish = JSON.parse(sessionStorage.libraryGo || 'null');
 delete sessionStorage.libraryGo;
 if (wish?.book) folder.loaded.then(async () => {
@@ -854,7 +854,7 @@ if (wish?.book) folder.loaded.then(async () => {
   else toast('The Library did not find this book. Scan the folder again.');
 }).catch(fail);
 else if (wish) library.go(wish);
-// Other parts of Chez moi open the settings here with ?settings=ai.
+// Other parts of Chez Moi open the settings here with ?settings=ai.
 const part = new URLSearchParams(location.search).get('settings');
 if (part) {
   history.replaceState(null, '', location.pathname);

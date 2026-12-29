@@ -1,3 +1,4 @@
+import { coverOf } from '../core/cover.js';
 import { flip, glide, loadIcons, icon, steppers, theme, toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import { ALL, onHome, partFolder, partOf } from '../core/folders.js';
@@ -70,6 +71,7 @@ $('#open-obsidian').onclick = e => {
   panel.open('apps');
 };
 // The current book and the reading time, from the files of the Library.
+let coverUrl = '';
 async function current() {
   $('#now').hidden = $('#later').hidden = true;
   if (!home.open || !home.dirs.library) return;
@@ -83,8 +85,13 @@ async function current() {
   if (!book) return;
   $('#now').hidden = false;
   $('#now').href = `library/#${book.id}`;
-  $('#now b').textContent = book.title;
-  $('#now small').textContent = [book.author, `${book.percent}% read`].filter(Boolean).join(', ');
+  $('#now .say b').textContent = book.title;
+  $('#now-author').textContent = book.author;
+  $('#now-part').textContent = `${book.percent}% read`;
+  $('#now .line i').style.width = `${book.percent}%`;
+  if (coverUrl) URL.revokeObjectURL(coverUrl);
+  coverUrl = book.cover ? URL.createObjectURL(book.cover) : '';
+  $('#now-cover').replaceChildren(coverOf(book.title, book.author, coverUrl));
 }
 $('#later').onclick = () => { sessionStorage.libraryGo = JSON.stringify({ place: 'all', status: 'later' }); };
 $('#open-sort').onclick = () => to('folders', 'review');
