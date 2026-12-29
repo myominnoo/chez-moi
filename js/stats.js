@@ -3,7 +3,7 @@
 import { icon } from '../lib/shared-ui/js/index.js';
 import { $, count, el } from '../core/dom.js';
 import { day, span, step } from '../core/streak.js';
-import { burned, eaten, hours, meals, moved, of, reached, readingOf, slept, some, TRACKERS } from './days.js';
+import { burned, eaten, hours, meals, moved, of, partOf, reached, readingOf, slept, some, TRACKERS } from './days.js';
 import { setsOf } from './exercise.js';
 const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0, total = l => l.reduce((a, b) => a + b, 0), mid = e => e ? (e[0] + e[1]) / 2 : 0, round = n => (Math.round(n / 10) * 10).toLocaleString();
 // Each function gets the days that have an entry. It gives the main number, and the words below it.
@@ -42,7 +42,7 @@ export function drawStats(list, shown) {
     big.textContent = a;
     small.textContent = b;
     goal.textContent = `Goal: ${past.filter(k => reached(id, k)).length} of ${count(past.length, 'day')}`;
-    for (const b of bars.children) { b.style.setProperty('--part', Math.min(1, TRACKERS[id].part(of(b.dataset.day), b.dataset.day)).toFixed(3)); b.classList.toggle('on', b.dataset.day === shown); b.classList.toggle('later', b.dataset.day > today); }
+    for (const b of bars.children) { b.style.setProperty('--part', Math.min(1, partOf(id, b.dataset.day)).toFixed(3)); b.classList.toggle('on', b.dataset.day === shown); b.classList.toggle('later', b.dataset.day > today); }
   }
 }
 // The pointer on one day of the grid shows the same day here.

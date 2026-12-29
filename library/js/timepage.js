@@ -1,12 +1,11 @@
 // Reading time on the Home page (library.js adds the books above it), and today's line in the focus panel.
-import { $, $$, el, icon } from '../../core/dom.js';
+import { $, el, icon } from '../../core/dom.js';
 import * as time from './time.js';
 import { goals, onGoals, setGoals } from '../../core/goals.js';
 import { todayCard } from '../../core/today.js';
 import * as shelf from './shelf.js';
-import { setRange } from '../../lib/shared-ui/js/index.js';
 import { arrive, RISE } from '../../core/arrive.js';
-import { day, date, step, weekday, monday, rule, met, streak, logged, span, about } from '../../core/streak.js';
+import { day, date, step, weekday, monday, rule, met, streak, span, about } from '../../core/streak.js';
 const days = n => `${n} day${n === 1 ? '' : 's'}`;
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   long = k => date(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),

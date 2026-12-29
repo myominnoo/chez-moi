@@ -1,7 +1,7 @@
 // The columns of the Folders page. Each folder opens a new column, and a file shows a preview in the last column.
 // A person can drag an item to a different folder. A Mac app opens a file through the bridge (core/mac.js).
 import { icon } from '../lib/shared-ui/js/index.js';
-import { $, count, el } from '../core/dom.js';
+import { $, count, el, smooth } from '../core/dom.js';
 import { dirAt, extOf, fileAt, join, nameOf } from '../core/disk.js';
 import { isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
@@ -70,7 +70,7 @@ export function browser({ noteLink, move, edit, undo }) {
       return i ? [icon('chevron-right'), b] : [b];
     }));
   }
-  const last = () => strip.scrollTo({ left: strip.scrollWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  const last = () => strip.scrollTo({ left: strip.scrollWidth, behavior: smooth() });
   // Keeps the columns that stay, so only a new column has motion.
   async function open(path) {
     const mine = ++job, chain = path.split('/').filter(Boolean).reduce((all, name) => [...all, join(all.at(-1), name)], ['']), cols = [];

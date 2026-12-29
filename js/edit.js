@@ -1,7 +1,7 @@
 // The Edit window for one file: its name and its folder. A person writes them, or the AI suggests them. Nothing moves before Save.
-import { icon, toast } from '../lib/shared-ui/js/index.js';
-import { $, el } from '../core/dom.js';
-import { dirOf, extOf, join, nameOf, stemOf } from '../core/disk.js';
+import { toast } from '../lib/shared-ui/js/index.js';
+import { $, icon as u } from '../core/dom.js';
+import { dirOf, join, stemOf } from '../core/disk.js';
 import { PARTS } from '../core/folders.js';
 import { names } from '../core/catalog.js';
 import { label, owner } from '../core/ai.js';
@@ -10,7 +10,6 @@ import { ai } from './ai.js';
 import * as disk from './home.js';
 import { home } from './home.js';
 import { clean, rename } from './para.js';
-const u = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 document.body.insertAdjacentHTML('beforeend', `<dialog id="edit" class="dialog" aria-labelledby="edit-title"><form id="edit-form">
   <div class="head"><h2 id="edit-title">Edit file</h2><button type="button" id="edit-close" aria-label="Close" title="Close">${u('x')}</button></div>
   <label class="field">Name <input id="edit-name" autocomplete="off" spellcheck="false"></label>

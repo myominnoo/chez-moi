@@ -5,7 +5,7 @@ import { jsonOf, permit, short, unclear } from './consent.js';
 // The energy of 1 g, in kcal.
 export const MACROS = [['protein', 'Protein', 4], ['carbs', 'Carbohydrate', 4], ['fat', 'Fat', 9]];
 // The Daily Value of the FDA for adults. Sodium is a limit, and the others are a goal.
-export const MICROS = [['fiber', 'Fiber', 'g', 28], ['sodium', 'Sodium, limit', 'mg', 2300], ['potassium', 'Potassium', 'mg', 4700], ['calcium', 'Calcium', 'mg', 1300], ['iron', 'Iron', 'mg', 18], ['vitaminC', 'Vitamin C', 'mg', 90], ['vitaminD', 'Vitamin D', 'µg', 20]];
+const MICROS = [['fiber', 'Fiber', 'g', 28], ['sodium', 'Sodium, limit', 'mg', 2300], ['potassium', 'Potassium', 'mg', 4700], ['calcium', 'Calcium', 'mg', 1300], ['iron', 'Iron', 'mg', 18], ['vitaminC', 'Vitamin C', 'mg', 90], ['vitaminD', 'Vitamin D', 'µg', 20]];
 export const NAMES = [...MACROS, ...MICROS].map(([id]) => id);
 const MOST = { protein: 500, carbs: 1000, fat: 500, fiber: 200, sodium: 20000, potassium: 20000, calcium: 10000, iron: 200, vitaminC: 5000, vitaminD: 500 };
 const SYSTEM = `You estimate the energy and the nutrients in food for a food diary. List each food and drink that is in the photos or in the words of the person, one row for each.

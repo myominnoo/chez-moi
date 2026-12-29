@@ -13,16 +13,21 @@ export const onDays = (fn, bad) => { changed = fn; failed = bad; };
 export const setReading = seconds => { reading = seconds; };
 export const readingOf = k => reading[k] || 0;
 export const of = k => months.get(k.slice(0, 7))?.[k] || {};
-export const all = () => [...months.values()].flatMap(m => Object.keys(m));
+// The days with a record, the first one first. The list stays until a record changes.
+let known = null;
+export const all = () => known ||= [...months.values()].flatMap(m => Object.keys(m)).sort();
+// The last day before k for which test(day) is true.
+export const before = (k, test) => all().findLast(d => d < k && test(d));
 // Reads all months. A file that the app cannot read is an error, so the app never writes over it.
 export async function load() {
   const next = new Map(), dir = await dirAt(home.handle, DIR).catch(e => { if (e.name === 'NotFoundError') return null; throw e; });
   if (dir) for await (const name of dir.keys()) if (/^\d{4}-\d\d\.json$/.test(name)) next.set(name.slice(0, 7), (await readJSON(dir, name))?.days || {});
   months = next;
+  known = null;
   // The reading time of these days can be larger now.
   for (const k of [day(), step(day(), -1)]) if (!empty(of(k))) note(k).catch(failed);
 }
-export const forget = () => { months = new Map(); reading = {}; };
+export const forget = () => { months = new Map(); known = null; reading = {}; };
 // Changes one day. It reads the file first, so a different window does not lose its change.
 export async function change(k, fn) {
   if (!home.open) throw new Error('Open your home folder first.');
@@ -34,6 +39,7 @@ export async function change(k, fn) {
     rec.goals = { sleep: goals.sleep, move: goals.move, plants: goals.plants, water: goals.water };
     await write(home.handle, path, JSON.stringify({ version: 1, days }, null, 1));
     months.set(month, days);
+    known = null;
   });
   clearTimeout(timers.get(k));
   timers.set(k, setTimeout(() => note(k).catch(failed), 1200));
@@ -41,6 +47,8 @@ export async function change(k, fn) {
 }
 
 /* The trackers */
+export const newId = () => Math.random().toString(36).slice(2, 10);
+export const now = () => new Date().toTimeString().slice(0, 5);
 export const minutes = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 export const clock = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 export const length = b => Math.max(0, minutes(b.to) - minutes(b.from));
@@ -96,10 +104,11 @@ export const TRACKERS = {
   journal: { name: 'Journal', sign: 'notebook-pen', part: r => words(r) / 3, say: r => words(r) ? `${words(r)} of 3 answers` : '' },
   day: { name: 'Day', sign: 'clock', part: (r, k) => { if (!r.blocks?.length) return 0; const h = hours(k); return h.tracked / Math.max(1, h.whole) / MOST; }, say: (r, k) => { if (!r.blocks?.length) return ''; const h = hours(k); return `${span(h.tracked * 60)} of ${span(h.awake * 60)} awake`; } },
 };
-export const some = (id, k) => TRACKERS[id].part(of(k), k) > 0;
+export const partOf = (id, k) => TRACKERS[id].part(of(k), k);
+export const some = (id, k) => partOf(id, k) > 0;
 // 0: no entry. 3: the goal. One journal answer is sufficient for a streak.
-export const reached = (id, k) => { const p = TRACKERS[id].part(of(k), k); return id === 'journal' ? p > 0 : p >= 1; };
-export const level = (id, k) => { const p = TRACKERS[id].part(of(k), k); return p >= 1 ? 3 : p >= .5 ? 2 : p > 0 ? 1 : 0; };
+export const reached = (id, k) => { const p = partOf(id, k); return id === 'journal' ? p > 0 : p >= 1; };
+export const level = (id, k) => { const p = partOf(id, k); return p >= 1 ? 3 : p >= .5 ? 2 : p > 0 ? 1 : 0; };
 // The days in a row. Today counts when its goal is met, and it does not end the row before that.
 export function row(id) {
   const today = day();

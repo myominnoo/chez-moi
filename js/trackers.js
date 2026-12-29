@@ -6,10 +6,11 @@ import { day } from '../core/streak.js';
 import { todayCard } from '../core/today.js';
 import { button } from '../core/ui.js';
 import { load, onDays, setReading } from './days.js';
-import { drawTimer, startDay } from './daylog.js';
+import { startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
 import { loadRecipes, onRecipes } from './recipes.js';
 import { drawReview, openReview, showPart, startReview } from './review.js';
+import { drawTimer } from './timer.js';
 let read = {}, openGoals = () => {}, shown = day(), today = day(), share = 0, was = 0, turn = 0;
 function reading() {
   if (goals.on) {

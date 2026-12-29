@@ -80,10 +80,10 @@ async function save(old, r) {
 }
 
 /* How often a person ate a recipe */
-export function eatenOf(r) {
-  let n = 0, last = '';
-  for (const k of all()) for (const m of of(k).meals || []) if (m.recipe && (m.recipe.id ? m.recipe.id === r.id : m.recipe.name.toLowerCase() === r.name.toLowerCase())) { n++; if (k > last) last = k; }
-  return { n, last };
+function eaten() {
+  const out = new Map();
+  for (const k of all()) for (const m of of(k).meals || []) if (m.recipe) { const r = recipeOf(m.recipe), e = out.get(r) || { n: 0 }; out.set(r, { n: e.n + 1, last: k }); }
+  return out;
 }
 // One serving as a food for a meal.
 export const serving = r => ({ name: r.name, portion: '1 serving', low: r.low, high: r.high, ask: '', ...r.n && { n: r.n } });
@@ -103,7 +103,7 @@ let old = null, made = null, job = null, done = () => {}, asked = '';
 const linksOf = () => $('#recipe-links').value.split(/\s+/).filter(Boolean);
 const servings = () => Math.max(1, Math.min(100, Math.round(+$('#recipe-servings').value) || 1));
 const name = url => new URL(url).hostname.replace(/^www\./, '');
-export function linkTo(url) { const a = el('a', 'web', name(url)); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = url; a.prepend(icon(/(^|\.)(youtube\.com|youtu\.be)$/.test(name(url)) ? 'play' : 'external-link')); return a; }
+function linkTo(url) { const a = el('a', 'web', name(url)); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = url; a.prepend(icon(/(^|\.)(youtube\.com|youtu\.be)$/.test(name(url)) ? 'play' : 'external-link')); return a; }
 function draw() {
   const m = ai.model, body = $('#recipe-body').value.trim(), stale = made?.n && asked && asked !== `${servings()} ${body}`;
   $('#recipe-open').replaceChildren(...linksOf().map(web).filter(Boolean).map(linkTo));
@@ -115,7 +115,7 @@ function draw() {
   b.replaceChildren(icon(job ? 'square' : 'sparkles'), job ? 'Stop' : made?.high != null ? 'Estimate again' : 'Estimate');
 }
 // The energy and the nutrients of a full list, for one serving.
-export function perServing(items, by) {
+function perServing(items, by) {
   const e = energy(items), n = nutrients(items), part = v => Math.round(v / by * 10) / 10;
   return { low: e ? Math.round(e[0] / by) : null, high: e ? Math.round(e[1] / by) : null, n: n && safe(Object.fromEntries(Object.entries(n).map(([k, v]) => [k, part(v)]))) };
 }
@@ -177,12 +177,11 @@ export function recipePanel(add) {
   head.append(el('h4', '', 'Recipes'), fresh);
   box.append(head, find, rows, note);
   function draw() {
-    const words = find.value.trim().toLowerCase(), hits = list.filter(r => !words || `${r.name} ${r.body}`.toLowerCase().includes(words));
+    const times = eaten(), words = find.value.trim().toLowerCase(), hits = list.filter(r => !words || `${r.name} ${r.body}`.toLowerCase().includes(words));
     find.hidden = list.length < 6;
     rows.replaceChildren(...hits.map(r => {
-      const li = el('li'), open = el('button', 'say', r.name), { n, last } = eatenOf(r), put = button('', 'plus', 'small');
+      const li = el('li'), open = el('button', 'say', r.name), { n, last } = times.get(r) || {}, put = button('', 'plus', 'small');
       li.dataset.recipe = r.name;
-      open.type = 'button';
       open.onclick = () => openRecipe(r);
       open.append(el('small', '', [r.high != null && kcal([r.low, r.high]), n ? `${count(n, 'time')}, last on ${date(last).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : 'not eaten yet'].filter(Boolean).join(', ')));
       put.title = 'Add one serving to this day';

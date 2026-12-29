@@ -43,7 +43,6 @@ h1 { font: 600 28px/1.2 var(--serif); }
 small { font-size: 14px; color: var(--soft); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .note { margin: 12px 0; color: var(--soft); font-size: 14px; }
-.stack { display: grid; gap: 12px; }
 .empty { padding: 36px 28px; display: grid; gap: 14px; justify-items: start; }
 .empty h2 { font: 600 22px var(--serif); }
 /* The space at the top of the content is already below the tools. */
@@ -326,9 +325,8 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .snap svg { width: 18px; height: 18px; color: var(--soft); }
 .meals, .meals ul { list-style: none; margin: 0; padding: 0; }
 .meals { display: grid; gap: 14px; }
-.meal .bar { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; min-height: 48px; flex-wrap: nowrap; }
+.meal .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; min-height: 48px; }
 .meal .bar small { flex: 1 0 auto; max-width: 100%; }
-.meal .bar { flex-wrap: wrap; }
 @media (max-width: 599px) { .meal .called { flex-basis: 80px; } .meal .bar .chip { max-width: 122px; } .meal .bar small { flex: 1 1 100%; order: 1; margin: -4px 0 6px; } }
 .meal .called { flex: 2 1 140px; width: auto; min-width: 0; min-height: 38px; padding: 0 8px; border-color: transparent; background: none; font-weight: 600; text-overflow: ellipsis; }
 .meal .called:is(:hover,:focus) { background: var(--fill); }

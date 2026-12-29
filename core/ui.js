@@ -3,10 +3,17 @@ import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { el } from './dom.js';
 export const button = (text, sign, className = 'quiet') => {
   const b = el('button', className);
-  b.type = 'button';
   b.append(...sign ? [icon(sign)] : [], text);
   return b;
 };
+// A number with one button for less and one for more.
+export function counter(name, less, more) {
+  const row = el('div', 'counter'), n = el('b'), down = button('', 'minus', ''), up = button('', 'plus', '');
+  down.setAttribute('aria-label', less);
+  up.setAttribute('aria-label', more);
+  row.append(el('span', '', name), down, n, up);
+  return { row, n, down, up };
+}
 export const trouble = e => {
   if (e.name === 'AbortError') return;
   console.error(e);

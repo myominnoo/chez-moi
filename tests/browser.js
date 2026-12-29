@@ -397,6 +397,21 @@
     check('A part of the strip opens the review there', $('#review').open && $('.part:not([hidden])').dataset.habit === 'diet');
     click('#review-back');
     check('The journal shows the entries of other days', $(`[data-entry="${today}"]`).textContent.includes('The rain'));
+    {
+      const J = await import('/js/journal.js'), D = await import('/js/days.js'), { step: go } = await import('/core/streak.js'), box = document.createElement('div'), old = go(today, -400);
+      for (let i = 0; i < 35; i++) await D.change(go(old, -i), r => { r.journal = { grateful: `Old ${i}` }; });
+      J.journal(box, today, () => {})();
+      const rows = () => box.querySelectorAll('[data-entry]').length, first = rows(), more = [...box.querySelectorAll('button')].find(b => b.textContent === 'Show more entries');
+      more.click();
+      check('The journal shows 30 entries first, and more after a click', first === 30 && rows() > 30, `${first} ${rows()}`);
+      for (let i = 0; i < 35; i++) await D.change(go(old, -i), r => { delete r.journal; });
+      const cells = $('#cells'), heads = () => [...cells.querySelectorAll('[data-head][aria-current=true]')].map(s => s.dataset.head).join(), was = heads(), other = [...cells.querySelectorAll('.cell:not(:disabled)')].find(b => b.dataset.day !== was);
+      const point = (type, e) => e.dispatchEvent(new PointerEvent(type, { bubbles: type !== 'pointerleave', pointerType: 'mouse' }));
+      point('pointerover', other);
+      const over = heads();
+      point('pointerleave', cells);
+      check('The column of the grid follows the pointer, and goes back', (!other || over === other.dataset.day) && heads() === was, `${was} ${over} ${heads()}`);
+    }
     check('The review can show the day before', !$('.meal') && $('#review-title').textContent !== 'Review today');
     click('#review-close'); click('#grid-now');
     }

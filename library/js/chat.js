@@ -1,7 +1,7 @@
 // The Ask AI panel. It talks to a local, OpenAI-compatible AI (Llama, Ollama, LM Studio), directly or through the Chez Moi bridge,
 // to Claude Code or Codex on this computer through the bridge, or to Claude or ChatGPT with the reader's own key. The last two
 // send the question online, so they are used only when the reader has picked them.
-import { $, icon } from '../../core/dom.js';
+import { $, icon, smooth } from '../../core/dom.js';
 import { bridge } from '../../core/bridge.js';
 import { rich } from './text.js';
 import { complete, isLocal, owner, best as smallest, talk, visible } from '../../core/ai.js';
@@ -63,7 +63,7 @@ export function initChat({ context, addNote, toast, show, online }) {
     following = false;
     log.scrollBy({
       top: log.clientHeight * .85,
-      behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'
+      behavior: smooth()
     });
   };
   function whole(on) { $('#chat-quote').setAttribute('aria-expanded', on); }

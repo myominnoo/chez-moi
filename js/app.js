@@ -1,5 +1,5 @@
 import { coverOf } from '../core/cover.js';
-import { flip, glide, loadIcons, icon, steppers, theme, toast } from '../lib/shared-ui/js/index.js';
+import { flip, glide, loadIcons, icon, steppers, toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import { ALL, onHome, partFolder, partOf } from '../core/folders.js';
 import { enter, tools } from '../core/frame.js';

@@ -7,7 +7,7 @@ import { ai } from './ai.js';
 import { jsonOf, permit, short, unclear } from './consent.js';
 import { all, change, of, TRACKERS } from './days.js';
 const ASK = [['grateful', 'One thing I am grateful for'], ['moment', 'One meaningful moment'], ['lesson', 'One lesson learned']], IDS = ASK.map(([id]) => id), NAMES = { grateful: 'Grateful for', moment: 'Moment', lesson: 'Lesson' };
-const PAST = 7, IDEAS = 3;
+const PAST = 7, IDEAS = 3, PAGE = 30;
 const SYSTEM = `You help a person to write a journal. The journal has three questions:
 - "grateful": one thing that the person is grateful for.
 - "moment": one meaningful moment of the day.
@@ -23,7 +23,7 @@ export function answer(said) {
   return out;
 }
 const words = j => IDS.map(id => j?.[id]).filter(Boolean);
-export const entries = k => all().filter(d => d !== k && words(of(d).journal).length).sort().reverse();
+export const entries = k => all().filter(d => d !== k && words(of(d).journal).length).reverse();
 // The day in words, as the AI gets it.
 export function context(k) {
   const r = of(k), day = Object.entries(TRACKERS).filter(([id]) => id !== 'journal').map(([, t]) => [t.name, t.say(r, k)]).filter(([, v]) => v).map(([n, v]) => `- ${n}: ${v}`);
@@ -33,8 +33,8 @@ export function context(k) {
 }
 // open(k): shows the journal of a different day. Gives a function that draws the part again.
 export function journal(box, k, open) {
-  const left = el('div', 'stack'), right = el('section', 'stack side earlier'), go = button('Ideas from AI', 'sparkles'), note = el('p', 'soft'), fields = {}, find = Object.assign(el('input'), { type: 'search', placeholder: 'Find in the entries', autocomplete: 'off' }), list = el('ul'), none = el('p', 'soft');
-  let job = null, was = '';
+  const left = el('div', 'stack'), right = el('section', 'stack side earlier'), go = button('Ideas from AI', 'sparkles'), note = el('p', 'soft'), fields = {}, find = Object.assign(el('input'), { type: 'search', placeholder: 'Find in the entries', autocomplete: 'off' }), list = el('ul'), none = el('p', 'soft'), more = button('Show more entries', 'chevron-down');
+  let job = null, was = '', most = PAGE;
   for (const [key, name] of ASK) {
     const l = el('label', 'field', name), t = Object.assign(el('textarea'), { rows: 3, maxLength: 1000, value: of(k).journal?.[key] || '' }), chips = el('div', 'ideas');
     t.dataset.journal = key;
@@ -60,7 +60,6 @@ export function journal(box, k, open) {
       job.signal.throwIfAborted();
       for (const [id, { t, chips }] of Object.entries(fields)) chips.replaceChildren(...got[id].map(text => {
         const b = el('button', 'idea', text);
-        b.type = 'button';
         b.title = 'Put this in the entry';
         // The app saves an idea only after the person changes the entry or leaves it.
         b.onclick = () => { t.value = [t.value.trim(), text.replace(/\s*(…|\.{3})$/, '')].filter(Boolean).join('\n').slice(0, 1000); b.remove(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.oninput(); };
@@ -70,13 +69,12 @@ export function journal(box, k, open) {
   }
   go.onclick = () => job ? job.abort() : ideas().catch(trouble);
   find.setAttribute('aria-label', 'Find in the entries');
-  right.append(el('h4', '', 'Your entries'), find, list, none);
+  right.append(el('h4', '', 'Your entries'), find, list, more, none);
   function past() {
     const text = find.value.trim().toLowerCase(), all = entries(k), hits = all.filter(d => !text || words(of(d).journal).join(' ').toLowerCase().includes(text));
     find.hidden = all.length < 4;
-    list.replaceChildren(...hits.map(d => {
+    list.replaceChildren(...hits.slice(0, most).map(d => {
       const li = el('li'), b = el('button', 'diary');
-      b.type = 'button';
       b.dataset.entry = d;
       b.title = 'Open this day';
       b.append(el('b', '', date(d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })), ...IDS.filter(id => of(d).journal[id]).map(id => { const p = el('span', '', of(d).journal[id]); p.prepend(el('small', '', NAMES[id])); return p; }));
@@ -84,9 +82,11 @@ export function journal(box, k, open) {
       li.append(b);
       return li;
     }));
+    more.hidden = hits.length <= most;
     none.textContent = !all.length ? 'The entries of other days show here.' : hits.length ? '' : 'No entry has these words.';
   }
-  find.oninput = past;
+  more.onclick = () => { most += PAGE; past(); };
+  find.oninput = () => { most = PAGE; past(); };
   box.append(left, right);
   function draw() {
     const m = ai.model;

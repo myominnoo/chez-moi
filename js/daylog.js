@@ -1,19 +1,18 @@
 // The Day tab of the review: a ring of 24 hours that a person fills with time blocks, the form for a block, and a timeline of the day.
 // In the timeline, the height of a bar follows the length of its time.
 import { icon, toast } from '../lib/shared-ui/js/index.js';
-import { $, el } from '../core/dom.js';
+import { $, el, icon as sign } from '../core/dom.js';
 import { CATALOG } from '../core/catalog.js';
 import { day, span, step } from '../core/streak.js';
-import { button, trouble } from '../core/ui.js';
+import { trouble } from '../core/ui.js';
 import { DAY, ring as makeRing } from './ring.js';
-import { change, clock, hours, length, minutes, of, all, slept } from './days.js';
+import { change, clock, hours, length, minutes, newId, now, of, slept } from './days.js';
+import { running, startTimer, tick, timerBox } from './timer.js';
 let shown = day();
 const LENGTHS = [5, 10, 15, 30, 45, 60], SNAP = 15, STEP = 5, LEAST = 5;
 // The part stays, so the text of the person and the motion of the ring stay when the numbers change.
 export const dayBox = el('section', 'part');
-const sign = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const inside = s => dayBox.querySelector(s);
-const now = () => new Date().toTimeString().slice(0, 5), id = () => Math.random().toString(36).slice(2, 10);
 
 // The areas of the day. They are fewer than the folders in Areas, so a choice is quick. The description has the details.
 const AREAS = { Work: 'Paid work, meetings, projects', Learning: 'Courses, study, practice', Health: 'Exercise, doctor, sleep, care', People: 'Family, friends, calls', Home: 'Housework, money, shopping, travel', Rest: 'Breaks, meals, free time' };
@@ -30,53 +29,6 @@ function hue(area) {
   let h = 7;
   for (const x of area) h = (h * 31 + x.codePointAt(0)) >>> 0;
   return h % 360;
-}
-
-/* The timer. A block without an end is the timer, so it is the same in all windows. */
-export function running() {
-  for (const k of all().sort().reverse().slice(0, 14)) { const b = (of(k).blocks || []).find(b => !b.to); if (b) return { k, b }; }
-  return null;
-}
-async function start(what, area) {
-  await stop();
-  await change(day(), r => { (r.blocks ||= []).push({ id: id(), from: now(), to: '', area, what, at: Date.now() }); });
-}
-async function stop() {
-  const on = running();
-  if (!on) return;
-  const today = day(), end = now(), b = on.b;
-  // A block ends at midnight, and the time after it goes to the next day.
-  await change(on.k, r => { const x = r.blocks.find(x => x.id === b.id); if (x) { x.to = on.k !== today ? '24:00' : end > x.from ? end : clock(minutes(x.from) + 1); delete x.at; } });
-  if (on.k === step(today, -1) && end > '00:00') await change(today, r => { (r.blocks ||= []).push({ id: id(), from: '00:00', to: end, area: b.area, what: b.what }); });
-  if (on.k !== today) toast('The timer started before today. Examine its end.');
-}
-// The timer in the Day tab, and a small copy of it on Home.
-function drawTimer() {
-  const on = running(), box = inside('#timer'), chip = $('#timer-chip');
-  box.hidden = chip.hidden = !on;
-  const state = on ? `${on.b.id} ${on.b.what} ${on.b.area}` : '';
-  if (box.dataset.state !== state && on) for (const where of [box, chip]) {
-    const face = el('b', 'clock'), text = el('span', 'say', on.b.what || on.b.area), b = button('Stop', 'square', where === box ? 'solid' : '');
-    if (where === box && on.b.what) text.append(el('small', '', on.b.area));
-    b.type = 'button';
-    b.dataset.stop = '';
-    b.onclick = e => { e.stopPropagation(); stop().catch(trouble); };
-    face.setAttribute('role', 'timer');
-    if (where === box) { box.replaceChildren(face, text, b); continue; }
-    const open = el('button');
-    open.type = 'button';
-    open.title = 'Show the day';
-    open.append(face, text);
-    chip.replaceChildren(open, b);
-  }
-  box.dataset.state = state;
-  tick();
-}
-function tick() {
-  const on = running();
-  if (!on) return;
-  const s = Math.max(0, Math.floor((Date.now() - (on.b.at || Date.now())) / 1000)), two = n => String(n).padStart(2, '0');
-  for (const face of [inside('#timer .clock'), $('#timer-chip .clock')]) if (face) face.textContent = `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${s >= 3600 ? two(Math.floor(s / 60) % 60) : Math.floor(s / 60)}:${two(s % 60)}`;
 }
 
 /* The timeline */
@@ -115,7 +67,7 @@ function drawGraph() {
     b.style.setProperty('--tall', `${e.main ? 40 : Math.round(44 + Math.min(76, s / 60 * .4))}px`);
     text.append(el('small', '', e.free != null ? span(s) : e.main ? `Sleep: ${span(s)}` : `${e.what ? `${e.area}, ` : ''}${e.open ? 'the timer is on' : span(s)}`));
     b.append(el('time', '', e.main ? e.from : `${e.from}\n${e.open ? 'now' : e.to}`), el('i'), text);
-    if (press) b.type = 'button';
+    if (press)
     if (e.edit) { b.dataset.block = e.edit; b.title = 'Change this block'; b.onclick = () => edit(e.edit); b.append(icon('pencil')); }
     if (e.free != null) { b.dataset.free = e.free; b.title = 'Select this time'; b.onclick = () => take(e.free, true); b.append(icon('plus')); }
     li.append(b);
@@ -127,8 +79,7 @@ function drawGraph() {
 /* The ring and the form */
 dayBox.dataset.habit = 'day';
 dayBox.innerHTML = `<div class="day-ring">
-  <p class="soft" id="no-sleep">The sleep of this night has no entry. <button type="button" class="link" id="add-sleep">Add the sleep</button></p>
-  <div id="timer" hidden></div></div>
+  <p class="soft" id="no-sleep">The sleep of this night has no entry. <button type="button" class="link" id="add-sleep">Add the sleep</button></p></div>
   <form id="slot" novalidate>
     <div class="slot-head"><p id="slot-when" role="status"></p><button type="button" id="slot-timer" class="tool" aria-label="Start a timer now" title="Start a timer now">${sign('timer')}</button><button type="button" id="add-block" class="tool" aria-label="Write exact times" title="Write exact times">${sign('pencil')}</button></div>
     <div id="slot-size" role="group" aria-label="Length of the block. Select one, or drag one to the ring">${[...LENGTHS, 0].map(n => `<button type="button" value="${n}"${n ? ' title="Select, or drag to the ring"' : ' title="All of this free time" aria-label="All of this free time"'}>${!n ? 'All' : n === 60 ? '1 h' : `${n} min`}</button>`).join('')}</div>
@@ -141,7 +92,7 @@ dayBox.innerHTML = `<div class="day-ring">
   <div id="graph"></div>`;
 const ring = makeRing();
 ring.box.id = 'ring';
-inside('#no-sleep').after(ring.box);
+inside('#no-sleep').after(ring.box, timerBox);
 // at: the selected minute. over: the minute below the pointer. drop: the place for a length that comes from the form. held: a drag in the ring.
 let area = usual(localStorage.chezMoiArea), at = null, size = +(localStorage.chezMoiBlock ?? 30), over = null, drop = null, held = null;
 const what = inside('#slot-what'), say = inside('#slot-say');
@@ -194,7 +145,7 @@ function drawRing() {
 }
 function drawAreas() {
   const box = inside('#slot-areas');
-  if (!box.children.length) box.append(...Object.entries(AREAS).map(([a, hint]) => { const b = el('button', '', a); b.type = 'button'; b.title = hint; b.dataset.area = a; b.style.setProperty('--h', hue(a)); b.onclick = () => { area = a; drawAreas(); }; return b; }));
+  if (!box.children.length) box.append(...Object.entries(AREAS).map(([a, hint]) => { const b = el('button', '', a); b.title = hint; b.dataset.area = a; b.style.setProperty('--h', hue(a)); b.onclick = () => { area = a; drawAreas(); }; return b; }));
   for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.area === area);
 }
 // The start goes to the last quarter of an hour, or to the start of the free time.
@@ -306,10 +257,10 @@ function startRing(toSleep) {
     if (!text) return;
     const mine = used(), k = shown;
     at = to;
-    change(k, r => { (r.blocks ||= []).push({ id: id(), from: clock(from), to: clock(to), area: mine, what: text }); }).catch(x => { what.value = text; trouble(x); });
+    change(k, r => { (r.blocks ||= []).push({ id: newId(), from: clock(from), to: clock(to), area: mine, what: text }); }).catch(x => { what.value = text; trouble(x); });
     what.focus({ preventScroll: true });
   };
-  inside('#slot-timer').onclick = () => { const text = words(); if (text) start(text, used()).catch(trouble); };
+  inside('#slot-timer').onclick = () => { const text = words(); if (text) startTimer(text, used()).catch(trouble); };
   inside('#add-block').onclick = () => edit();
   inside('#add-sleep').onclick = toSleep;
 }
@@ -362,7 +313,7 @@ $('#block-form').onsubmit = e => {
   win.close();
   change(on, r => {
     const b = mine && (r.blocks || []).find(b => b.id === mine);
-    if (!b) return void (r.blocks ||= []).push({ id: id(), ...set });
+    if (!b) return void (r.blocks ||= []).push({ id: newId(), ...set });
     // The clock of the timer follows a new start.
     if (open && b.from !== from) b.at = Date.now() - Math.max(0, minutes(now()) - minutes(from)) * 60000;
     Object.assign(b, set);
@@ -378,7 +329,6 @@ export function drawDay(k) {
 }
 // The parts of the ring grow when the tab opens.
 export const enterDay = () => ring.enter();
-export { drawTimer };
 // open: shows this part in the review. toSleep: shows the sleep of the same day.
 export function startDay(open, toSleep) {
   startRing(toSleep);

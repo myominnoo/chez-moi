@@ -23,6 +23,25 @@ export function sentences(text, lang) {
   return out;
 }
 
+// The characters s to e of the text in an element, as a range. Without so many characters, it is null.
+export function rangeIn(root, s, e) {
+  const doc = root.ownerDocument, w = doc.createTreeWalker(root, 4), r = doc.createRange();
+  let n, at = 0, begun;
+  while ((n = w.nextNode())) {
+    const end = at + n.data.length;
+    if (!begun && s < end) {
+      r.setStart(n, s - at);
+      begun = true;
+    }
+    if (begun && e <= end) {
+      r.setEnd(n, e - at);
+      return r;
+    }
+    at = end;
+  }
+  return null;
+}
+
 export class Reader extends EventTarget {
   constructor(stage) {
     super();
@@ -370,23 +389,7 @@ export class Reader extends EventTarget {
     r.setEnd(node, o);
     return r.toString().length;
   }
-  range(s, e, flow = this.flow) {
-    const doc = flow.ownerDocument, w = doc.createTreeWalker(flow, 4), r = doc.createRange();
-    let n, at = 0, begun;
-    while ((n = w.nextNode())) {
-      const end = at + n.data.length;
-      if (!begun && s < end) {
-        r.setStart(n, s - at);
-        begun = true;
-      }
-      if (begun && e <= end) {
-        r.setEnd(n, e - at);
-        return r;
-      }
-      at = end;
-    }
-    return null;
-  }
+  range(s, e, flow = this.flow) { return rangeIn(flow, s, e); }
   trim(s, e) {
     const t = this.text;
     while (s < e && /\s/.test(t[s])) s++;

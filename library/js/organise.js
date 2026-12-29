@@ -13,7 +13,6 @@ import { BOOK } from './book.js';
 import { ask, flip, glide } from '../../lib/shared-ui/js/index.js';
 const button = (cls, i, text, act, label) => {
   const b = el('button', cls);
-  b.type = 'button';
   b.innerHTML = i ? icon(i) : '';
   if (text) b.append(el('span', '', text));
   if (label) {

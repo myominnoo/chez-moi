@@ -5,15 +5,14 @@ import { fileAt, find, write } from '../core/disk.js';
 import { el } from '../core/dom.js';
 import { goals } from '../core/goals.js';
 import { day, step } from '../core/streak.js';
-import { button, trouble } from '../core/ui.js';
+import { button, counter, trouble } from '../core/ui.js';
 import { ai } from './ai.js';
-import { all, change, eaten, energy, kcal, meals, of } from './days.js';
+import { all, change, eaten, energy, kcal, meals, newId, now, of } from './days.js';
 import { home } from './home.js';
 import { analyse, nutrients, panel, permitFood } from './nutrition.js';
 import { openRecipe, recipeOf, recipePanel, recipes, serving } from './recipes.js';
 export { answer } from './nutrition.js';
 const PHOTOS = '.chez-moi/photos', KEEP = 1280, SEND = 768, MOST = 3, urls = new Map(), jobs = new Map();
-const newId = () => Math.random().toString(36).slice(2, 10);
 
 /* Photos */
 // A smaller JPEG copy. The new file has no data about the place or the camera.
@@ -69,7 +68,7 @@ export function food(box, k) {
   shot.title = 'Add photos, or drop them here';
   shot.id = 'eat-photo';
   go.type = 'submit';
-  const drawTray = () => tray.replaceChildren(...fresh.map((p, i) => { const b = el('button', 'snap'), img = el('img'); b.type = 'button'; img.src = p.url; img.alt = ''; b.append(img); b.title = 'Remove this photo'; b.setAttribute('aria-label', 'Remove this photo'); b.onclick = () => { URL.revokeObjectURL(p.url); fresh.splice(i, 1); drawTray(); }; return b; }));
+  const drawTray = () => tray.replaceChildren(...fresh.map((p, i) => { const b = el('button', 'snap'), img = el('img'); img.src = p.url; img.alt = ''; b.append(img); b.title = 'Remove this photo'; b.setAttribute('aria-label', 'Remove this photo'); b.onclick = () => { URL.revokeObjectURL(p.url); fresh.splice(i, 1); drawTray(); }; return b; }));
   async function take(files) {
     const some = files.filter(f => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name));
     if (some.length + fresh.length > MOST) toast(`One meal can have ${MOST} photos.`);
@@ -81,7 +80,7 @@ export function food(box, k) {
   box.ondragover = e => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); box.classList.add('drop'); } };
   box.ondragleave = e => { if (!box.contains(e.relatedTarget)) box.classList.remove('drop'); };
   box.ondrop = e => { box.classList.remove('drop'); const files = [...e.dataTransfer?.files || []]; if (files.length) { e.preventDefault(); take(files).catch(trouble); } };
-  const put = meal => change(k, r => { (r.meals ||= []).push({ id: newId(), at: k === day() ? new Date().toTimeString().slice(0, 5) : '', photos: [], ...meal }); });
+  const put = meal => change(k, r => { (r.meals ||= []).push({ id: newId(), at: k === day() ? now() : '', photos: [], ...meal }); });
   form.onsubmit = async e => {
     e.preventDefault();
     const said = input.value.trim(), photos = fresh, id = newId();
@@ -166,23 +165,19 @@ export function food(box, k) {
   // The last different meals with an estimate, so the person can add them again.
   function usual() {
     const seen = new Map(), from = step(day(), -60);
-    for (const d of all().filter(d => d >= from).sort().reverse()) for (const m of of(d).meals || []) {
+    for (const d of all().filter(d => d >= from).reverse()) for (const m of of(d).meals || []) {
       const name = m.name || m.items.map(i => i.name).join(', ');
       if (name && !m.old && m.items.every(i => i.high != null) && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), { name, m });
     }
     return [...seen.values()].slice(0, 5);
   }
   counts.append(...[['plants', 'Fruit and vegetables'], ['water', 'Glasses of water']].map(([key, name]) => {
-    const line = el('div', 'counter'), less = button('', 'minus', ''), more = button('', 'plus', ''), n = el('b');
-    less.setAttribute('aria-label', `Remove one: ${name}`);
-    more.setAttribute('aria-label', `Add one: ${name}`);
-    more.dataset.more = key;
-    const by = d => () => change(k, r => { r.diet = { ...r.diet, [key]: Math.max(0, (r.diet?.[key] || 0) + d) }; }).catch(trouble);
-    less.onclick = by(-1);
-    more.onclick = by(1);
-    line.append(el('span', '', name), less, n, more);
-    line.show = () => { const v = of(k).diet?.[key] || 0; n.textContent = goals[key] ? `${v} / ${goals[key]}` : v; less.disabled = !v; };
-    return line;
+    const { row, n, down, up } = counter(name, `Remove one: ${name}`, `Add one: ${name}`), by = d => () => change(k, r => { r.diet = { ...r.diet, [key]: Math.max(0, (r.diet?.[key] || 0) + d) }; }).catch(trouble);
+    up.dataset.more = key;
+    down.onclick = by(-1);
+    up.onclick = by(1);
+    row.show = () => { const v = of(k).diet?.[key] || 0; n.textContent = goals[key] ? `${v} / ${goals[key]}` : v; down.disabled = !v; };
+    return row;
   }));
   form.append(input, shot, go, pickFile);
   const left = el('div', 'stack'), right = el('div', 'stack side'), parts = el('div'), book = recipePanel(r => put({ items: [serving(r)], by: r.high != null ? 'You' : '', recipe: { id: r.id, name: r.name } }).catch(trouble));
@@ -191,9 +186,9 @@ export function food(box, k) {
   box.append(left, right);
   function draw(force = false) {
     [...counts.children].forEach(c => c.show());
-    const m = ai.model, now = JSON.stringify([of(k).meals, [...jobs.keys()], m?.id, recipes().map(r => r.text)]);
-    if (now === was && force !== true) return;
-    was = now;
+    const m = ai.model, next = JSON.stringify([of(k).meals, [...jobs.keys()], m?.id, recipes().map(r => r.text)]);
+    if (next === was && force !== true) return;
+    was = next;
     // A new drawing must not take the field that the person writes in.
     const on = list.contains(document.activeElement) && document.activeElement.dataset.key, typed = on && document.activeElement.value;
     list.replaceChildren(...(of(k).meals || []).map(meal));

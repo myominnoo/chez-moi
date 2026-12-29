@@ -1,6 +1,6 @@
 // The Settings window. It is the same on all pages, so its HTML is here and not in a page.
 // Each control starts where its setting is: look.js, goals.js, aipage.js, prompts.js, plain.js, lookup.js, obsidian.js, settings.js.
-const u = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+import { icon as u } from './dom.js';
 const part = (id, sign, name) => `<button data-part="${id}">${u(sign)}<span>${name}</span></button>`;
 // The start of a collapsible panel. Only one panel of a group is open.
 const fold = (group, name, open) => `<details name="${group}"${open ? ' open' : ''}><summary><span>${name}</span>${u('chevron-down')}</summary><div>`;

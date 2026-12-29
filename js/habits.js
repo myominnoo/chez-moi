@@ -1,6 +1,6 @@
 // The habit grid on Home: one row for each habit, and one column for each day. The strip below it shows one day in words.
 import { glide, icon } from '../lib/shared-ui/js/index.js';
-import { $, $$, count, el } from '../core/dom.js';
+import { $, $$, count, el, smooth } from '../core/dom.js';
 import { date, day, monday, step } from '../core/streak.js';
 import { button } from '../core/ui.js';
 import { level, of, row, TRACKERS } from './days.js';
@@ -18,7 +18,7 @@ function days() {
 }
 // The Library counts the reading, so there is nothing to write. A night is in the review of the next day.
 function open(k, id) {
-  if (id === 'reading') return $('#reading-row').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (id === 'reading') return $('#reading-row').scrollIntoView({ block: 'center', behavior: smooth() });
   const next = step(k, 1);
   openReview(id === 'sleep' && next <= day() ? next : k, id);
 }
@@ -29,11 +29,12 @@ let told = shown;
 function strip(k, id) {
   told = k;
   markDay(k);
+  // The soft column goes to this day, so it follows the pointer.
+  $$('[data-head]', $('#cells')).forEach(s => s.setAttribute('aria-current', s.dataset.head === k));
   $('#strip-day').textContent = k === day() ? `Today, ${long(k)}` : long(k);
   for (const [t, { name, sign, say }] of ALL) {
     if (!parts.has(t)) {
       const b = el('button'), text = el('span', 'say'), head = el('span'), small = el('small');
-      b.type = 'button';
       b.dataset.habit = t;
       b.onclick = () => open(told, t);
       text.append(head, small);
@@ -65,7 +66,6 @@ function build(list) {
     name.append(icon(t.sign), t.name);
     line.append(name, ...list.map((k, i) => {
       const b = el('button', 'cell');
-      b.type = 'button';
       b.dataset.day = k;
       b.style.setProperty('--i', i);
       return b;
@@ -79,7 +79,6 @@ function build(list) {
 function grid(focus = false) {
   const list = days(), today = day(), box = $('#cells'), key = `${size} ${list[0]} ${today}`;
   if (key !== drawn) { build(list); drawn = key; }
-  box.querySelectorAll('[data-head]').forEach(s => s.setAttribute('aria-current', s.dataset.head === shown));
   for (const line of box.querySelectorAll('.habit')) {
     const id = line.dataset.tracker, t = TRACKERS[id], n = row(id), run = line.querySelector('.run');
     run.textContent = n;

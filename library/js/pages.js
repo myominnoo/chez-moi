@@ -1,7 +1,7 @@
 // Shows a PDF's pages as they were designed: one or two at a time, fitted to the window or zoomed in.
 // Offers the same methods and events as Reader, so notes, Ask AI and the slider work the same way on both.
 import { el } from '../../core/dom.js';
-import { COLORS, sentences } from './reader.js';
+import { COLORS, rangeIn, sentences } from './reader.js';
 import { textLayer, tidy } from './pdf.js';
 import { calm, GLIDE } from '../../lib/shared-ui/js/index.js';
 import { Fold, sheet } from './turn.js';
@@ -626,23 +626,7 @@ export class Pages extends EventTarget {
     r.setEnd(node, o);
     return Math.min(r.toString().length, l.text.length);
   }
-  range(l, s, e) {
-    const w = document.createTreeWalker(l.words, 4), r = document.createRange();
-    let n, at = 0, begun;
-    while ((n = w.nextNode())) {
-      const end = at + n.data.length;
-      if (!begun && s < end) {
-        r.setStart(n, s - at);
-        begun = true;
-      }
-      if (begun && e <= end) {
-        r.setEnd(n, e - at);
-        return r;
-      }
-      at = end;
-    }
-    return null;
-  }
+  range(l, s, e) { return rangeIn(l.words, s, e); }
   rects(l, s, e) {
     return [...(this.range(l, s, e)?.getClientRects() || [])].filter(r => r.width > .5 && r.height > .5);
   }

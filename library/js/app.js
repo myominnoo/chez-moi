@@ -12,7 +12,7 @@ import { initNotes } from './annotate.js';
 import { initChat } from './chat.js';
 import { initOrganise } from './organise.js';
 import { initEdit } from './edit.js';
-import { glide, loadIcons, setRange, shift, steppers, swap, theme, toast } from '../../lib/shared-ui/js/index.js';
+import { glide, loadIcons, setRange, shift, steppers, swap, toast } from '../../lib/shared-ui/js/index.js';
 import { common, fullscreen, mac, mod, named } from '../../core/shortcuts.js';
 import { drawLook, full, look as settings, setLook as set, startLook } from '../../core/look.js';
 import { initSettings } from '../../core/settings.js';
