@@ -62,6 +62,8 @@ body { height: 100dvh; overflow: hidden; }
 #side-nav>:not(#folder) { flex: none; }
 #folder { margin-top: 18px; flex: 1 1 auto; min-height: 190px; display: flex; flex-direction: column; }
 #folder>* { flex: none; }
+/* Only the Library has a list of subjects here. */
+#folder:not(:has(#folder-scroll)) { min-height: 62px; }
 #folder h2 { font-size: 13px; font-weight: 600; color: var(--soft); margin: 0 12px 4px; }
 #folder #folder-scroll {
   flex: 0 1 auto;

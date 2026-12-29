@@ -81,18 +81,18 @@ Example answer:
 
 Answer with only JSON in this form, with one object for each file.`;
 
-// The person describes the items that come in through the drop zone.
+// The person describes new items. For items that are already in the Inbox, a description is optional.
 const ABOUT = `
 
 "about" is the description that the person wrote. It is more important than the name. Use it for "what", "folder", and "title".
 An item with "folder": true is a folder with files. The folder stays complete, so select one place for all of it, and give it one title. "inside" has the names of some files in it.`;
-export const system = files => files.some(f => f.about) ? SYSTEM + ABOUT : SYSTEM;
+export const system = files => files.some(f => f.about || f.folder) ? SYSTEM + ABOUT : SYSTEM;
 const anyFolder = files => files.some(f => f.folder);
 
 export function question(files, subs) {
   const all = options(subs, anyFolder(files)), line = o => `- ${o.key}${o.about ? `: ${o.about}` : ''}`;
   const have = ['projects', 'areas', 'resources'].map(p => [p, all.filter(o => o.part === p || p === 'resources' && o.part === 'library')]).filter(([, l]) => l.length).map(([p, l]) => `${partName(p)}\n${l.map(line).join('\n')}`).join('\n\n');
-  const list = files.map((f, i) => JSON.stringify({ n: i + 1, name: f.name, ...f.about && { about: f.about }, ...f.folder && { folder: true, files: f.total, inside: f.inside }, kb: Math.round(f.size / 1024), changed: new Date(f.changed).toISOString().slice(0, 10), ...f.start && { start: f.start } }));
+  const list = files.map((f, i) => JSON.stringify({ n: i + 1, name: f.name, ...f.about && { about: f.about }, ...f.folder ? { folder: true, files: f.total, inside: f.inside } : { kb: Math.round(f.size / 1024) }, changed: new Date(f.changed).toISOString().slice(0, 10), ...f.start && { start: f.start } }));
   return `Catalog:\n${have}\n\nUnknown\n- ${NONE}: you do not know what the file is\n\nFiles:\n${list.join('\n')}`;
 }
 // Local models get this form, so they can write only folders that are in the catalog.

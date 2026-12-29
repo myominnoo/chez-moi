@@ -36,15 +36,21 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - Data about the folder stays in `.chez-moi/` in the home folder. Data about books stays in `.chez-moi/` in the Library folder.
 - The app can read notes and reading data that Quire wrote. It copies the data from `.quire/` the first time, and the old folder stays.
 
-## Drop zone
+## Home and Folders
 
-1. The user drops files or folders on the home page, or selects them.
-2. A short description is necessary. The AI uses it more than the name.
-3. The AI gives one place for each item. A folder stays complete, and it can become a new project.
-4. The app shows the full path. The user can change it. Before the approval, the app writes nothing to the home folder.
-5. After the approval, the app copies the items. Undo moves the copies to the Inbox, and it deletes no file.
+Home is the place to add and sort files. Folders is the place to find them.
 
-The app refuses code repositories, apps, items that are already in the home folder, and folders with more than 5000 files.
+1. The user drops files or folders on a page, or selects them with the **+** button. All ways go to the drop zone on Home.
+2. A short description is necessary for new items. The AI uses it more than the name. It is optional for items that are already in the home folder.
+3. "Find a place with AI" puts the items at the top of the list "To sort". "Keep in Inbox" copies them to the Inbox, and the app keeps the description.
+4. The list also has the files and folders in the Inbox, and loose files. It shows the first 5 items, and a button shows all.
+5. Each item shows the full path. The label "Copy" is for new items, and "Move" is for items that are already in the home folder.
+6. The app changes nothing in the home folder before the approval, except when the user selects "Keep in Inbox".
+7. Undo moves copies to the Inbox, and it moves other items back. It deletes no file.
+
+A folder is one item, and it stays complete. It can become a new project. The app does not take code repositories, apps, or folders with more than 5000 files.
+
+Folders shows all files, or the files of one part. The search looks through all files. History has all copies and moves.
 
 ## Look and motion
 
@@ -81,7 +87,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | Folder | Content |
 |---|---|
 | `core/` | Code that all parts share: files, storage, home folder, AI, bridge, light, dates |
-| `js/` | Home page and folder organizer |
+| `js/` | Home and Folders: `drop.js` adds items, `sort.js` sorts them, `find.js` finds them, `home.js` changes the files |
 | `library/` | Book library and reader |
 | `lib/` | `shared-ui` and the PDF viewer |
 | `tools/bridge.py` | The local server: the app, the AI, and MCP for AI tools |
@@ -92,20 +98,20 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - Only Chrome and Edge on a computer can move files in a folder.
 - Chrome does not let a web app select Desktop, Documents, or Downloads directly. A folder inside them is permitted.
 - Files from other places come in through the Inbox. The app copies them, and the original files stay in their place.
-- A web app cannot move a full folder. It can move only files. The drop zone copies a full folder, and the original stays.
+- A web app cannot move a full folder. It can move only files. Thus the app moves each file in the folder, and then removes the empty folder.
 
 ## Part 1: Folders
 
 - [x] Select a home folder and create the preset: Inbox, Projects, Areas, Resources, Archive, and in them the Journal and the Library
 - [x] Use a folder that already exists, such as `Projects` or `01 Projects`
-- [x] Find the files to sort: loose files and files in the Inbox
-- [x] Drop or add files to the Inbox
-- [x] Drop zone on the home page for files and full folders: description, place from AI, approval, copy, undo
+- [x] Find the items to sort: loose files, and files and folders in the Inbox
+- [x] Drop zone on the home page for files and full folders, with a description and "Keep in Inbox"
+- [x] One list and one approval for new items and Inbox items
 - [x] Get a folder, a name, and a reason from AI
 - [x] Give simple suggestions without AI
 - [x] Review, change, and approve the moves
 - [x] History and undo
-- [x] Catalog of all files, with a search
+- [x] Catalog of all files, by part, with a search
 - [x] Folder catalog and naming rules for small AI models
 - [x] Suggestions from clear words in file names, without AI
 - [ ] Test on a real folder of the user

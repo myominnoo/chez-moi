@@ -20,7 +20,7 @@ const usable = n => BOOK.test(n) || OTHER.test(n),
 
 export function initFolder({ addFiles, toast, changed, listed, openId, arrived }) {
   let state = 'none';
-  const setUp = () => { location.href = '../#folders'; };
+  const setUp = () => { location.href = '../'; };
   let folder = null, index = new Map(), scan = 0, working = false, mounting = null;
   if (!able()) $$('[data-dir]').forEach(b => b.hidden = true);
   vault.onTrouble(toast);

@@ -1,0 +1,255 @@
+// The list of all items that wait for a place: new drops, files and folders in the Inbox, and loose files in the home folder.
+// AI suggests a place, and the person approves it. New items are copied, and items that are already in the home folder are moved.
+import { ask, icon, toast } from '../lib/shared-ui/js/index.js';
+import { $, count, el } from '../core/dom.js';
+import { label, owner } from '../core/ai.js';
+import * as store from '../core/folders.js';
+import { isBook, PARTS } from '../core/folders.js';
+import { enter } from '../core/frame.js';
+import { ai, suggest } from './ai.js';
+import { names } from './catalog.js';
+import * as disk from './home.js';
+import { home } from './home.js';
+import { clean, guess, rename } from './para.js';
+import { button, once, trouble } from './ui.js';
+const FEW = 5, MANY = 200;
+export const described = text => (text.match(/\p{L}/gu) || []).length >= 3;
+
+// tools: { settings, save, rescan }
+export async function sorter({ settings, save, rescan }) {
+  // By path. A plan is { part, sub, name, why, by, sure, pick }.
+  let plans = new Map((await store.get('plans').catch(() => null) || []).filter(([, p]) => !p.part || PARTS.some(x => x.id === p.part)));
+  let abouts = new Map(await store.get('abouts').catch(() => null) || []);
+  let drops = [], all = false, working = null, said = '', queue = Promise.resolve(), shown = 0;
+  const items = () => [...drops, ...home.waiting], visible = () => items().slice(0, all ? MANY : FEW);
+  const chosen = () => visible().filter(i => plans.get(i.path)?.pick && plans.get(i.path).part);
+  const settled = i => plans.has(i.path) && !/^File /.test(plans.get(i.path).by);
+  const keep = () => {
+    const mine = map => [...map].filter(([p]) => !drops.some(d => d.path === p));
+    Promise.all([store.set('plans', mine(plans)), store.set('abouts', mine(abouts))]).catch(console.warn);
+  };
+  function simple(i) {
+    const g = guess(i.name, home.subs, { folder: i.folder, about: abouts.get(i.path) });
+    if (g) plans.set(i.path, { ...g, pick: false });
+    else plans.delete(i.path);
+  }
+  // After a scan: forget the items that are gone, and give simple suggestions for new ones.
+  function sync() {
+    const paths = new Set(items().map(i => i.path));
+    for (const map of [plans, abouts]) for (const p of map.keys()) if (!paths.has(p)) map.delete(p);
+    for (const i of home.waiting) if (!plans.has(i.path)) simple(i);
+    keep();
+  }
+
+  /* AI */
+  // An online AI gets data only after a yes. The app asks again when the model or the kind of data changes.
+  async function permit(m, n) {
+    const to = owner(m), agreed = `${m.base} ${m.id} ${settings.contents}`;
+    if (!to || settings.agreedAll === agreed) return true;
+    const text = `${label(m)} gets the name, size, and date of ${count(n, 'item')}, your descriptions, and the names of your subfolders. For a folder, it also gets the names of some files.${settings.contents ? ' It also gets the first 600 characters of text files.' : ' It does not get the contents.'}`;
+    if (await ask({ title: `Send data to ${to}?`, text, yes: 'Send' }) !== true) return false;
+    await save({ agreedAll: agreed });
+    return true;
+  }
+  // A second request waits for the first one.
+  const run = (list, again) => queue = queue.then(() => work(list, again)).catch(trouble);
+  async function work(list, again) {
+    const m = ai.model;
+    list = list.filter(i => items().includes(i));
+    if (!m || !list.length) return;
+    const stop = working = new AbortController();
+    said = `${label(m)} examines ${count(list.length, 'item')}…`;
+    draw();
+    try {
+      const rows = [];
+      for (const i of list) rows.push({ ...i, about: abouts.get(i.path) || '', start: settings.contents && !i.folder ? await (i.fresh ? disk.startText(i.files[0].file) : disk.startOf(i)).catch(() => '') : '' });
+      const linked = await disk.linked();
+      let got = 0;
+      await suggest(m, rows, home.subs, { signal: stop.signal, linked, found(answers, done) {
+        for (const [path, a] of answers) if (again || plans.get(path)?.by !== 'You') plans.set(path, { ...a, pick: a.sure });
+        got += answers.size;
+        said = `${done} of ${count(list.length, 'item')} examined`;
+        // The person must see each item that is selected.
+        if (items().slice(FEW).some(i => plans.get(i.path)?.pick)) all = true;
+        keep();
+        draw();
+      } });
+      if (got < list.length) toast(`The AI found no place for ${count(list.length - got, 'item')}. Select a folder, or write a longer description.`);
+    } catch (e) { trouble(e); } finally {
+      working = null;
+      draw();
+    }
+  }
+  async function askAI() {
+    // Items that have an answer from AI or from the person are not sent again, unless all of them have one.
+    const open = items().filter(i => !settled(i)), list = open.length ? open : items();
+    if (await permit(ai.model, list.length)) run(list, !open.length);
+  }
+
+  /* New items */
+  // Gives false when the person does not permit the AI.
+  async function add(list, about) {
+    if (ai.model && !await permit(ai.model, list.length)) return false;
+    drops.push(...list);
+    for (const i of list) { abouts.set(i.path, about); simple(i); }
+    draw();
+    enter($('#sort'));
+    run(list);
+    return true;
+  }
+  async function toInbox(list, about, progress) {
+    const { added, failed } = await disk.add(list.map(item => ({ item, about })), { keep: true, progress });
+    for (const a of added) abouts.set(a.to, about);
+    // The scan finds the new paths, so save the descriptions after it.
+    const mine = added.map(a => a.to);
+    await rescan(() => { for (const p of mine) abouts.set(p, about); });
+    toast(failed.length ? `${count(failed.length, 'file was', 'files were')} not copied. ${failed[0].error}` : `${count(added.length, 'item is', 'items are')} in the Inbox. The originals did not move.`);
+  }
+
+  /* Approval */
+  const approve = once(async () => {
+    const rows = chosen().map(item => ({ item, about: abouts.get(item.path) || '', ...plans.get(item.path) })), fresh = rows.filter(r => r.item.fresh), here = rows.filter(r => !r.item.fresh);
+    if (!rows.length || working) return;
+    const ids = [], failed = [];
+    let done = 0;
+    try {
+      if (fresh.length) {
+        const r = await disk.add(fresh, { progress: (n, of) => { const s = $('#actions .say'); if (s) s.textContent = `${n} of ${of} files copied`; } });
+        drops = drops.filter(i => !r.gone.has(i.path));
+        failed.push(...r.failed);
+        if (r.id) ids.push(r.id);
+        done += r.added.length;
+      }
+      if (here.length) {
+        const r = await disk.apply(here);
+        failed.push(...r.failed);
+        if (r.id) ids.push(r.id);
+        done += r.moved;
+      }
+    } finally { await rescan(); }
+    const back = done ? { label: 'Undo', run: () => undo(ids) } : undefined;
+    toast(failed.length ? `${count(failed.length, 'file')} did not go to the new place. ${failed[0].error}` : `${count(done, 'item is', 'items are')} in place.`, back);
+  });
+  const undo = once(async ids => {
+    let n = 0, left = 0, added = 0;
+    try {
+      for (const id of [...ids].reverse()) { const r = await disk.undo(id); n += r.back; left += r.left; if (r.added) added += r.back; }
+    } finally { await rescan(); }
+    toast(left ? `${count(n, 'file')} moved back. ${count(left, 'file')} stayed, because it moved again or its old place is in use.`
+      : added === n ? `${count(n, 'file is', 'files are')} in the Inbox now.` : `${count(n, 'file')} moved back.${added ? ' The copies are in the Inbox.' : ''}`);
+  });
+
+  /* Drawing */
+  function row(i) {
+    const books = i.folder ? i.books : isBook(i.name), plan = plans.get(i.path) || { part: '', sub: '', name: i.name, pick: false }, box = el('article', 'file');
+    box.dataset.path = i.path;
+    const tick = el('label', 'check'), pick = Object.assign(el('input'), { type: 'checkbox', checked: plan.pick, disabled: !plan.part });
+    pick.setAttribute('aria-label', `Select ${i.name}`);
+    tick.append(pick);
+    const head = el('div', 'title'), tag = el('span', 'tag', i.fresh ? 'Copy' : 'Move');
+    tag.title = i.fresh ? 'The app copies this item. The original stays in its place.' : 'This item is in your home folder. The app moves it.';
+    head.append(icon(i.folder ? 'folder' : 'file'), el('p', 'old', i.name), tag);
+    if (i.folder) head.append(el('small', '', count(i.total, 'file')));
+    if (i.fresh) {
+      const x = button('', 'x', '');
+      x.setAttribute('aria-label', `Remove ${i.name}`);
+      x.onclick = () => { drops = drops.filter(d => d !== i); plans.delete(i.path); draw(); };
+      head.append(x);
+    }
+    const why = el('p', `why${plan.part && !plan.sure && plan.by !== 'You' ? ' doubt' : ''}`, plan.part ? plan.by === 'You' ? 'You selected this folder.' : `${plan.why} ${plan.sure ? '' : 'Examine this one.'} (${plan.by})` : 'There is no suggestion. Select a folder.');
+    const to = el('div', 'to'), field = (name, input, className = '') => { const l = el('label', `field ${className}`, name); l.append(input); return l; };
+    const part = el('select'), sub = Object.assign(el('input'), { value: plan.sub, placeholder: 'None' }), name = Object.assign(el('input'), { value: plan.name });
+    const about = Object.assign(el('input'), { value: abouts.get(i.path) || '', maxLength: 300, placeholder: 'It helps the AI to find the place' });
+    part.append(Object.assign(el('option', '', 'Select'), { value: '' }), ...PARTS.filter(p => p.id !== 'library' || books).map(p => Object.assign(el('option', '', p.name), { value: p.id })));
+    part.value = plan.part;
+    // The Library gives books their subject folders.
+    if (plan.part === 'library' && books) Object.assign(sub, { value: '', placeholder: 'The Library selects it', disabled: true });
+    sub.setAttribute('list', 'subs');
+    sub.onfocus = () => $('#subs').replaceChildren(...(part.value ? names(part.value, home.subs) : []).map(s => Object.assign(el('option'), { value: s })));
+    // The full path, as it will be in the home folder.
+    const where = el('p', 'where'), place = () => {
+      const path = disk.target(i, plans.get(i.path) || plan);
+      where.hidden = !path;
+      where.textContent = path.split('/').join(' › ');
+      // The app replaces nothing, so the person must know about a second name before the approval.
+      if (path && path !== i.path) disk.used(path).then(yes => { if (yes && path === disk.target(i, plans.get(i.path) || plan)) where.replaceChildren(path.split('/').join(' › '), el('small', '', 'This name is in use. The app adds a number to the new name.')); }).catch(() => {});
+    };
+    const change = (more, again) => {
+      plans.set(i.path, { ...plans.get(i.path) || plan, ...more });
+      keep();
+      if (again) box.replaceWith(row(i));
+      else place();
+      status();
+    };
+    place();
+    pick.onchange = () => change({ pick: pick.checked });
+    part.onchange = () => change({ part: part.value, sub: '', by: 'You', sure: true, why: '', pick: !!part.value }, true);
+    sub.onchange = () => { sub.value = clean(sub.value, 60); change({ sub: sub.value }); };
+    name.onchange = () => { name.value = i.folder ? clean(name.value) || i.name : rename(i.name, name.value); change({ name: name.value }); };
+    about.onchange = () => {
+      const text = about.value.trim();
+      // A new item always has a description.
+      if (i.fresh && !described(text)) { about.value = abouts.get(i.path); return toast('A new item must have a description.'); }
+      if (text) abouts.set(i.path, text);
+      else abouts.delete(i.path);
+      // The old answer was for the old description. A choice of the person stays.
+      if (plans.get(i.path)?.by !== 'You') simple(i);
+      keep();
+      box.replaceWith(row(i));
+      status();
+    };
+    to.append(field('Folder', part), field('Subfolder', sub), field('Name', name), field(i.fresh ? 'Description' : 'Description (optional)', about, 'about'));
+    box.append(tick, head, why, where, to);
+    return box;
+  }
+  function status() {
+    const go = $('#approve'), open = $('#ask-ai');
+    if (!go) return;
+    const n = chosen().length, wait = items().filter(i => !settled(i)).length;
+    go.lastChild.textContent = n ? `Approve ${count(n, 'item')}` : 'Approve';
+    go.disabled = !n || !!working;
+    if (!working) open.lastChild.textContent = wait ? 'Suggest with AI' : 'Suggest again';
+    $('#actions .say').textContent = working ? said : ai.model ? `${count(items().length, 'item')} to sort` : ai.checked ? 'No AI is selected. Refer to Settings, AI.' : 'The app looks for AI.';
+  }
+  function notes() {
+    const out = [];
+    if (home.inboxDirs) out.push(`${count(home.inboxDirs, 'folder')} in the Inbox stayed there. The app cannot move apps, code repositories, empty folders, and very large folders.`);
+    if (home.others.length) out.push(`The app does not sort these folders: ${home.others.slice(0, 8).join(', ')}${home.others.length > 8 ? ', and more' : ''}.`);
+    return out.map(t => el('p', 'note', t));
+  }
+  function draw() {
+    const box = $('#sort'), list = items();
+    $('#badge').hidden = !list.length;
+    $('#badge').textContent = list.length;
+    // A new drawing keeps the field that the person uses, with its text.
+    const now = box.contains(document.activeElement) && document.activeElement.closest('.file') && document.activeElement, path = now && now.closest('.file').dataset.path, index = now ? [...now.closest('.file').querySelectorAll('input,select')].indexOf(now) : -1, text = now?.value;
+    if (!list.length) return void box.replaceChildren(el('h2', '', 'To sort'), el('p', 'note', 'All files are in a folder.'), ...notes());
+    const bar = el('div', 'actions g firm'), say = el('p', 'say'), open = button(working ? 'Stop' : '', working ? 'square' : 'sparkles'), go = button('', 'check', 'solid'), rows = el('div', 'card rows');
+    say.setAttribute('role', 'status');
+    bar.id = 'actions';
+    open.id = 'ask-ai';
+    go.id = 'approve';
+    open.disabled = !working && !ai.model;
+    open.onclick = () => working ? working.abort() : askAI().catch(trouble);
+    go.onclick = approve;
+    bar.append(say, open, go);
+    rows.append(...visible().map(row));
+    const more = [];
+    if (list.length > FEW) {
+      const b = button(all ? `Show the first ${FEW}` : `Show all ${list.length.toLocaleString('en')}`, 'chevron-down');
+      b.id = 'show-all';
+      b.setAttribute('aria-expanded', all);
+      b.onclick = () => { all = !all; draw(); if (all) enter(...[...$('#sort .rows').children].slice(FEW, FEW + 12)); };
+      more.push(b);
+      if (all && list.length > MANY) more.push(el('p', 'note', `The page shows the first ${MANY} items. Approve them to see more.`));
+    }
+    box.replaceChildren(el('h2', '', 'To sort'), bar, rows, ...more, ...notes());
+    status();
+    if (list.length && !shown) enter(bar, rows);
+    shown = list.length;
+    const again = now && [...rows.children].find(r => r.dataset.path === path)?.querySelectorAll('input,select')[index];
+    if (again) { if (again.type !== 'checkbox' && again.tagName === 'INPUT') again.value = text; again.focus(); }
+  }
+  return { add, toInbox, sync, draw, undo, working: () => !!working,
+    reset() { working?.abort(); drops = []; plans = new Map(); abouts = new Map(); all = false; } };
+}
