@@ -144,6 +144,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     $$('[data-status]').forEach(b => b.setAttribute('aria-pressed', b.dataset.status === view.status));
     $('#library').dataset.place = now;
     $('#status').hidden = $('#library .pick').hidden = $('#open-organise').hidden = now === 'notes';
+    $('#note-pick').hidden = now !== 'notes';
     $('#sort').value = view.sort;
   }
   // "my" becomes "Burmese", so that a search finds it.

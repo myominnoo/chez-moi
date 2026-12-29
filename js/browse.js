@@ -4,7 +4,7 @@ import { icon } from '../lib/shared-ui/js/index.js';
 import { visit } from '../core/full.js';
 import { $, count, el, smooth } from '../core/dom.js';
 import { dirAt, dirOf, extOf, fileAt, join, nameOf } from '../core/disk.js';
-import { isNote, partOf, PARTS } from '../core/folders.js';
+import { ALL, isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
@@ -70,6 +70,13 @@ export function browser({ noteLink, move, edit, undo }) {
     const r = document.createRange(), room = [...col.querySelectorAll('.entry span')].map(s => { r.selectNodeContents(s); return s.clientWidth - r.getBoundingClientRect().width; });
     return room.length ? -Math.floor(Math.min(...room)) + 2 : 0;
   }
+  // The color of a path is the color of its PARA folder.
+  const tint = (b, path) => {
+    const p = ALL.find(p => p.hue != null && home.dirs[p.id] === path.split('/')[0]);
+    if (!p) return;
+    b.style.setProperty('--h', p.hue);
+    if (p.gray) b.style.setProperty('--c', .02);
+  };
   const row = cols => cols.flatMap((c, i) => [c, grip(c, i)]);
   function column(path, list) {
     const col = el('div', 'column'), sign = signs();
@@ -81,6 +88,7 @@ export function browser({ noteLink, move, edit, undo }) {
       const b = button('', e.folder ? sign.get(e.path) || 'folder' : 'file', 'entry');
       b.append(el('span', '', e.name), ...e.folder ? [icon('chevron-right')] : []);
       b.title = e.name;
+      if (e.folder) tint(b, e.path);
       b.dataset.path = e.path;
       if (e.folder) b.dataset.folder = '1';
       b.draggable = !Object.values(home.dirs).includes(e.path);
@@ -105,6 +113,7 @@ export function browser({ noteLink, move, edit, undo }) {
     crumbs.replaceChildren(...['', ...parts].flatMap((name, i) => {
       const b = button(name || home.name, i ? '' : 'house', 'crumb'), path = parts.slice(0, i).join('/');
       b.onclick = () => open(path).catch(trouble);
+      if (i === 1) tint(b, path);
       return i ? [icon('chevron-right'), b] : [b];
     }));
     // A long path shows its end.

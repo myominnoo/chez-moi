@@ -80,7 +80,6 @@
       <div id="notes-need" hidden><p></p><button class="solid"></button></div>
       <div id="notes-in">
         <div id="note-side">
-          <div id="note-pick"><button id="note-fold" aria-label="Close or open all folders" title="Close or open all folders"><svg><use href="#i-chevrons-down-up"/></svg></button><button id="note-newdir" data-keys="Shift+N" aria-label="New folder" title="New folder (Shift+N)"><svg><use href="#i-folder-plus"/></svg></button><button id="note-new" class="solid" data-keys="N" aria-label="New note" title="New note (N)"><svg><use href="#i-file-plus"/></svg></button></div>
           <ul id="note-list"></ul>
           <p id="note-empty" class="soft" role="status" hidden></p>
         </div>
@@ -119,6 +118,7 @@
     <button id="b-menu" class="g" aria-label="Menu" title="Menu" aria-controls="side-nav" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
     <a id="brand-top" class="brand" href="../" aria-label="Go to Chez Moi" title="Go to Chez Moi"><img src="../icons/icon-192.png" alt="" width="44" height="44"></a>
     <div id="status" class="g cap" role="group" aria-label="Show"><button data-status="all">All</button><button data-status="later">Reading List</button><button data-status="reading">Reading</button><button data-status="done">Finished</button></div>
+    <div id="note-pick" class="g cap" role="group" aria-label="Notes" hidden><button id="note-fold" aria-label="Close or open all folders" title="Close or open all folders"><svg><use href="#i-chevrons-down-up"/></svg></button><button id="note-newdir" data-keys="Shift+N" aria-label="New folder" title="New folder (Shift+N)"><svg><use href="#i-folder-plus"/></svg></button><button id="note-new" class="solid" data-keys="N" aria-label="New note" title="New note (N)"><svg><use href="#i-file-plus"/></svg></button></div>
     <label data-keys="Mod+F" id="find-box" class="g firm cap"><svg><use href="#i-search"/></svg><input id="find" type="search" aria-label="Search books and notes" placeholder="Search"></label>
     <div class="g cap"><p id="ai-line" role="status" hidden><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span></span></p><a id="open-obsidian" data-obsidian data-keys="O" href="obsidian://open" aria-label="Open Obsidian"><svg><use href="#i-notebook-pen"/></svg></a><button data-settings data-keys="Mod+," aria-label="Settings" title="Settings"><svg><use href="#i-settings"/></svg></button><button data-light data-keys="L" aria-label="Change light" title="Change light"></button></div>
     <label class="pick g" title="Sort books"><svg><use href="#i-arrow-up-down"/></svg><select id="sort" aria-label="Sort books"><option value="recent">Recently read</option><option value="title">Title</option><option value="author">Author</option><option value="subject">Subject</option></select></label>

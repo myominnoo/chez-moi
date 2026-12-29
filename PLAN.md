@@ -101,6 +101,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 
 - **Search** (`core/search.js`): Enter opens the first result, the arrow keys move through the results, and Escape removes the words. Then the page goes back to its first place. Home finds files and folders, and the Library finds books and notes. A line above the results leads to the same search on the other page.
 - **Side menu** (`core/side.js`): full, icons only (S), or hidden (Shift+S). The size is the same on all pages. During the drag of a book, the full menu shows, because the book can go to a subject. Only the page Folders shows the number of files.
+- **Colors of the folders**: `core/folders.js` gives each PARA folder a hue, and the folders in it have the same hue. The Archive is gray.
 - **Obsidian**: the button is on all pages, and it always opens Obsidian. If the home folder is not a vault, a message leads to the steps.
 - **Full screen** (`core/full.js`): a browser ends full screen when it loads a new page. Thus, during full screen, the other page opens in a frame above the first page. The address does not change during this time.
 - **Shortcuts**: a person holds the Command key (Ctrl on Windows), and each control shows its keys (`core/hints.js`). The keys are in `data-keys`. The list in Help has a search.

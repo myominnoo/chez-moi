@@ -215,8 +215,12 @@ async function ownNotes() {
   await wait(100);
   go('notes');
   await check('a new note is a file in the folder Notes', async () => {
+    const top = $('#note-pick').getBoundingClientRect(), side = $('#note-side').getBoundingClientRect();
+    if (top.bottom > side.top || !top.width || $('#note-side').contains($('#note-new'))) return `The buttons are not above the list: ${top.bottom} ${side.top}`;
     $('#note-new').click();
     await until(() => !$('#note-open').hidden && $('#note-title').value === 'New note', 'the new note');
+    // The motion of the covers must not touch the page of the notes, which also has the class “open”.
+    if (getComputedStyle($('#notes-page')).transitionProperty.includes('transform')) return 'The page of the notes has the motion of a cover';
     title('Plan');
     await until(async () => await body('Plan.md') === '', 'the new name');
     input(area, 'First words. [[tea');
@@ -224,6 +228,11 @@ async function ownNotes() {
     area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     await until(async () => await body('Plan.md') === 'First words. [[Tea]]', 'the saved link');
     return !(await paths()).includes('Notes/New note.md');
+  });
+  await check('the subjects and the notes have rows of the same height', async () => {
+    const tall = e => getComputedStyle(e).minHeight;
+    await until(() => $('#note-list [data-note] button') && $('#folder-scroll button'), 'the rows');
+    return same(tall($('#folder-scroll button')), tall($('#note-list [data-note] button')));
   });
   await check('the suggestions also have books', async () => {
     input(area, `${area.value}\n[[quiet`);

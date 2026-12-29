@@ -1,17 +1,18 @@
 // The home folder and the preset folders in it. All parts of the app use this one permission.
 import { database, values } from './db.js';
 import { dirAt, join } from './disk.js';
-export const INBOX = { id: 'inbox', name: 'Inbox', dir: '00 Inbox', icon: 'inbox', about: 'New files that wait for a folder', also: [] };
+export const INBOX = { id: 'inbox', name: 'Inbox', dir: '00 Inbox', icon: 'inbox', hue: 250, about: 'New files that wait for a folder', also: [] };
 const JOURNAL = { id: 'journal', in: 'areas', name: 'Journal', dir: '20 Journal', icon: 'notebook-pen', about: 'One note for each day', also: ['daily notes', 'diary'] };
 // The Library is a folder in Resources. It is a part of its own, because only the Library sorts books.
 export const PARTS = [
-  { id: 'projects', name: 'Projects', dir: '01 Projects', icon: 'target', about: 'Work with a goal and an end date', also: ['project'] },
-  { id: 'areas', name: 'Areas', dir: '02 Areas', icon: 'refresh-cw', about: 'Duties without an end date, such as health, money, or home', also: ['area'] },
-  { id: 'resources', name: 'Resources', dir: '03 Resources', icon: 'folder-open', about: 'Subjects and reference material that can be useful later', also: ['resource'] },
+  { id: 'projects', name: 'Projects', dir: '01 Projects', icon: 'target', hue: 35, about: 'Work with a goal and an end date', also: ['project'] },
+  { id: 'areas', name: 'Areas', dir: '02 Areas', icon: 'refresh-cw', hue: 150, about: 'Duties without an end date, such as health, money, or home', also: ['area'] },
+  { id: 'resources', name: 'Resources', dir: '03 Resources', icon: 'folder-open', hue: 300, about: 'Subjects and reference material that can be useful later', also: ['resource'] },
   { id: 'library', in: 'resources', name: 'Library', dir: '30 Library', icon: 'library', about: 'All books', also: ['books', 'book library'] },
-  { id: 'archive', name: 'Archive', dir: '99 Archive', icon: 'archive', about: 'Completed or inactive items', also: ['archives'] },
+  { id: 'archive', name: 'Archive', dir: '99 Archive', icon: 'archive', hue: 300, gray: true, about: 'Completed or inactive items', also: ['archives'] },
 ];
 export const ALL = [INBOX, ...PARTS.slice(0, 2), JOURNAL, ...PARTS.slice(2)];
+// Each PARA folder has a color, and the folders in it have the same color. The Archive is gray, because its items are not active.
 export const partOf = id => ALL.find(p => p.id === id);
 
 // Finds the preset folders that are already there. "Projects", "01 Projects", and "1. projects" are equal.

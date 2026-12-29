@@ -79,6 +79,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 @media (max-width: 699px) { .crumbs { order: 1; flex-basis: 100%; margin: -6px 0 0 -10px; } }
 .crumbs button { min-height: 36px; padding: 0 10px; border-radius: 12px; color: var(--soft); }
 .crumbs button:last-child { color: var(--ink); font-weight: 600; }
+.crumbs button[style*="--h"] { color: oklch(var(--tone) var(--c,.15) var(--h)); font-weight: 600; }
 .crumbs svg { width: 15px; height: 15px; color: var(--soft); }
 .columns { flex: 1; display: flex; min-height: 320px; overflow: auto hidden; border-radius: var(--r-panel); background: var(--card); box-shadow: 0 0 0 .5px var(--line); overscroll-behavior-x: contain; }
 .column { flex: none; width: var(--wide,250px); padding: 8px; overflow: hidden auto; overscroll-behavior: contain; }
@@ -93,9 +94,15 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .entry { width: 100%; min-height: 38px; padding: 0 10px; justify-content: flex-start; border-radius: 10px; text-align: left; font-size: 14px; }
 .entry span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry svg { flex: none; width: 17px; height: 17px; color: var(--soft); }
+:root:not([data-theme=dark]) { .columns { --tone: .5; } .crumbs { --tone: .43; } }
+/* The color of a PARA folder: its icon, and its row while it is open. */
+.entry[style*="--h"] svg:first-child { color: oklch(var(--tone) var(--c,.15) var(--h)); }
+.entry[style*="--h"].on { background: oklch(var(--tone) var(--c,.15) var(--h) / .14); }
 .entry.on { background: var(--fill); font-weight: 600; }
-.entry[aria-current=true] { background: var(--accent); color: var(--on); }
-.entry[aria-current=true] svg { color: inherit; }
+@media (hover:hover) { .entry[style*="--h"]:not([aria-current=true]):hover { background: oklch(var(--tone) var(--c,.15) var(--h) / .09); } }
+.entry[style*="--h"][aria-current=true] { background: oklch(var(--tone) var(--c,.15) var(--h)); color: var(--card); }
+.entry[aria-current=true]:not([style*="--h"]) { background: var(--accent); color: var(--on); }
+.entry[aria-current=true] svg, .entry[style*="--h"][aria-current=true] svg:first-child { color: inherit; }
 .entry:focus-visible { outline-offset: -2px; }
 .preview { flex: 1 0 320px; padding: 18px; border: 0; display: flex; flex-direction: column; gap: 10px; }
 .preview h2 { font: 600 19px/1.3 var(--serif); overflow-wrap: anywhere; margin: 0; }

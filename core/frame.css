@@ -77,6 +77,11 @@ body { height: 100dvh; overflow: hidden; }
   mask: linear-gradient(#0000,#000 var(--a),#000 calc(100% - var(--b)),#0000);
   transition: --a .25s,--b .25s;
 }
+/* The subjects have the same small rows as the list of notes. */
+#folder #folder-scroll button { min-height: 32px; padding-block: 0; font-size: 15px; border-radius: 10px; }
+#folder #folder-scroll svg { width: 16px; height: 16px; }
+#folder #folder-scroll .thumb { border-radius: 10px; }
+@media (hover:none) { #folder #folder-scroll button { min-height: 40px; } }
 #folder #folder-scroll.up { --a: 30px; }
 #folder #folder-scroll.down { --b: 30px; }
 @property --a { syntax: "<length>"; inherits: false; initial-value: 0px; }

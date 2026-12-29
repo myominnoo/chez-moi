@@ -605,6 +605,7 @@
     click(entry('03 Resources/Maps'));
     await until('the third column', () => entry('03 Resources/Maps/Town map (2).pdf'));
     if (innerWidth >= 900) { const mid = e => { const r = $(e).getBoundingClientRect(); return r.top + r.height / 2; }; check('The path is in the row of the title', Math.abs(mid('.crumbs') - mid('#open-past')) < 8 && Math.abs(mid('.crumbs') - mid('#folders h1')) < 8 || [mid('.crumbs'), mid('#open-past'), mid('#folders h1')]); }
+    { const hue = p => entry(p)?.style.getPropertyValue('--h'); check('A folder has the color of its PARA folder, and each color is different', !!hue('03 Resources') && hue('03 Resources') === hue('03 Resources/Maps') && new Set(['00 Inbox', '01 Projects', '02 Areas', '03 Resources'].map(hue)).size === 4 && entry('99 Archive').style.getPropertyValue('--c') === '0.02' || ['00 Inbox', '01 Projects', '02 Areas', '03 Resources', '03 Resources/Maps', '99 Archive'].map(hue)); }
     check('Each folder opens a column', cols() === 3 && $('.crumbs').textContent === 'Sample03 ResourcesMaps');
     {
       const col = entry('03 Resources/Maps').closest('.column'), wideOf = () => entry('03 Resources/Maps').closest('.column').offsetWidth;
