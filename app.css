@@ -131,10 +131,6 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .top:has(#open-past) { flex: none; }
 
 /* The history, in a window as large as the settings. */
-#history { --w: var(--wide-w); height: var(--wide-h); min-height: var(--wide-least); max-height: calc(100% - 32px); overflow: hidden; }
-#history[open] { display: flex; flex-direction: column; }
-#history>.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 14px 6px 24px; }
-#history>.bar h2 { margin: 0; outline: none; }
 #past-find { margin: 6px 24px 10px; width: auto; }
 #past { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px 24px 24px; }
 #past>button { margin-top: 12px; }

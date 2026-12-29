@@ -3,7 +3,7 @@ import { icon } from '../lib/shared-ui/js/index.js';
 import { $, count, el, icon as sign } from '../core/dom.js';
 import { dirOf, nameOf } from '../core/disk.js';
 import { partOf } from '../core/folders.js';
-import { button, line, trouble } from '../core/ui.js';
+import { closable, button, line, trouble } from '../core/ui.js';
 import * as disk from './home.js';
 import { home } from './home.js';
 const SHOW = 200, FIRST = 40;
@@ -22,14 +22,12 @@ export function results(query, show) {
   $('#body').replaceChildren(el('p', 'note', `${notes.map(t => t.replace(/\.$/, '')).join('. ')}.`), ...hits.length ? [list] : []);
 }
 // The history in its own window, which is as large as the settings. One row shows one change, and it opens to show all its files.
-document.body.insertAdjacentHTML('beforeend', `<dialog id="history" class="dialog" aria-labelledby="history-title">
-  <div class="bar"><h2 id="history-title" tabindex="-1" autofocus>History</h2><button id="history-close" aria-label="Close" title="Close">${sign('x')}</button></div>
+document.body.insertAdjacentHTML('beforeend', `<dialog id="history" class="dialog window" aria-labelledby="history-title">
+  <div class="bar"><h2 id="history-title" tabindex="-1" autofocus>History</h2><button data-shut aria-label="Close" title="Close">${sign('x')}</button></div>
   <input id="past-find" type="search" aria-label="Search the history" placeholder="Search a file, a folder, or a description" autocomplete="off">
   <div id="past" tabindex="0" role="group" aria-labelledby="history-title"></div></dialog>`);
-const win = $('#history');
+const win = closable($('#history'));
 let most = FIRST, undo = () => {};
-$('#history-close').onclick = () => win.close();
-win.onclick = e => { if (e.target === win) win.close(); };
 export async function openPast(back) {
   undo = back;
   most = FIRST;

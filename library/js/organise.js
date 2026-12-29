@@ -4,6 +4,8 @@ import * as catalog from './catalog.js';
 import { run, undo, history, notesOf } from './mover.js';
 import { entry } from './vault.js';
 import * as prefs from '../../core/prefs.js';
+import { mod } from '../../core/shortcuts.js';
+import { closable } from '../../core/ui.js';
 import { nameOf, dirOf, stemOf, join, fold } from '../../core/disk.js';
 import { GENERAL, isDewey, explain, folderFor } from './dewey.js';
 import { pickFolder } from './picker.js';
@@ -25,7 +27,7 @@ const button = (cls, i, text, act, label) => {
 const size = n => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 
 export function initOrganise({ folder, chat, toast, picture, openPath }) {
-  const page = $('#organise'),
+  const page = closable($('#organise')),
     body = $('#org-body'),
     bar = $('#org-bar'),
     // Before version 2, two of the options were off, and each change saved all of them.
@@ -41,7 +43,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     model = null,
     seen = 0,
     looked = false;
-  const root = () => folder.root(), shown = () => !page.hidden;
+  const root = () => folder.root(), shown = () => page.open;
 
   /* One job at a time, with its progress in the bar */
   async function work(text, fn, stop = true) {
@@ -62,6 +64,9 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   // Quick work is over before its progress would be worth showing.
   let slow = 0;
   function state(text, stop) {
+    // The bar is in the window when it is open. If not, it is on the page.
+    const home = shown() ? page : $('#library');
+    if (bar.parentNode !== home) home.append(bar);
     if (text) {
       $('#org-say').textContent = text;
       bar.classList.add('busy');
@@ -752,10 +757,18 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   $$('[data-org]').forEach(b => b.onclick = () => {
     tab = b.dataset.org;
     if (tab === 'twins') groups = null;
-    $('#shelf-scroll').scrollTop = 0;
+    body.scrollTop = 0;
     draw();
   });
   glide($('#org-tabs'), '[aria-pressed=true]');
+  page.addEventListener('close', () => state(job && $('#org-say').textContent, !$('#org-stop').hidden));
+  // The keys [ and ] go to the tab before, or to the next tab.
+  page.addEventListener('keydown', e => {
+    const by = { '[': -1, ']': 1 }[e.key], all = $$('[data-org]');
+    if (!by || mod(e) || /^(input|select)$/.test(e.target.localName)) return;
+    e.preventDefault();
+    all[(all.findIndex(b => b.dataset.org === tab) + by + all.length) % all.length].click();
+  });
   prefs.on('organise', v => Object.assign(opt, v));
   // Books that have just come in. Sure ones are filed at once when the reader has asked for that.
   async function arrive(paths) {
@@ -782,7 +795,6 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     );
   }
   return {
-    draw,
     count: waiting,
     arrive,
     archive,
@@ -799,10 +811,14 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
         moved ? `Saved in ${dirOf(to)}.` : 'Saved.'
       );
     },
-    tab: t => { tab = t; },
-    close: () => {
-      page.hidden = true;
-      if (!job) state();
-    }
+    // Opens the window, at one of its tabs.
+    open: (t = tab) => {
+      tab = t;
+      if (!shown()) page.showModal();
+      state(job && $('#org-say').textContent, !$('#org-stop').hidden);
+      return draw();
+    },
+    // Draws the window again after a change of the files.
+    again: () => { if (shown()) draw(); }
   };
 }

@@ -62,7 +62,7 @@ $('#set-dir').onclick = async () => {
   panel.refresh();
 };
 startTrackers(() => panel.open('goals'), trouble);
-addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click() } }));
+addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click() } }));
 
 /* The Library */
 // The current book and the reading time, from the files of the Library.

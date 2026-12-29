@@ -82,13 +82,14 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - The **journal** has three questions. One answer continues the streak. The entries of other days are beside it. The AI can give ideas from the day and the last 7 entries, and an idea goes in the entry only after a click.
 - The person sets the goals in Settings. The height is there too, in the group “Body”. The Exercise tab only shows it. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
 
-## Notes in the Library
+## Notes
 
+- Notes is a page of its own beside Home, Folders, and Library. Its address is `library/#notes`, because it uses the code and the data of the Library.
 - The notes are plain Markdown files in `03 Resources/30 Library/Notes`. The home folder is the vault, so Obsidian shows the same files.
-- **My notes** has the folders as a tree, and three views: Read, Edit, and the two side by side (`library/js/notepage.js`). There are no filters for tags. The search finds each word of a note, also a #tag.
-- **Edit** (`library/js/live.js`) shows Markdown as Read does. Only the line with the cursor shows its signs. The page always has the full text of each line, and CSS hides the signs, so the view never changes the file. The app makes each change itself, so it has its own Undo.
-- **Clearer text** (`library/js/refine.js`): the AI writes a note, or the selected part, again in ASD-STE100 or Plain English, or it corrects mistakes only. The app measures the answer with `core/plain.js`. If a part loses a link, a task, or a heading, the app keeps the old part. The person sees the changes first. An online AI gets the text only after a yes.
-- **From books** has the highlights. They stay in the file beside each book.
+- The list has the folders as a tree, with one short line for each note, in the order of the titles. There are two views: Edit and Read (`library/js/notepage.js`). There are no filters for tags. The search finds each word of a note, also a #tag.
+- **Edit** (`library/js/live.js`) shows Markdown as Read does. A sign shows only when the cursor touches its part, for example one bold word. The page always has the full text of each line, and CSS hides the signs, so the view never changes the file. The app makes each change itself, so it has its own Undo.
+- **Clearer text** (`library/js/refine.js`): the AI writes a note, or the selected part, again in ASD-STE100 or Plain English, or it corrects mistakes only. The window tells what each choice does. The app measures the answer with `core/plain.js`. If a part loses a link, a task, or a heading, the app keeps the old part. The person sees the changes first. An online AI gets the text only after a yes.
+- **From books** is the last folder of the list. It has the highlights, with one row for each book. They stay in the file beside each book.
 - `library/js/markdown.js` makes each element itself. HTML in a note does not run, and a picture from the internet stays a link.
 - `[[Links]]` lead to a note or a book. A new title corrects the links in the other notes of this folder, but not in notes in other folders. A new file name of a book also corrects its links.
 - **Two apps** (`library/js/notebook.js`): the app reads the file again before each save. If the text is different from the text that the person started from, the app asks. The text that the person does not select goes to `99 Archive/Notes`.
@@ -142,7 +143,11 @@ Long parts of the settings use collapsible panels (`.folds` in shared-ui). Only 
 
 ## Shortcuts
 
-The function `common` in `core/shortcuts.js` does the shortcuts that are the same on all pages. The keys 1, 2, and 3 open Home, Folders, and the Library. The other keys are for an open book.
+The function `common` in `core/shortcuts.js` does the shortcuts that are the same on all pages. The keys 1, 2, 3, and 4 open Home, Folders, the Library, and Notes. The other keys are for an open book.
+
+## The Library page
+
+The Library has one page. The current book and the time of today are above the books, and a filter hides them. The reading history and Organise are windows. All large windows have the class `window` in `core/frame.css`, so they have one size and one title bar.
 
 ## Reading time
 

@@ -32,15 +32,25 @@ const small = (f, url) => {
   return d;
 };
 
+// One card for each highlight of a book. The page Notes uses the same cards.
+export const cards = (b, open) => b.notes.map(n => {
+  const c = el('button', 'note');
+  c.dataset.tone = n.color;
+  c.append(el('q', '', n.quote));
+  if (n.note) c.append(rich(el('span'), n.note));
+  c.onclick = () => open(b.id, n.id);
+  return c;
+});
+
 export function initLibrary({ notepage, timepage, folder, savedNotes, openId, openNote, toast, organise, edit }) {
-  const view = { place: 'home', status: 'all', sort: 'recent', q: '', notes: localStorage.chezMoiNotesTab === 'books' ? 'books' : 'mine' };
+  const view = { place: 'all', status: 'all', sort: 'recent', q: '' };
   const SORTS = ['recent', 'title', 'author', 'subject'], sorted = v => { if (SORTS.includes(v)) view.sort = v; };
   sorted(prefs.get('sort'));
   prefs.on('sort', v => {
     sorted(v);
     draw();
   });
-  let items = [], notes = null, job = 0, clicked = null, came = false;
+  let items = [], notes = null, job = 0, clicked = null;
   const urls = new Map(), tiles = new Map();
   // An unchanged cover keeps its address, so it does not blink when the library is read again.
   function picture(key, blob) {
@@ -97,16 +107,23 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     [...new Set(folder.files().filter(f => f.path.includes('/')).map(f => f.path.split('/')[0]))].sort(natural);
   const places = () => folder.name() ? ['dir:', ...tops().map(t => `dir:${t}/`)] : [];
 
+  // The address has the page, so a new load opens the same page. An open book has the address for itself.
+  function address() {
+    const want = view.place === 'notes' ? '#notes' : '';
+    document.title = `${want ? 'Notes' : 'Library'} · Chez Moi`;
+    if (location.hash !== want) history.replaceState(null, '', location.pathname + want);
+  }
   function go(change) {
     const fresh = change.place && change.place !== view.place;
-    came = false;
     Object.assign(view, change);
+    if (!$('#library').hidden) address();
     $('#library').classList.remove('menu');
     $('#b-menu').setAttribute('aria-expanded', false);
+    if (fresh) arrive.again();
     tools(draw);
     $('#shelf-scroll').scrollTop = 0;
-    // The covers and the Reading page have motion of their own.
-    if (fresh) enter($('#empty'), $('#none'), $('#all-notes'), $('#organise'));
+    // The covers and the cards for the reading have motion of their own.
+    if (fresh) enter($('#empty'), $('#none'));
   }
   function sidebar() {
     const now = view.place;
@@ -126,11 +143,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     fade();
     $$('[data-status]').forEach(b => b.setAttribute('aria-pressed', b.dataset.status === view.status));
     $('#library').dataset.place = now;
-    $('#status').hidden = ['home', 'notes', 'organise'].includes(now);
-    $('#library .pick').hidden = $('#status').hidden;
-    $('#org-tabs').hidden = view.place !== 'organise';
-    $('#note-tabs').hidden = now !== 'notes';
-    $$('[data-notes]').forEach(b => b.setAttribute('aria-pressed', b.dataset.notes === view.notes));
+    $('#status').hidden = $('#library .pick').hidden = $('#open-organise').hidden = now === 'notes';
     $('#sort').value = view.sort;
   }
   // "my" becomes "Burmese", so that a search finds it.
@@ -207,10 +220,8 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     sidebar();
     const q = view.q.trim().toLowerCase(),
       inNotes = view.place === 'notes',
-      tidying = view.place === 'organise',
-      timing = view.place === 'home',
       dir = view.place.startsWith('dir:') ? view.place.slice(4) : null;
-    const list = inNotes || tidying || timing
+    const list = inNotes
       ? []
       : items.filter(
         b =>
@@ -226,24 +237,16 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     }[view.sort];
     list.sort((a, b) => by(a, b) || natural(a.title, b.title));
     const bare = !items.length && !folder.busy();
-    const home = timing && !!items.length;
-    $('#empty').hidden = !bare || inNotes || tidying;
-    if (home && $('#home-page').hidden) arrive.again();
-    if (home) homeNow();
-    if ($('#home-page').hidden === home) {
-      $('#home-page').hidden = !home;
-      if (home) timepage().enter();
-    } else if (home) timepage().draw();
-    if (!tidying) organise().close();
-    else if ($('#organise').hidden) {
-      $('#organise').hidden = false;
-      organise().draw();
-    }
+    // The current book and the time of today are above the books, but not above a choice of them.
+    const strip = view.place === 'all' && view.status === 'all' && !q && !!items.length;
+    $('#empty').hidden = !bare || inNotes;
+    $('#now-strip').hidden = !strip;
+    if (strip) { homeNow(); timepage().draw(); }
     flip($('#shelf'), 'key', () => $('#shelf').replaceChildren(...list.map(b => {
       if (!tiles.has(b.key)) tiles.set(b.key, tile(b));
       return tiles.get(b.key);
     })));
-    const say = bare || inNotes || tidying || home || list.length
+    const say = bare || inNotes || list.length
       ? ''
       : q
       ? 'No books match.'
@@ -258,10 +261,11 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
       : 'No books found here.';
     $('#none').textContent = say;
     $('#none').hidden = !say;
-    const mine = inNotes && view.notes === 'mine', hunt = q && !tidying && !timing && !inNotes;
-    notepage().show(mine, q).catch(console.error);
+    const hunt = q && !inNotes;
+    notepage().show(inNotes, q).catch(console.error);
     foundNotes(hunt ? notepage().find(q) : []);
-    if (inNotes && !mine || hunt) allNotes(q, inNotes);
+    // Without the folder, the page Notes has only the highlights in this browser.
+    if (inNotes && !folder.root() || hunt) allNotes(q, inNotes);
     else { $('#all-notes').hidden = true; }
   }
   /* Not started, Reading List, Reading or Finished: worked out from the reading place, unless the reader has said otherwise (mark). */
@@ -305,7 +309,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     bar.setAttribute('aria-label', 'Read');
     return bar;
   };
-  /* The top of Home: the book in hand, then the others being read */
+  /* The current book, above all the books */
   let drawnNow = '';
   function homeNow() {
     const list = items.filter(
@@ -314,24 +318,14 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
       b = list[0],
       card = el('div', 'next'),
       text = el('div'),
-      also = $('#home-also'),
-      later = $('#home-later'),
       wish = items.filter(b => stateOf(b) === 'later' && !(b.file?.error && !b.rec));
     // Nothing is replaced while it would look the same, so the covers never blink.
     const same = JSON.stringify(
-      list.slice(0, 9)
-        .map(b => [b.key, b.title, b.author, b.pct, b.cover && picture(b.key, b.cover), b.id && time.left(b.id, b.pct)])
-        .concat(list.length, wish.map(b => [b.key, b.title, b.author, b.cover && picture(b.key, b.cover)]))
+      [b, wish.length].map(b => b?.key ? [b.key, b.title, b.author, b.pct, b.cover && picture(b.key, b.cover), b.id && time.left(b.id, b.pct)] : b)
     ),
       kept = same === drawnNow;
     drawnNow = same;
-    const enter = () => {
-      arrive.play(`now ${b?.key}`, $('#home-now'), RISE);
-      [...also.querySelectorAll('li')].forEach(
-        (li, i) => arrive.play(`also ${li.dataset.key}`, li, RISE, { delay: 120 + i * 45 })
-      );
-      arrive.play('also', also.firstElementChild, RISE, { delay: 120 });
-    };
+    const enter = () => arrive.play(`now ${b?.key}`, $('#home-now'), RISE);
     if (kept) return enter();
     if (b) {
       const open = el('button', 'open'),
@@ -348,43 +342,17 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
       how.append(barOf(b), el('span', '', `${Math.round(b.pct * 100)}%`));
       text.append(el('p', 'soft', 'Continue reading'), el('h3', '', b.title), el('p', 'soft by', b.author), how);
       if (more) text.append(el('p', 'soft', `About ${about(more)} left`));
-      text.append(on);
-      card.append(open, text);
+      card.append(open, text, on);
     } else {
-      const all = el('button', 'solid', 'See all books');
-      all.onclick = () => go({ place: 'all', status: 'all' });
-      text.append(
-        el('h3', '', 'Choose your next book'),
-        el('p', 'soft', wish.length ? 'Start with a book in your Reading List.' : 'The book you are reading appears here, ready to carry on.'),
-        all
-      );
+      text.append(el('h3', '', 'Choose your next book'), el('p', 'soft', wish.length ? 'Start with a book in your Reading List.' : 'The book that you read appears here.'));
+      if (wish.length) {
+        const more = el('button', 'solid', 'Reading List');
+        more.onclick = () => go({ status: 'later' });
+        text.append(more);
+      }
       card.append(text);
     }
     $('#home-now').replaceChildren(card);
-    // A row of covers. Only books that the person reads have a bar.
-    const covers = (box, title, all, some, status, bar) => {
-      const head = el('div', 'lines'), ul = el('ul');
-      box.hidden = !some.length;
-      ul.append(...some.map(b => {
-        const li = el('li'), o = el('button', 'open');
-        li.dataset.key = b.key;
-        o.append(coverOf(b));
-        o.title = [b.title, b.author].filter(Boolean).join('\n');
-        o.setAttribute('aria-label', bar ? `${b.title}, ${Math.round(b.pct * 100)}% read` : b.title);
-        o.onclick = () => start(b, o.firstChild);
-        li.append(o, ...bar ? [barOf(b)] : []);
-        return li;
-      }));
-      head.append(el('h3', '', title));
-      if (all > 4) {
-        const m = el('button', 'link', `Show all ${all}`);
-        m.onclick = () => go({ place: 'all', status });
-        head.append(m);
-      }
-      box.replaceChildren(head, ul);
-    };
-    covers(also, 'Also reading', list.length - 1, list.slice(1, 9), 'reading', true);
-    covers(later, 'Reading List', wish.length, wish.slice(0, 8), 'later', false);
     enter();
   }
   function tile(b) {
@@ -532,63 +500,27 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
       return b;
     }));
   }
-  /* Notes from every book */
+  /* The highlights of the books */
+  const marks = () => notes ??= savedNotes().catch(e => { console.error(e); return []; });
   async function allNotes(q, alone) {
-    const mine = job, box = $('#all-notes');
-    let got;
-    try { got = await (notes ??= savedNotes()); } catch (e) {
-      console.error(e);
-      got = [];
-    }
-    if (mine !== job || q !== view.q.trim().toLowerCase() || alone !== (view.place === 'notes') || alone && view.notes !== 'books') return;
+    const mine = job, box = $('#all-notes'), got = await marks();
+    if (mine !== job || q !== view.q.trim().toLowerCase() || alone !== (view.place === 'notes')) return;
     const found = got.map(
       b => ({ ...b, notes: b.notes.filter(n => !q || has(q, n.quote, n.note, b.title)) })
     ).filter(b => b.notes.length);
-    const wait = alone && await folder.access() === 'prompt';
-    box.hidden = !alone && !found.length;
-    const parts = found.flatMap(b => [
-      el('h3', '', b.title),
-      ...b.notes.map(n => {
-        const c = el('button', 'note'), t = el('q', '', n.quote);
-        c.dataset.tone = n.color;
-        c.append(t);
-        if (n.note) c.append(rich(el('span'), n.note));
-        c.onclick = () => openNote(b.id, n.id);
-        return c;
-      })
-    ]);
-    if (wait) {
-      const p = el('p', 'soft', `Allow access to “${folder.name()}” to show the notes saved there.`),
-        a = el('button', 'solid', 'Allow');
-      a.onclick = () => folder.ready();
-      parts.unshift(p, a);
-    } else if (!parts.length) parts.push(el('p', 'soft', q ? 'No notes match.' : 'Sentences you highlight and notes you write while reading appear here.'));
-    box.replaceChildren(el('h2', '', 'Notes from books'), ...parts);
+    box.hidden = !found.length;
+    box.replaceChildren(el('h2', '', 'Notes from books'), ...found.flatMap(b => [el('h3', '', b.title), ...cards(b, openNote)]));
   }
 
   $$('#side-nav [data-place]').forEach(b => b.onclick = () => { clear(); go({ place: b.dataset.place, status: 'all' }); });
-  $$('[data-home]').forEach(b => b.onclick = () => {
-    clear();
-    go({ place: 'home', status: 'all' });
-  });
-  $$('[data-notes]').forEach(b => b.onclick = () => { localStorage.chezMoiNotesTab = b.dataset.notes; go({ notes: b.dataset.notes }); enter($('#all-notes')); });
   $$('[data-status]').forEach(b => b.onclick = () => go({ status: b.dataset.status }));
-  // Home has nothing to search, so a search there looks through every book, and clearing it goes back.
-  const find = searchBox({ what: 'Books and notes', other: ['Search the folders', '../#folders'], hits: () => $$('#shelf .open, #found-notes button.note, #all-notes button.note, #note-list button'), set: words => {
+  const find = searchBox({ what: 'Books and notes', other: ['Search the folders', '../#folders'], hits: () => $$('#shelf .open, #found-notes button.note, #all-notes button.note, #note-list :is([data-note],[data-marks])>button'), set: words => {
     view.q = words;
-    if (view.place === 'home' && view.q) {
-      view.place = 'all';
-      came = true;
-    } else if (came && !view.q) {
-      view.place = 'home';
-      came = false;
-    }
     draw();
   } });
   // A different place ends the search.
   function clear() {
     view.q = '';
-    came = false;
     find.clear();
   }
   $('#sort').onchange = e => {
@@ -605,7 +537,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
   };
   const tileOf = id => {
     const key = items.find(b => b.id === id || b.key === id)?.key;
-    return view.place === 'home' && key ? $(`#home-page [data-key="${CSS.escape(key)}"]`) : tiles.get(key);
+    return !$('#now-strip').hidden && key && $(`#home-now [data-key="${CSS.escape(key)}"]`) || tiles.get(key);
   };
   // The cover on screen for a book, so it can turn into the page and back.
   function cover(id) {
@@ -627,5 +559,5 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     const f = r?.path ? folder.info(r.path) : r;
     return small({ path: r?.path || `x.${r?.type || 'epub'}` }, f?.cover && picture(r.path || id, f.cover));
   };
-  return { search: find.take, refresh, cover, ready, face, faceOf, go, place: () => view.place };
+  return { search: find.take, refresh, cover, ready, face, faceOf, go, address, marks, place: () => view.place };
 }

@@ -1,9 +1,10 @@
-// Reading time on the Home page (library.js adds the books above it), and today's line in the focus panel.
+// The reading time: the card of today above the books, the window with the history, and the line in the focus panel.
 import { $, el, icon } from '../../core/dom.js';
 import * as time from './time.js';
 import { goals, onGoals, setGoals } from '../../core/goals.js';
 import { todayCard } from '../../core/today.js';
 import * as shelf from './shelf.js';
+import { button, closable } from '../../core/ui.js';
 import { arrive, RISE } from '../../core/arrive.js';
 import { day, date, step, weekday, monday, rule, met, streak, span, about } from '../../core/streak.js';
 const days = n => `${n} day${n === 1 ? '' : 's'}`;
@@ -11,7 +12,6 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   long = k => date(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),
   short = k => date(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 export function initTime({ toast, openId, settings, face, changed, now }) {
-  let every = false, job = 0;
   const today = () => {
     const s = time.all().days[day()] || 0, r = rule(goals, day());
     return { s, goal: r.minutes * 60, run: streak(time.all().days, goals, day()) };
@@ -33,18 +33,14 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
       run.now > 1 && `${days(run.now)} in a row.`,
       more && `About ${about(more)} left in this book.`
     ].filter(Boolean).join(' ');
-    const c = $('#streak');
-    c.textContent = goals.on && run.now > 1 ? run.now : '';
-    c.hidden = !c.textContent;
-    c.setAttribute('aria-label', `${days(run.now)} in a row`);
   }
   function show() {
     line();
     changed();
     if (seen()) draw();
   }
-  // Not while a book is open: Home is drawn again on the way back to it.
-  const seen = () => !$('#home-page').hidden && !$('#library').hidden;
+  // Not while a book is open: the Library is drawn again on the way back to it.
+  const seen = () => !$('#now-strip').hidden && !$('#library').hidden;
   onGoals(show);
   let soon;
   time.onChange(() => {
@@ -55,99 +51,67 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
     }, 50);
   });
 
-  /* The page */
-  // With room for it, the books go in a panel of their own at the right (app.css has the same width), and the calendar shows a year.
-  const page = $('#home-page'),
-    beside = () => page.clientWidth >= 1060,
-    main = () => page.clientWidth - (beside() ? Math.min(440, page.clientWidth * .3) + 20 : 0);
-  const weeks = () => main() >= 1000 ? 52 : page.clientWidth >= 700 ? 26 : 12, shape = () => `${weeks()} ${beside()}`;
-  let drawn = '', looks = '', share0 = 0;
-  // The squares fill the width there is.
-  const squares = most => {
-    const m = page.querySelector('.heat');
-    if (m) m.style.setProperty(
-      '--cell',
-      Math.max(
-        12,
-        Math.min(
-          most,
-          Math.floor((m.clientWidth - 40 - m.querySelector('.names').offsetWidth - 10 + 4) / weeks() * 4) / 4 - 4
-        )
-      )
-        + 'px'
-    );
-  };
-  // Beside the panel, Home is as tall as the window and does not scroll. In a low window it gives up room in steps until it fits:
-  // smaller covers, then no other books (the panel has them), then smaller cards and squares, then no list of days.
-  function fit() {
-    const grid = $('#home-in'), days = page.querySelector('.by-day'), heat = page.querySelector('.heat');
-    let step = beside() && days?.open ? 2 : 0;
-    for (; ; step++) {
-      grid.dataset.snug = step;
-      squares(step > 2 ? 16 : 26);
-      if (!beside() || step > 3) return;
-      const last = heat || $('#home-also'),
-        spare = grid.clientHeight - (
-          last.offsetTop + last.offsetHeight + (days ? days.open ? 104 : 52 : 0) - grid.offsetTop
-        );
-      if (spare < 0) continue;
-      if (step > 2 && heat) squares(Math.min(26, 16 + Math.floor(spare / 7)));
-      return;
+  /* The card of today, above the books */
+  const win = closable($('#reading')), box = $('#time-body');
+  let looks = '', share0 = 0, every = false, job = 0;
+  function draw() {
+    const { days: read } = time.all(), look = JSON.stringify([day(), read, goals]), at = $('#read-today');
+    if (win.open) past().catch(console.error);
+    // Nothing is replaced while it would look the same.
+    if (look !== looks || !at.firstChild) {
+      looks = look;
+      const { card, share, set } = todayCard(read, goals, () => settings('goals')), acts = el('div', 'side'), more = button('', 'history'), was = share0;
+      share0 = share;
+      for (const [b, words] of [[more, 'Reading history'], [set, 'Goals']]) { b.setAttribute('aria-label', words); b.title = words; }
+      set.lastChild.remove();
+      more.id = 'open-reading';
+      more.dataset.keys = 'R';
+      more.onclick = open;
+      acts.append(more, set);
+      card.append(acts);
+      if (goals.on) at.replaceChildren(card);
+      else {
+        const off = el('div', 'today off'), b = el('button', 'quiet', 'Turn on');
+        b.onclick = () => setGoals({ on: true });
+        off.append(el('p', 'soft', 'Chez Moi does not count your reading time.'), b, more);
+        at.replaceChildren(off);
+      }
+      const ring = at.querySelector('.dial circle+circle'), to = 100 - share * 100;
+      if (ring && share) arrive.play(was && was !== share ? `ring ${share}` : 'ring', ring, { strokeDashoffset: [100 - was * 100, to] }, { delay: was ? 0 : 160, duration: was ? 700 : 1100 });
     }
+    arrive.play('today', at, RISE, { delay: 60 });
   }
+
+  /* The window with the history */
+  const weeks = () => box.clientWidth >= 1000 ? 52 : box.clientWidth >= 640 ? 26 : 12;
+  // The squares fill the width there is.
+  function squares() {
+    const m = box.querySelector('.heat');
+    if (m) m.style.setProperty('--cell', `${Math.max(12, Math.min(26, Math.floor((m.clientWidth - 40 - m.querySelector('.names').offsetWidth - 10 + 4) / weeks()) - 4))}px`);
+  }
+  let shape = 0;
   new ResizeObserver(() => {
-    if (!seen() || !page.clientWidth || !drawn) return;
-    if (shape() !== drawn) draw();
-    else fit();
-  }).observe(page);
-  new ResizeObserver(() => { if (seen() && drawn && shape() === drawn) fit(); }).observe($('#shelf-scroll'));
-  async function draw() {
+    if (!win.open || !box.clientWidth || !shape) return;
+    if (weeks() !== shape) past().catch(console.error);
+    else squares();
+  }).observe(box);
+  function open() {
+    if (win.open) return;
+    win.showModal();
+    box.scrollTop = 0;
+    past().catch(console.error);
+    // A different computer can have new reading time.
+    time.load().catch(console.error);
+  }
+  async function past() {
     const mine = ++job, { days: read, books } = time.all(), recs = await shelf.list().catch(() => []);
     if (mine !== job) return;
-    const box = $('#time-body'),
-      { goal } = today(),
-      k0 = day(),
-      parts = [];
+    const { goal } = today(), k0 = day(), parts = [];
     const known = Object.values(books).filter(b => b.s >= 30).sort((a, b) => b.last.localeCompare(a.last) || b.s - a.s),
       faces = new Map(known.map(b => [b.id, face(recs.find(r => r.id === b.id), b.id)]));
-    // Nothing is replaced while it would look the same.
-    const look = JSON.stringify([
-      k0,
-      read,
-      goals,
-      every,
-      shape(),
-      known.map(b => {
-        const r = recs.find(r => r.id === b.id);
-        return [b, r?.title, r?.pct, r?.mark, r && time.left(b.id, r.pct || 0), faces.get(b.id).outerHTML];
-      })
-    ]);
-    drawn = shape();
-    if (look === looks && box.children.length) {
-      fit();
-      return enter(box, share0, share0);
-    }
-    looks = look;
-    const scrolled = box.querySelector('.shelfful')?.scrollTop || 0;
-    if (!goals.on) {
-      const p = el('p', 'soft', 'Chez Moi is not counting your reading time.'), b = el('button', 'quiet', 'Turn on');
-      b.onclick = () => setGoals({ on: true });
-      const d = el('div', 'off');
-      d.append(p, b);
-      parts.push(d);
-    }
-    const any = Object.keys(read).length > 0;
-    const { card, share } = todayCard(read, goals, () => settings('goals'));
-    if (goals.on) parts.push(card);
-    const was = share0;
-    share0 = share;
-    if (!any) {
-      box.replaceChildren(...parts);
-      fit();
-      return enter(box, was, share);
-    }
+    if (!Object.keys(read).length) return box.replaceChildren(el('p', 'soft', 'Your reading time appears here after you read a book.'));
 
-    const WEEKS = weeks();
+    const WEEKS = shape = weeks();
     // One square for each day. Darker means closer to that day's goal.
     const start = step(monday(k0), -7 * (WEEKS - 1)),
       all = [...Array(WEEKS * 7).keys()].map(i => step(start, i)).filter(k => k <= k0),
@@ -212,16 +176,15 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
         return r;
       }));
       d.append(h, t);
-      d.ontoggle = fit;
       d.open = box.querySelector('.by-day')?.open || false;
       parts.push(d);
     }
 
-    const panel = el('section', beside() ? 'books beside' : 'books'), roll = el('div', 'shelfful');
+    const panel = el('section', 'books');
     panel.setAttribute('aria-label', 'Time for each book');
-    panel.append(el('h3', '', 'Books'), roll);
+    panel.append(el('h3', '', 'Books'));
     parts.push(panel);
-    if (!known.length) roll.append(
+    if (!known.length) panel.append(
       el(
         'p',
         'soft',
@@ -230,7 +193,7 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
     );
     const rows = el('ul', 'spent');
     rows.append(
-      ...known.slice(0, every || beside() ? undefined : 8).map(
+      ...known.slice(0, every ? undefined : 8).map(
         b => {
           const r = recs.find(r => r.id === b.id),
             li = el('li'),
@@ -252,78 +215,29 @@ export function initTime({ toast, openId, settings, face, changed, now }) {
           ].filter(Boolean).join(', ')));
           go.append(faces.get(b.id), text, el('span', 'much', span(b.s)));
           go.disabled = !r;
-          go.onclick = () => openId(b.id);
+          go.onclick = () => { win.close(); openId(b.id); };
           li.append(go);
           return li;
         }
       )
     );
-    roll.append(rows);
-    if (known.length > 8 && !beside()) {
+    panel.append(rows);
+    if (known.length > 8) {
       const b = el('button', 'link', every ? 'Show fewer' : `Show all ${known.length}`);
       b.onclick = () => {
         every = !every;
-        draw();
+        past().catch(console.error);
       };
-      roll.append(b);
+      panel.append(b);
     }
     box.replaceChildren(...parts);
-    fit();
-    roll.scrollTop = scrolled;
-    const fade = () => {
-      roll.classList.toggle('up', roll.scrollTop > 4);
-      roll.classList.toggle('down', roll.scrollHeight - roll.scrollTop - roll.clientHeight > 4);
-    };
-    roll.onscroll = fade;
-    new ResizeObserver(fade).observe(roll);
-    enter(box, was, share);
-  }
-  // Each part rises in turn, the ring and bars fill, and the calendar opens from left to right.
-  function enter(box, was, share) {
-    const all = s => [...box.querySelectorAll(s)],
-      one = (part, s, delay) => all(s).forEach(e => arrive.play(part, e, RISE, { delay }));
-    one('today', ':scope>:is(.today,.off)', 60);
-    one('calendar', ':scope>:is(.lines,.heat,.by-day)', 180);
-    const cells = box.querySelector('.cells'), books = box.querySelector('.books');
-    if (cells) arrive.play(
-      'cells',
-      cells,
-      { clipPath: ['inset(-4px 100% -4px -4px)', 'inset(-4px)'] },
-      { delay: 260, duration: 1100 }
-    );
-    const ring = box.querySelector('.dial circle+circle'), to = 100 - share * 100;
-    if (ring && share) {
-      arrive.play('ring', ring, { strokeDashoffset: [100, to] }, { delay: 160, duration: 1100 });
-      if (was && was !== share) arrive.play(
-        `ring ${share}`,
-        ring,
-        { strokeDashoffset: [100 - was * 100, to] },
-        { duration: 700 }
-      );
-    }
-    if (books) arrive.play(
-      'books',
-      books,
-      books.matches('.beside')
-        ? [{ opacity: 0, transform: 'translateX(36px)' }, { opacity: 1, transform: 'none' }]
-        : RISE,
-      { delay: 120 }
-    );
-    all('.length i')
-      .slice(0, 16)
-      .forEach(
-        (b, i) =>
-          arrive.play(`bar ${i}`, b, { transform: ['scaleX(0)', 'none'] }, { delay: 240 + i * 40, duration: 900 })
-      );
+    squares();
   }
   time.load().catch(console.error).then(line);
   return {
     goals: () => goals,
     draw,
     line,
-    enter: () => {
-      draw();
-      time.load().catch(console.error);
-    }
+    open
   };
 }

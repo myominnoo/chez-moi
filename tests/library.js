@@ -128,9 +128,8 @@ async function library() {
     await state('Reading List');
     $('[data-status=later]').click();
     await until(() => $$('#shelf li').length === 1 && tile('River'), 'only the book in the list');
-    go('home');
-    await until(() => $('#home-later')?.textContent.includes('Reading List') && !$('#home-later').hidden, 'the list on the Reading page');
-    $('#home-later .open').click();
+    if ($('#now-strip').offsetHeight) return 'the reading cards show above a choice of books';
+    $('.open', tile('River')).click();
     await until(() => !$('#reader').hidden && / \/ /.test($('#pct').textContent), 'the pages of the book', 20000);
     await wait(900);
     $('#home').click();
@@ -173,13 +172,34 @@ async function library() {
     find.dispatchEvent(new Event('input', { bubbles: true }));
     await until(() => $$('#shelf li').length === 3, 'all books');
   });
-  for (const place of ['notes', 'organise', 'home']) {
-    await check(`${place} opens`, async () => {
-      const part = { notes: '#notes-page', organise: '#organise', home: '#home-page' }[place];
-      go(place);
-      await until(() => $(part).offsetHeight > 0, part);
-    });
-  }
+  await check('the current book and the time of today are above all the books', async () => {
+    go('all');
+    await until(() => $('#home-now h3')?.textContent === 'River' && $('#read-today .dial'), 'the two cards');
+    return $('#now-strip').offsetHeight > 0 && $('#now-strip').offsetHeight < innerHeight * .6 && $$('#shelf li').length === 3;
+  });
+  await check('the reading history opens in a large window', async () => {
+    $('#open-reading').click();
+    await until(() => $('#reading .heat'), 'the days');
+    const box = $('#reading'), wide = box.offsetWidth, tall = box.offsetHeight, inside = $('.cells').getBoundingClientRect().right <= box.getBoundingClientRect().right;
+    $('#reading [data-shut]').click();
+    $('#open-organise').click();
+    await until(() => $('#organise').open && $('#org-body').childNodes.length, 'Organise');
+    const same2 = [$('#organise').offsetWidth, $('#organise').offsetHeight];
+    press(']');
+    await until(() => $('[data-org=twins]').getAttribute('aria-pressed') === 'true', 'the next tab');
+    $('#organise').click();
+    return same([inside, same2, $('#organise').open, $('#reading').open], [true, [wide, tall], false, false]);
+  });
+  await check('Notes is a page of its own, and the address has it', async () => {
+    go('notes');
+    await until(() => $('#notes-page').offsetHeight > 0, 'the page');
+    const at = location.hash, name = document.title;
+    location.hash = '';
+    await until(() => $('#shelf').offsetHeight > 0, 'the books');
+    location.hash = 'notes';
+    await until(() => $('#notes-page').offsetHeight > 0, 'the page again');
+    return same([at, name, $('#status').offsetWidth], ['#notes', 'Notes · Chez Moi', 0]);
+  });
 }
 
 // The person's own notes. Obsidian has the same files, so each check also looks at the file.
@@ -190,8 +210,10 @@ async function ownNotes() {
   const mode = v => $(`#note-mode [value=${v}]`).click(), pick = async name => { await until(() => $('.menu-list:popover-open'), 'the menu'); $$('.menu-list:popover-open button').find(b => b.textContent.startsWith(name)).click(); };
   const seen = async t => { await until(() => row(t), t); row(t).click(); await until(() => $('#note-title').value === t, `the note ${t}`); };
   await put('Notes/Health/Tea.md', '---\ntags: [drink]\nplugin: keep me\n---\n# Tea\n\nSee [[Plan]] and `[[Plan]]`. #green/leaf\n\n- [ ] Buy tea\n- [x] Boil water\n  - Nested\n\n> [!note] Hot\n> Wait\n\n| A | B |\n|---|--:|\n| 1 | **2** |\n\n<img src=x onerror="window.bad=1"> [bad](javascript:window.bad=1) %%hidden%%\n');
+  // The list is read again when the page opens.
+  go('all');
+  await wait(100);
   go('notes');
-  $('[data-notes=mine]').click();
   await check('a new note is a file in the folder Notes', async () => {
     $('#note-new').click();
     await until(() => !$('#note-open').hidden && $('#note-title').value === 'New note', 'the new note');
@@ -281,17 +303,22 @@ async function ownNotes() {
     input(area, 'a\nb\nc');
     await until(async () => await body('Lines.md') === 'a\r\nb\r\nc', 'the file');
   });
-  await check('Edit shows the signs only in the line with the cursor', async () => {
-    input(area, '# Head\n**bold** [[Tea|drink]]\n- [ ] task');
-    const lines = $$('.line', area), signs = l => $$('.m', l).filter(m => m.offsetWidth).length;
-    area.setSelectionRange(9, 9);
-    const in2 = lines.map(signs);
-    area.setSelectionRange(1, 1);
-    const in1 = lines.map(signs);
+  await check('Edit shows a sign only when the cursor touches it', async () => {
+    input(area, '# Head\nab **bold** [[Tea|drink]]\n- [ ] task');
+    const lines = $$('.line', area), signs = at => { area.setSelectionRange(at, at); return lines.map(l => $$('.m', l).filter(m => m.offsetWidth).length); };
+    const got = [signs(0), signs(5), signs(8), signs(13), signs(24), signs(area.value.length)];
     area.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true, cancelable: true }));
     area.edit(area.selectionStart, area.selectionEnd, 'new');
     area.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }));
-    return same([in2, in1, area.value], [[0, 4, 0], [1, 0, 0], '# Head\n**bold** [[Tea|drink]]\n- [ ] task']);
+    return same([got, area.value], [[[1, 0, 0], [0, 0, 0], [0, 0, 0], [0, 2, 0], [0, 2, 0], [0, 0, 0]], '# Head\nab **bold** [[Tea|drink]]\n- [ ] task']);
+  });
+  await check('Backspace at the start of an item removes its sign', async () => {
+    input(area, 'a\n  - [ ] task');
+    area.setSelectionRange(10, 10);
+    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+    const now = area.value;
+    input(area, '[[Tea|drink]]\n- [ ] task');
+    return same(now, 'a\n  task');
   });
   await check('a click in Edit changes a task and follows a link', async () => {
     area.blur();
@@ -303,11 +330,12 @@ async function ownNotes() {
     await put('Notes/Lines.md', 'a\r\nb\r\nc');
     return task;
   });
-  await check('the third view has the full text and the Read view', async () => {
-    mode('both');
-    const both = $('.m', area).offsetWidth > 0 && view.offsetWidth > 0 && area.offsetWidth > 0;
-    mode('edit');
-    return both && view.offsetWidth === 0;
+  await check('a click on a note has no motion, and each row has one line', async () => {
+    const was = $('#note-title').value, b = $$('#note-list [data-note] button').find(b => $('b', b).textContent !== was), name = $('b', b).textContent;
+    b.click();
+    await until(() => $('#note-title').value === name, name);
+    const moves = $('#notes-page').getAnimations({ subtree: true }).filter(a => !(a instanceof CSSTransition));
+    return same([moves.length, b.children.length, b.offsetHeight <= 40, $$('#note-mode button').length], [0, 1, true, 2]);
   });
   await check('the AI suggests a clearer text, and only a click uses it', async () => {
     const real = window.fetch, said = [], was = area.value;
@@ -325,6 +353,12 @@ async function ownNotes() {
       input(area, `We commence. [[Tea]]\n\n${code}\n${far} [[Lost]]`);
       $('#note-ai').click();
       await until(() => !$('#refine-use').disabled, 'the suggestion');
+      const about = $('#refine-about').textContent;
+      $('#refine-style [value=fix]').click();
+      const other = $('#refine-about').textContent;
+      $('#refine-style [value=ste]').click();
+      await until(() => !$('#refine-use').disabled, 'the suggestion');
+      if (about === other || !other.includes('spelling')) return 'the window does not tell what a choice does';
       const shown = [$('#refine-out ins').textContent, $('#refine-out del').textContent], before = area.value.startsWith('We commence.');
       $('#refine-use').click();
       return same([shown, before, area.value === `We start. [[Tea]]\n\n${code}\n${far} [[Lost]]`, said[0].includes('Use the active voice'), $('#refine-say').textContent.includes('kept one part')], [['start.', 'commence. '], true, true, true, true]);
@@ -334,16 +368,21 @@ async function ownNotes() {
     const at = () => $('#side-nav [data-place][aria-current=true]')?.dataset.place, tap = k => { document.activeElement?.blur(); press(k); }, now = () => $('#notes-page').dataset.mode;
     tap('v');
     const read = now();
-    tap('d');
-    const both = now();
     tap('e');
+    const edit = now();
+    tap('3');
+    const books = at();
     tap(']');
-    const books = $('[data-notes=books]').getAttribute('aria-pressed');
+    const status = $('[data-status=later]').getAttribute('aria-pressed');
     tap('[');
-    tap('5');
-    const all = at();
-    tap('6');
-    return same([read, both, now(), books, all, at()], ['read', 'both', 'edit', 'true', 'all', 'notes']);
+    tap('g');
+    const org = $('#organise').open;
+    $('#organise').close();
+    tap('r');
+    const past = $('#reading').open;
+    $('#reading').close();
+    tap('4');
+    return same([read, edit, books, status, org, past, at()], ['read', 'edit', 'all', 'true', true, true, 'notes']);
   });
   await check('the folders of the list open and close, and the search looks in all of them', async () => {
     if (narrow) $('#note-close').click();
@@ -356,8 +395,9 @@ async function ownNotes() {
     input($('#find'), '');
     await until(() => dir(), 'the folders');
     $('#note-fold').click();
-    const open = rows();
-    return same([all, shut, kept, found, open], [4, 3, ['Health'], 1, 4]);
+    const none = rows();
+    $('#note-fold').click();
+    return same([all, shut, kept, found, none, rows()], [4, 3, ['Health'], 1, 3, 4]);
   });
   await check('a note moves to a folder, and Archive can be undone', async () => {
     await seen('Other');
@@ -415,13 +455,24 @@ async function ownNotes() {
     await until(() => $('#note-title').value === 'Tea' && $('#notes-page').offsetHeight > 0, 'the open note');
     return $('#find').value === '';
   });
-  await check('the highlights of books have their own tab', async () => {
-    $('[data-notes=books]').click();
-    await until(() => $('#all-notes').textContent.startsWith('Notes from books'), 'the other tab');
-    const hidden = $('#notes-page').hidden;
-    $('[data-notes=mine]').click();
+  await check('the highlights of books are a folder in the list', async () => {
     document.activeElement.blur();
-    return hidden;
+    // The app finds the notes file of a book when the book opens.
+    await openBook('The Quiet Lamp');
+    await wait(900);
+    $('#home').click();
+    await until(() => !$('#library').hidden && $('#reader').hidden, 'the library');
+    go('notes');
+    if (narrow && !$('#note-open').hidden) $('#note-close').click();
+    await until(() => $('#note-list [data-marks] button'), 'the book');
+    $('#note-list [data-marks] button').click();
+    await until(() => $('#marks-in .note'), 'the highlights');
+    const got = [$('#marks-title').textContent, $('#marks-in').textContent.includes('An old sentence'), $('#note-open').hidden];
+    if (narrow) $('#marks-close').click();
+    row('Tea').click();
+    await until(() => !$('#note-open').hidden && $('#note-marks').hidden, 'the note');
+    document.activeElement.blur();
+    return same(got, ['The Quiet Lamp', true, true]);
   });
 }
 

@@ -1,9 +1,10 @@
-// The page "My notes": the list of the notes, and one open note with its editor and its Read view.
+// The page Notes: the list of the notes, and one open note with its editor and its Read view. The list also has the highlights of the books.
 import { $, $$, count, el, icon } from '../../core/dom.js';
 import { dirOf, fold, join, nameOf } from '../../core/disk.js';
 import { enter } from '../../core/frame.js';
 import { noteLink } from '../../core/obsidian.js';
 import { mod, named } from '../../core/shortcuts.js';
+import { cards } from './library.js';
 import { button, trouble as report } from '../../core/ui.js';
 import { flip, glide, menu, place } from '../../lib/shared-ui/js/index.js';
 import { liveEditor } from './live.js';
@@ -32,12 +33,12 @@ function lines(a, has, sign) {
   type(a, from, to, next);
   if (all.length > 1) a.setSelectionRange(from, from + next.length);
 }
-const when = t => { const d = new Date(t), today = d.toDateString() === new Date().toDateString(); return today ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric', ...d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' } }); };
+const BOOKS = '//books', natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
-// openBook(path) opens a book of the Library. steps() shows how to make the home folder a vault. show() goes to this page.
-export function initNotePage({ folder, toast, openBook, steps, show: reveal, refine }) {
+// openBook(path) opens a book of the Library. steps() shows how to make the home folder a vault. show() goes to this page. marks() gives the highlights of all books, and openMark(book, id) opens one.
+export function initNotePage({ folder, toast, openBook, steps, show: reveal, refine, marks, openMark }) {
   const page = $('#notes-page'), area = $('#note-area'), view = $('#note-read'), title = $('#note-title');
-  let cur = null, q = '', timer, saving = Promise.resolve(), mode = localStorage[MODE] || 'read', urls = [], shown = [], drawn = '';
+  let cur = null, q = '', timer, saving = Promise.resolve(), mode = localStorage[MODE] === 'read' ? 'read' : 'edit', marked = [], from = null, urls = [], shown = [], drawn = '';
   // The folders that are closed in the list.
   const shut = new Set((() => { try { return JSON.parse(localStorage[SHUT] || '[]'); } catch { return []; } })());
   const on = () => !page.hidden;
@@ -101,6 +102,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   async function open(path, { edit = false } = {}) {
     if (cur?.path === path) { unfold(dirOf(path)); draw(); return page.classList.add('open'); }
     await flush();
+    from = null;
+    $('#note-marks').hidden = true;
     const raw = await book.read(path), draft = drafts()[path];
     if (raw == null) { toast('That note is not in the folder now.'); return book.refresh(); }
     const text = raw.replace(/\r\n/g, '\n');
@@ -119,11 +122,23 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     below();
     unfold(cur.dir);
     draw();
-    enter($('#note-in'));
     if (draft) flush();
+  }
+  // The highlights of one book, in the place of a note.
+  async function openMarks(id) {
+    await flush();
+    cur = null;
+    from = id;
+    page.classList.add('open');
+    $('#note-open').hidden = $('#note-none').hidden = true;
+    $('#note-marks').hidden = false;
+    $('#marks-in').scrollTop = 0;
+    draw();
   }
   function close() {
     if (cur) { flush(); cur = null; }
+    from = null;
+    $('#note-marks').hidden = true;
     page.classList.remove('open');
     $('#note-open').hidden = true;
     $('#note-none').hidden = false;
@@ -135,7 +150,6 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     $$('#note-mode button').forEach(b => b.setAttribute('aria-pressed', b.value === now));
     $('#note-edit').hidden = now === 'read';
     view.hidden = now === 'edit';
-    area.classList.toggle('source', now === 'both');
     suggest();
     reading();
   }
@@ -169,10 +183,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     picture: (src, name) => pictures(urls)(src, name),
     check(n) { area.change(toggle(area.value, n)); reading(); },
   };
-  let soon;
   const sign = name => { const s = el('span'); s.innerHTML = icon(name); return s.firstChild; };
   function reading() {
-    clearTimeout(soon);
     if (view.hidden || !cur) return;
     const { scrollTop } = view;
     urls.forEach(u => URL.revokeObjectURL(u));
@@ -237,9 +249,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     },
     check: n => how.check(n),
   });
-  area.addEventListener('input', () => { changed(); suggest(); clearTimeout(soon); if (!view.hidden) soon = setTimeout(reading, 120); });
-  // With the two views, the text at the right follows the text at the left.
-  area.addEventListener('scroll', () => { if (page.dataset.mode === 'both') view.scrollTop = area.scrollTop / Math.max(1, area.scrollHeight - area.clientHeight) * (view.scrollHeight - view.clientHeight); }, { passive: true });
+  area.addEventListener('input', () => { changed(); suggest(); });
   area.onblur = () => { setTimeout(() => suggest(), 150); flush(); };
   area.addEventListener('click', () => suggest());
   const popup = el('div', 'picker menu-list'), options = () => [...popup.children];
@@ -286,6 +296,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     }
     const { selectionStart: s, selectionEnd: to, value: v } = area, from = v.lastIndexOf('\n', s - 1) + 1, m = /^(\s*)(?:([-*+]) (\[[ xX]\] )?|(\d+)([.)]) |(> ?))/.exec(v.slice(from, s));
     if (!m || e.metaKey || e.ctrlKey || e.altKey) return;
+    // At the start of the text of an item, Backspace removes the sign of the item.
+    if (e.key === 'Backspace' && s === to && from + m[0].length === s) { e.preventDefault(); return type(area, from + (m[1]?.length || 0), s, ''); }
     // Enter starts the next item of a list. In an empty item, it ends the list. Tab moves an item to the right.
     if (e.key === 'Enter' && !e.shiftKey && s === to) {
       e.preventDefault();
@@ -318,7 +330,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-open').addEventListener('keydown', e => {
     if (!mod(e)) return;
     const way = wayOf(e), tool = writes() && TOOLS.find(t => t[2] === way);
-    const act = tool ? () => { tool[3](area); suggest(); } : { 'Mod+E': () => turn(writes() ? 'read' : 'edit'), 'Mod+Shift+E': () => turn(page.dataset.mode === 'both' ? 'edit' : 'both'), 'Mod+J': improve, 'Mod+S': flush }[way];
+    const act = tool ? () => { tool[3](area); suggest(); } : { 'Mod+E': () => turn(writes() ? 'read' : 'edit'), 'Mod+J': improve, 'Mod+S': flush }[way];
     if (!act) return;
     e.preventDefault();
     e.stopPropagation();
@@ -336,11 +348,30 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   function noteRow(n) {
     const li = el('li'), b = el('button');
     li.dataset.path = li.dataset.note = n.path;
-    b.append(el('b', '', n.title), el('span', '', n.brief || 'No text'), el('small', '', [when(n.time), q && n.dir].filter(Boolean).join(' · ')));
+    b.append(el('b', '', n.title));
+    b.title = n.dir ? `${n.title} (${n.dir})` : n.title;
     b.onclick = () => open(n.path).catch(trouble);
     li.append(b);
     return li;
   }
+  // The last folder has the highlights, with one row for each book.
+  function bookRows(list) {
+    if (!list.length) return [];
+    const li = el('li', 'dir'), head = el('div'), b = el('button'), isOpen = !!q || !shut.has(BOOKS);
+    li.dataset.path = BOOKS;
+    b.append(sign('chevron-right'), el('b', '', 'From books'), el('small', '', list.length));
+    b.setAttribute('aria-expanded', isOpen);
+    b.onclick = () => toggleDir(BOOKS, BOOKS);
+    head.append(b);
+    li.append(head);
+    if (isOpen) {
+      const ul = el('ul');
+      ul.append(...list.map(m => { const row = el('li'), go = el('button'); row.dataset.path = row.dataset.marks = m.id; go.append(el('b', '', m.title)); go.title = m.title; go.onclick = () => openMarks(m.id).catch(trouble); row.append(go); return row; }));
+      li.append(ul);
+    }
+    return [li];
+  }
+  const toggleDir = (d, path) => { if (!shut.delete(d)) shut.add(d); keepShut(); draw(); $(`#note-list [data-path="${CSS.escape(path)}"] button`)?.focus(); };
   // The folders come first, then the notes. A closed folder makes no rows.
   function level(base, list, dirs) {
     const under = dirs.filter(d => dirOf(d) === base).map(d => {
@@ -348,7 +379,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
       li.dataset.path = `${d}/`;
       b.append(sign('chevron-right'), el('b', '', nameOf(d)), el('small', '', inside.length || ''));
       b.setAttribute('aria-expanded', isOpen);
-      b.onclick = () => { if (!shut.delete(d)) shut.add(d); keepShut(); draw(); $(`#note-list [data-path="${CSS.escape(`${d}/`)}"] button`)?.focus(); };
+      b.onclick = () => toggleDir(d, `${d}/`);
       plus.append(sign('file-plus'));
       plus.title = `New note in ${nameOf(d)}`;
       plus.setAttribute('aria-label', plus.title);
@@ -362,17 +393,21 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   function draw() {
     if (!on()) return;
-    const all = book.all(), dirs = book.dirs(), list = q ? all.filter(n => has(n, wordsOf(q))) : all;
-    const face = JSON.stringify([list.map(n => [n.path, n.time, n.brief]), !q && [dirs, [...shut]]]);
+    const all = book.all(), dirs = book.dirs(), words = wordsOf(q), list = (q ? all.filter(n => has(n, words)) : [...all]).sort((a, b) => natural(a.title, b.title));
+    const found = marked.map(m => ({ ...m, notes: m.notes.filter(n => words.every(w => fold(`${m.title} ${n.quote} ${n.note || ''}`).includes(w))) })).filter(m => m.notes.length).sort((a, b) => natural(a.title, b.title));
+    const face = JSON.stringify([list.map(n => [n.path, n.title]), found.map(m => [m.id, m.title]), !q && dirs, [...shut], !!q]);
     if (face !== drawn) {
       drawn = face;
-      flip($('#note-list'), 'path', () => $('#note-list').replaceChildren(...q ? list.map(noteRow) : level('', list, dirs)));
+      flip($('#note-list'), 'path', () => $('#note-list').replaceChildren(...q ? list.map(noteRow) : level('', list, dirs), ...bookRows(found)));
     }
-    for (const li of $$('#note-list [data-note]')) li.firstChild.setAttribute('aria-current', li.dataset.note === cur?.path);
-    $('#note-fold').disabled = !!q || !dirs.length;
-    $('#note-empty').hidden = list.length > 0;
+    for (const li of $$('#note-list :is([data-note],[data-marks])')) li.firstChild.setAttribute('aria-current', li.dataset.note ? li.dataset.note === cur?.path : li.dataset.marks === from);
+    const m = from && (found.find(m => m.id === from) || marked.find(m => m.id === from));
+    if (m) { $('#marks-title').textContent = m.title; $('#marks-in').replaceChildren(...cards(m, openMark)); }
+    $('#note-fold').disabled = !!q || !dirs.length && !found.length;
+    $('#note-empty').hidden = list.length + found.length > 0;
     $('#note-empty').textContent = all.length ? 'No notes match.' : 'There are no notes yet.';
   }
+  const loadMarks = () => marks().then(list => { marked = list; draw(); });
   $('#note-list').onkeydown = e => {
     if (mod(e) || e.shiftKey || e.altKey) return;
     const all = $$('#note-list button:not(.plus)'), at = all.indexOf(e.target.closest('button')), b = all[at], isOpen = b?.getAttribute('aria-expanded');
@@ -382,7 +417,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     act();
   };
   // Closes all the folders, or opens them all when they are closed.
-  $('#note-fold').onclick = () => { const dirs = book.dirs(), some = dirs.some(d => !shut.has(d)); shut.clear(); if (some) dirs.forEach(d => shut.add(d)); keepShut(); draw(); };
+  $('#note-fold').onclick = () => { const dirs = [...book.dirs(), BOOKS], some = dirs.some(d => !shut.has(d)); shut.clear(); if (some) dirs.forEach(d => shut.add(d)); keepShut(); draw(); };
   const newDir = () => ask('New folder', '', async d => { await book.addDir(d); unfold(d); draw(); });
   $('#note-newdir').onclick = async () => { if (await folder.ready()) newDir(); };
   async function add(name = 'New note', text = '', start = false, dir = '') {
@@ -395,7 +430,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   const fresh = () => add(undefined, '', true).catch(trouble);
   $('#note-new').onclick = $('#note-first').onclick = fresh;
-  $('#note-close').onclick = () => { const path = cur?.path; close(); $(`#note-list [data-path="${CSS.escape(path || '')}"] button`)?.focus(); };
+  $('#note-close').onclick = $('#marks-close').onclick = () => { const path = cur?.path || from; close(); $(`#note-list [data-path="${CSS.escape(path || '')}"] button`)?.focus(); };
   const toMove = () => ask('Move to a folder', cur.dir, d => rename(join(d, nameOf(cur.path))), true);
   $('#note-more').onclick = e => menu(e.currentTarget, {
     label: 'This note',
@@ -473,6 +508,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
       return;
     }
     draw();
+    loadMarks().catch(console.warn);
     listen().catch(console.warn);
     if (first) { enter($('#note-side'), $('#note-main')); await refresh(); }
   }
@@ -495,7 +531,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   return {
     show, go, book,
     // The keys of this page, when the person does not write.
-    keys: { n: () => fresh(), 'shift+n': () => $('#note-newdir').click(), e: () => { if (cur) turn('edit'); }, v: () => { if (cur) turn('read'); }, d: () => { if (cur) turn('both'); }, m: () => { if (cur) toMove(); }, i: () => { if (cur) improve(); } },
+    keys: { n: () => fresh(), 'shift+n': () => $('#note-newdir').click(), e: () => { if (cur) turn('edit'); }, v: () => { if (cur) turn('read'); }, m: () => { if (cur) toMove(); }, i: () => { if (cur) improve(); } },
     put: put_in, add: fresh, refresh: () => refresh(),
     // The notes for the search in all books.
     find: words => words ? book.all().filter(n => has(n, wordsOf(words))) : [],

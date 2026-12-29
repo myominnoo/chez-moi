@@ -43,7 +43,6 @@
     <symbol id="i-book-a" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/></symbol>
     <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
     <symbol id="i-highlighter" viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></symbol>
-    <symbol id="i-columns-2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></symbol>
     <symbol id="i-chevrons-down-up" viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></symbol>
     <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
     <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
@@ -64,6 +63,7 @@
 
 <main id="library" class="frame">
   <div id="shelf-scroll" class="scroll">
+    <section id="now-strip" aria-label="Reading" hidden><div id="home-now"></div><div id="read-today"></div></section>
     <section id="empty" hidden>
       <h2>Your library is empty</h2>
       <p>Drop an EPUB or PDF anywhere on this page, or add one. Your books, notes and reading places stay in the Library folder of Chez Moi.</p>
@@ -73,7 +73,7 @@
     <p id="none" class="soft" role="status" hidden></p>
     <section id="found-notes" hidden></section>
     <section id="all-notes" hidden></section>
-    <section id="notes-page" aria-label="My notes" hidden>
+    <section id="notes-page" aria-label="Notes" hidden>
       <div id="notes-need" hidden><p></p><button class="solid"></button></div>
       <div id="notes-in">
         <div id="note-side">
@@ -83,8 +83,9 @@
         </div>
         <div id="note-main">
           <div id="note-none"><p class="soft">Select a note, or write a new one. Obsidian shows the same notes.</p><button id="note-first" class="quiet"><svg><use href="#i-file-plus"/></svg>New note</button></div>
+          <div id="note-marks" hidden><div class="top"><button id="marks-close" aria-label="Back to the list" title="Back to the list"><svg><use href="#i-chevron-left"/></svg></button><h2 id="marks-title"></h2></div><div id="marks-in"></div></div>
           <div id="note-open" hidden>
-            <div id="note-head"><button id="note-close" aria-label="Back to the list" title="Back to the list"><svg><use href="#i-chevron-left"/></svg></button><input id="note-title" aria-label="Title" autocomplete="off"><span id="note-say" role="status"></span><div id="note-mode" class="seg" role="group" aria-label="View"><button value="read" data-keys="V" aria-label="Read" title="Read"><svg><use href="#i-book-open"/></svg></button><button value="edit" data-keys="E" aria-label="Edit" title="Edit"><svg><use href="#i-pencil"/></svg></button><button value="both" data-keys="D" aria-label="Edit and Read side by side" title="Edit and Read side by side"><svg><use href="#i-columns-2"/></svg></button></div><button id="note-ai" data-keys="I" aria-label="Clearer text with AI" title="Clearer text with AI"><svg><use href="#i-sparkles"/></svg></button><button id="note-more" aria-label="More for this note" title="More"><svg><use href="#i-ellipsis-vertical"/></svg></button></div>
+            <div id="note-head"><button id="note-close" aria-label="Back to the list" title="Back to the list"><svg><use href="#i-chevron-left"/></svg></button><input id="note-title" aria-label="Title" autocomplete="off"><span id="note-say" role="status"></span><div id="note-mode" class="seg" role="group" aria-label="View"><button value="read" data-keys="V" aria-label="Read" title="Read"><svg><use href="#i-book-open"/></svg></button><button value="edit" data-keys="E" aria-label="Edit" title="Edit"><svg><use href="#i-pencil"/></svg></button></div><button id="note-ai" data-keys="I" aria-label="Clearer text with AI" title="Clearer text with AI"><svg><use href="#i-sparkles"/></svg></button><button id="note-more" aria-label="More for this note" title="More"><svg><use href="#i-ellipsis-vertical"/></svg></button></div>
             <div id="note-clash" role="alert" hidden></div>
             <div id="note-in">
               <div id="note-edit"><div id="note-tools" role="toolbar" aria-label="Format"></div><div id="note-area" role="textbox" aria-multiline="true" tabindex="0" aria-label="Text of the note" data-placeholder="Write here. Type [[ to link to a note or a book." spellcheck="true"></div></div>
@@ -95,18 +96,13 @@
         </div>
       </div>
     </section>
-    <section id="home-page" aria-label="Reading" hidden><h2>Reading</h2><div id="home-in"><div id="home-now"></div><div id="home-also" class="covers" hidden></div><div id="home-later" class="covers" hidden></div><div id="time-body"></div></div></section>
-    <section id="organise" aria-label="Organise" hidden><h2>Organise</h2><div id="org-body"></div></section>
   </div>
   <nav id="side-nav" class="g" aria-label="Main">
     <h1><a class="brand" href="../" title="Go to Chez Moi"><img src="../icons/icon-192.png" alt="" width="38" height="38"><span class="mark">Chez <b>Moi</b></span></a></h1>
     <a href="../" data-keys="1"><svg aria-hidden="true"><use href="#i-house"/></svg>Home</a>
     <a href="../#folders" data-keys="2"><svg aria-hidden="true"><use href="#i-folder"/></svg>Folders</a>
-    <button data-home data-keys="3" class="on"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</button>
-    <button class="sub" data-place="home" data-keys="4"><svg><use href="#i-book-open"/></svg>Reading<b id="streak" class="count" hidden></b></button>
-    <button class="sub" data-place="all" data-keys="5"><svg><use href="#i-files"/></svg>All books</button>
-    <button class="sub" data-place="notes" data-keys="6"><svg><use href="#i-notebook-pen"/></svg>Notes</button>
-    <button class="sub" data-place="organise" data-keys="7"><svg><use href="#i-wand-sparkles"/></svg>Organise<b id="org-count" hidden></b></button>
+    <button data-place="all" data-keys="3" data-app="library"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</button>
+    <button data-place="notes" data-keys="4" data-app="notes"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Notes</button>
     <section id="folder" aria-label="Library folder">
       <h2>Subjects</h2>
       <div id="folder-scroll"><ul id="folder-dirs"></ul></div>
@@ -119,11 +115,10 @@
     <button id="b-menu" class="g" aria-label="Menu" title="Menu" aria-controls="side-nav" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
     <a id="brand-top" class="brand" href="../" aria-label="Go to Chez Moi" title="Go to Chez Moi"><img src="../icons/icon-192.png" alt="" width="44" height="44"></a>
     <div id="status" class="g cap" role="group" aria-label="Show"><button data-status="all">All</button><button data-status="later">Reading List</button><button data-status="reading">Reading</button><button data-status="done">Finished</button></div>
-    <div id="org-tabs" class="g cap" role="group" aria-label="Organise" hidden><button data-org="review"><svg><use href="#i-list-checks"/></svg><span>To review</span></button><button data-org="twins"><svg><use href="#i-files"/></svg><span>Duplicates</span></button><button data-org="archived"><svg><use href="#i-archive"/></svg><span>Archive</span></button><button data-org="past"><svg><use href="#i-history"/></svg><span>History</span></button></div>
-    <div id="note-tabs" class="g cap" role="group" aria-label="Notes" hidden><button data-notes="mine"><svg><use href="#i-notebook-pen"/></svg><span>My notes</span></button><button data-notes="books"><svg><use href="#i-highlighter"/></svg><span>From books</span></button></div>
     <label data-keys="Mod+F" id="find-box" class="g firm cap"><svg><use href="#i-search"/></svg><input id="find" type="search" aria-label="Search books and notes" placeholder="Search"></label>
     <div class="g cap"><p id="ai-line" role="status" hidden><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span></span></p><a id="open-obsidian" data-obsidian data-keys="O" href="obsidian://open" aria-label="Open Obsidian"><svg><use href="#i-notebook-pen"/></svg></a><button data-settings data-keys="Mod+," aria-label="Settings" title="Settings"><svg><use href="#i-settings"/></svg></button><button data-light data-keys="L" aria-label="Change light" title="Change light"></button></div>
     <label class="pick g" title="Sort books"><svg><use href="#i-arrow-up-down"/></svg><select id="sort" aria-label="Sort books"><option value="recent">Recently read</option><option value="title">Title</option><option value="author">Author</option><option value="subject">Subject</option></select></label>
+    <button id="open-organise" class="g" data-keys="G" aria-label="Organise the books" title="Organise the books"><svg><use href="#i-wand-sparkles"/></svg><b id="org-count" hidden></b></button>
     <button id="add" data-keys="Mod+O" class="g" data-pick aria-label="Add book" title="Add books"><svg><use href="#i-plus"/></svg></button>
   </div>
   <div id="org-bar" class="g firm" role="status" hidden><span id="org-say"></span><button id="org-stop" class="quiet" hidden><svg><use href="#i-square"/></svg>Stop</button><button id="org-do" class="solid"><svg><use href="#i-folder-pen"/></svg>Rename and file</button></div>
@@ -228,12 +223,22 @@
   <small class="soft"></small>
   <div class="ends"><button type="button" id="note-folder-no" class="quiet">Cancel</button><button class="solid">Save</button></div>
 </form></dialog>
-<dialog id="refine" class="dialog" aria-labelledby="refine-title">
-  <div class="head"><h2 id="refine-title"></h2><button type="button" id="refine-x" aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
-  <div id="refine-style" class="seg" role="group" aria-label="Type of change"><button type="button" value="ste">ASD-STE100</button><button type="button" value="plain">Plain English</button><button type="button" value="fix">Corrections only</button></div>
+<dialog id="refine" class="dialog window" aria-labelledby="refine-title">
+  <div class="bar"><h2 id="refine-title"></h2><button type="button" data-shut aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div id="refine-style" class="tabs" role="group" aria-label="Type of change"><button type="button" value="ste">ASD-STE100</button><button type="button" value="plain">Plain English</button><button type="button" value="fix">Fix mistakes</button></div>
+  <p id="refine-about" class="soft"></p>
   <div id="refine-out" tabindex="0" aria-label="Suggested text"></div>
   <p id="refine-say" class="soft" role="status"></p>
   <div class="ends"><button type="button" id="refine-setup" class="quiet" hidden>Set up AI</button><button type="button" id="refine-no" class="quiet">Cancel</button><button type="button" id="refine-use" class="solid" disabled>Use this text</button></div>
+</dialog>
+<dialog id="organise" class="dialog window" aria-labelledby="org-title">
+  <div class="bar"><h2 id="org-title" tabindex="-1" autofocus>Organise</h2><button type="button" data-shut aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div id="org-tabs" class="tabs" role="group" aria-label="Organise"><button type="button" data-org="review"><svg><use href="#i-list-checks"/></svg><span>To review</span></button><button type="button" data-org="twins"><svg><use href="#i-files"/></svg><span>Duplicates</span></button><button type="button" data-org="archived"><svg><use href="#i-archive"/></svg><span>Archive</span></button><button type="button" data-org="past"><svg><use href="#i-history"/></svg><span>History</span></button></div>
+  <div id="org-body"></div>
+</dialog>
+<dialog id="reading" class="dialog window" aria-labelledby="reading-title">
+  <div class="bar"><h2 id="reading-title" tabindex="-1" autofocus>Reading history</h2><button type="button" data-shut aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div id="time-body"></div>
 </dialog>
 <dialog id="send" class="dialog" aria-labelledby="send-title">
   <div class="head"><h2 id="send-title">Put in a note</h2><button type="button" id="send-no" aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>

@@ -262,8 +262,7 @@ function leave() {
   book?.close();
   book = bookId = null;
   reader.shown = null;
-  document.title = 'Library · Chez Moi';
-  if (location.hash) history.replaceState(null, '', location.pathname);
+  library.address();
   const show = () => {
     if (book || opening !== job) return;
     $('#reader').hidden = true;
@@ -361,7 +360,7 @@ function scale() {
 }
 // The tab before or after, in the tabs at the top of the page.
 function tab(by) {
-  const all = $$(':is(#status,#org-tabs,#note-tabs):not([hidden]) button'), at = all.findIndex(b => b.getAttribute('aria-pressed') === 'true');
+  const all = $$('#status:not([hidden]) button'), at = all.findIndex(b => b.getAttribute('aria-pressed') === 'true');
   all[(at + by + all.length) % all.length]?.click();
 }
 function peek(n) {
@@ -492,9 +491,8 @@ function keys(e) {
   if ($('dialog[open]:not(#settings)')) return;
   // The shortcuts of all pages. The rest is for an open book.
   if (common(e, { panel: setup, add: adding.open, book: !!book, more: {
-    ...Object.fromEntries(['home', 'all', 'notes', 'organise'].map((place, i) => [4 + i, () => $(`#side-nav [data-place=${place}]`).click()])),
-    '[': () => tab(-1), ']': () => tab(1), ...library.place() === 'notes' && !$('#notes-page').hidden && notepage.keys
-  }, go: [() => visit('../'), () => visit('../#folders'), () => $('[data-home]').click()] })) return;
+    ...library.place() === 'notes' ? notepage.keys : { '[': () => tab(-1), ']': () => tab(1), r: goalpage.open, g: () => organise.open() }
+  }, go: [() => visit('../'), () => visit('../#folders'), ...['all', 'notes'].map(place => () => $(`#side-nav [data-place=${place}]`).click())] })) return;
   if (setup.isOpen || !book) return;
   if (mod(e)) {
     act = { '+': () => resize(1), '=': () => resize(1), '-': () => resize(-1), 0: () => resize(0) }[key];
@@ -557,12 +555,17 @@ addEventListener('pagehide', save);
 const route = () => {
   const id = location.hash.slice(1);
   if (lock.on && id !== bookId) return history.pushState(null, '', '#' + bookId);
-  if (id) {
+  if (id === 'notes') {
+    library.go({ place: 'notes' });
+    if (!$('#reader').hidden) leave();
+  } else if (id) {
     if (id !== bookId) {
       save();
       openBook(id);
     }
   } else if (!$('#reader').hidden) leave();
+  // An empty address after “#notes” is the Library.
+  else if (started && library.place() === 'notes') library.go({ place: 'all' });
 };
 addEventListener('hashchange', route);
 
@@ -586,11 +589,15 @@ const folder = initFolder({
     await notepage.refresh();
     if (!book) {
       await library.refresh();
-      if (!$('#organise').hidden) organise.draw();
+      organise.again();
     }
   }
 });
 shelf.use(folder);
+const openMark = (id, note) => {
+  wanted = { book: id, note };
+  location.hash = id;
+};
 const library = initLibrary({
   notepage: () => notepage,
   timepage: () => goalpage,
@@ -603,10 +610,7 @@ const library = initLibrary({
   }),
   openId: id => location.hash = id,
   savedNotes: () => notes.all(),
-  openNote: (id, note) => {
-    wanted = { book: id, note };
-    location.hash = id;
-  }
+  openNote: openMark
 });
 // The person's own notes, and their connection to the open book.
 const notepage = initNotePage({
@@ -614,10 +618,11 @@ const notepage = initNotePage({
   toast,
   openBook: path => { const f = folder.info(path); if (f) folder.open(f).catch(fail); },
   steps: () => setup.open('apps'),
+  marks: library.marks,
+  openMark,
   refine: initRefine({ toast, model: () => chat.chosen(), setup: () => setup.open('ai') }),
   show: () => {
-    localStorage.chezMoiNotesTab = 'mine';
-    library.go({ place: 'notes', notes: 'mine' });
+    library.go({ place: 'notes' });
     if (book) $('#home').click();
   },
 });
@@ -726,7 +731,7 @@ const organise = initOrganise({
   chat,
   toast,
   picture: f => library.face(f),
-  openPath: f => folder.open(f).catch(e => {
+  openPath: f => $('#organise').close() || folder.open(f).catch(e => {
     console.error(e);
     toast(e.name === 'NotFoundError' ? 'That file has moved. Rescan the folder.' : e.message);
   })
@@ -800,8 +805,7 @@ async function addFiles(files, { here, show } = {}) {
       had = got.filter(g => g.had);
     if (show && got.length === 1) return folder.open(folder.info(got[0].path));
     if (fresh.length) {
-      if (!book) library.go({ place: 'organise', status: 'all' });
-      organise.tab('review');
+      if (!book) organise.open('review');
       await organise.arrive(fresh);
     }
     if (had.length) toast(
@@ -885,7 +889,7 @@ library.refresh().catch(fail);
 route();
 started = true;
 glide($('#status'), '[aria-pressed=true]');
-glide($('#note-tabs'), '[aria-pressed=true]');
+$('#open-organise').onclick = () => organise.open();
 glide($('#side-tabs>div'), '[aria-pressed=true]');
 glide($('#side-nav'), '[data-place][aria-current=true]');
 glide($('#folder-scroll'), '[aria-current=true]');

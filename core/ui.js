@@ -42,3 +42,9 @@ export const line = (sign, text, small) => {
   li.append(icon(sign), s);
   return li;
 };
+// A large window closes with its button, and with a click outside it.
+export function closable(win) {
+  win.querySelector('[data-shut]').onclick = () => win.close();
+  win.addEventListener('click', e => { if (e.target === win) win.close(); });
+  return win;
+}

@@ -1,5 +1,5 @@
-// The editor of a note. It shows Markdown as the reader sees it, and only the line with the cursor shows its signs.
-// Each line is one element, and its text is always the full Markdown of that line. CSS hides the signs in the other lines.
+// The editor of a note. It shows Markdown as the reader sees it, also while a person writes. Signs show only where the cursor touches them.
+// Each line is one element, and its text is always the full Markdown of that line. CSS hides the other signs.
 // Thus a place in the page is always a place in the text, and the file never changes because of the view.
 // The element operates like a text field: value, selectionStart, selectionEnd, setSelectionRange, and the event "input".
 import { el } from '../../core/dom.js';
@@ -127,14 +127,24 @@ export function liveEditor(box, how) {
     for (let i = 0; i < L.length - 1; i++) starts.push(starts[i] + L[i].length + 1);
     box.classList.toggle('empty', !text);
   }
-  // Shows the signs in the lines of the selection. Without the focus, all lines are as in Read.
+  // Shows the signs that the cursor touches: of one bold word, of one link, or at the start of the line.
+  // A code block, the properties, and the row of a table show all their signs. Without the focus, there are no signs.
   function mark() {
-    const on = new Set();
-    if (focused()) {
-      const a = lineAt(s), b = lineAt(e), groups = new Set();
-      for (let i = a; i <= b; i++) { on.add(lines[i].dom); if (lines[i].group) groups.add(lines[i].group); }
-// In a table, only the row with the cursor shows its signs, and the line of dashes shows too.
-      if (groups.size) for (const l of lines) if (groups.has(l.group) && !/^row( top)?$/.test(l.kind)) on.add(l.dom);
+    const on = new Set(), i = lineAt(s), l = lines[i], m = lines[lineAt(e)];
+    if (focused() && (l === m || l.group && l.group === m.group)) {
+      if (l.group && !/^row( top)?$/.test(l.kind)) { for (const x of lines) if (x.group === l.group && !/^row( top)?$/.test(x.kind)) on.add(x.dom); }
+      else if (l.group || l.kind === 'rule') { if (l === m) on.add(l.dom); }
+      else if (s === e) {
+        const at = s - starts[i], r = document.createRange();
+        r.setStart(l.dom, 0);
+        const from = x => { r.setEndBefore(x); return r.toString().length; }, box = l.dom.querySelector(':scope>.box');
+        for (const x of l.dom.querySelectorAll('.m')) {
+          const part = x.parentNode === l.dom ? x : x.parentNode, a = from(part);
+          if (at >= a && at <= a + part.textContent.length) on.add(part);
+        }
+        // A task box stays a box until the cursor is in it.
+        if (box) { const a = from(box); if (at >= a && at < a + box.textContent.length) on.add(box).add(l.dom.querySelector(':scope>.m')); }
+      }
     }
     for (const d of open) if (!on.has(d)) d.classList.remove('on');
     for (const d of on) d.classList.add('on');
@@ -280,7 +290,7 @@ export function liveEditor(box, how) {
   const target = ev => {
     if (ev.button) return null;
     const line = ev.target.closest?.('.line'), hit = ev.target.closest?.('.go,.box');
-    return hit && line && !box.classList.contains('source') && (!line.classList.contains('on') || ev.metaKey || ev.ctrlKey) ? hit : null;
+    return hit && line && (!hit.closest('.on') || ev.metaKey || ev.ctrlKey) ? hit : null;
   };
   let hit = null;
   box.addEventListener('mousedown', ev => { hit = target(ev); if (hit) ev.preventDefault(); });

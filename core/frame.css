@@ -167,12 +167,16 @@ body { height: 100dvh; overflow: hidden; }
 }
 
 /* The + dialog and the drop on a page. */
-/* The size of the large dialogs: the + dialog and the settings. */
+/* The size of all large windows (.window) and of the settings. */
 :root { --wide-w: max(560px,66.7vw); --wide-h: 66.7dvh; --wide-least: min(480px,100% - 32px); }
-#adder { --w: var(--wide-w); height: var(--wide-h); min-height: var(--wide-least); max-height: calc(100% - 32px); overflow: hidden; }
-#adder[open] { display: flex; flex-direction: column; }
-#adder .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 14px 6px 24px; }
-#adder .bar h2 { margin: 0; }
+.window { --w: var(--wide-w); height: var(--wide-h); min-height: var(--wide-least); max-height: calc(100% - 32px); overflow: hidden; }
+.window[open] { display: flex; flex-direction: column; }
+.window>.bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 14px 6px 24px; }
+.window>.bar h2 { margin: 0; outline: none; }
+.window>.tabs { flex: none; margin: 8px 24px; }
+.window>.tabs button { gap: 8px; min-height: 42px; padding: 0 8px; color: var(--soft); transition: color .3s; }
+.window>.tabs [aria-pressed=true] { color: var(--ink); }
+.window>.tabs svg { flex: none; width: 17px; height: 17px; }
 #adder-body { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 14px; padding: 6px 24px 24px; }
 #adder[data-step=empty] #adder-body { align-content: stretch; grid-template-rows: minmax(0,1fr) auto; }
 #adder .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

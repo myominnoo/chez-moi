@@ -76,7 +76,7 @@ const picked = list => {
 // place(items, about) finds a place, and keep(items, about, progress) puts them in the Inbox. They give false to keep the dialog open.
 // library: true on the pages of the Library, where a PDF is usually a book.
 export function adder({ ready, books, place, keep, library = false }) {
-  document.body.insertAdjacentHTML('beforeend', `<dialog id="adder" class="dialog" aria-labelledby="adder-title"><div class="bar"><h2 id="adder-title">Add files</h2></div><div id="adder-body"></div></dialog>
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="adder" class="dialog window" aria-labelledby="adder-title"><div class="bar"><h2 id="adder-title">Add files</h2></div><div id="adder-body"></div></dialog>
     <input id="add-files" type="file" multiple hidden><input id="add-folder" type="file" webkitdirectory hidden><div id="drop" hidden><p>Drop the files or folders to add them</p></div>`);
   const win = $('#adder'), box = $('#adder-body'), shut = button('', 'x', '');
   let items = [], about = '', busy = '', shown = '';
