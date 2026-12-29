@@ -1,6 +1,6 @@
 import { resolve } from './epub.js';
 import { calm, GLIDE } from '../../lib/shared-ui/js/index.js';
-import { Fold, sheet } from './turn.js';
+import { Fold, sheet, Turner } from './turn.js';
 // Lays one chapter at a time out in CSS columns inside a script-free iframe.
 const SHELL = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; media-src blob: data:; font-src blob: data:; style-src 'unsafe-inline'"><style id="book"></style><style id="user"></style></head><body></body></html>`;
 
@@ -42,7 +42,7 @@ export function rangeIn(root, s, e) {
   return null;
 }
 
-export class Reader extends EventTarget {
+export class Reader extends Turner {
   constructor(stage) {
     super();
     this.stage = stage;
@@ -59,10 +59,7 @@ export class Reader extends EventTarget {
     this.main.in.append(this.frame);
     this.copies = [];
     stage.append(this.main.out);
-    new ResizeObserver(() => {
-      clearTimeout(this.rt);
-      this.rt = setTimeout(() => this.relayout(), 120);
-    }).observe(stage);
+    this.watchSize(stage);
   }
   // count: what 'counted' reported for this book last time, if anything.
   async open(book, settings, pos, count) {
@@ -166,7 +163,6 @@ export class Reader extends EventTarget {
     d.addEventListener('pointerdown', () => this.emit('stir'), { passive: true });
     d.addEventListener('keydown', e => this.dispatchEvent(new CustomEvent('key', { detail: e })));
   }
-  emit(name, detail) { return this.dispatchEvent(new CustomEvent(name, { detail, cancelable: true })); }
   tap(x, fx, fy) {
     if (!this.locked && !this.emit('tap')) return;
     if (fx != null && !this.locked) {
@@ -347,32 +343,18 @@ export class Reader extends EventTarget {
       (t, k) => t.index >= 0 && (t.index < i || t.index === i && (t.hash ? this.count.toc[k] ?? Infinity : 0) <= p)
     );
   }
-  // Slides towards a page while the slider moves. Only the newest wish counts, so a fast drag never queues chapters.
-  browse(at) {
-    this.finish();
-    this.wish = at;
-    return this.chasing ? this.hop : this.hop = this.chase();
-  }
-  async chase() {
-    const book = this.book;
-    this.chasing = true;
-    try {
-      while (this.wish && this.shown === book) {
-        const at = this.wish;
-        this.wish = null;
-        if (at.i === this.index) {
-          this.anchor = null;
-          this.page = this.clamp(at.n === this.pages ? at.p : Math.floor(at.frac * this.pages));
-          this.settle(true, 0, .34);
-          continue;
-        }
-        const dir = at.i > this.index ? 1 : -1;
-        this.busy = true;
-        try { await this.show(at.i, at); } finally { this.busy = false; }
-        if (this.index !== at.i) return;
-        this.enter(dir, 90);
-      }
-    } finally { this.chasing = false; }
+  // Slides towards a page while the slider moves.
+  async reach(at) {
+    if (at.i === this.index) {
+      this.anchor = null;
+      this.page = this.clamp(at.n === this.pages ? at.p : Math.floor(at.frac * this.pages));
+      return void this.settle(true, 0, .34);
+    }
+    const dir = at.i > this.index ? 1 : -1;
+    this.busy = true;
+    try { await this.show(at.i, at); } finally { this.busy = false; }
+    if (this.index !== at.i) return false;
+    this.enter(dir, 90);
   }
   enter(dir, by = 36) {
     if (!calm()) this.frame.animate(
@@ -682,14 +664,8 @@ export class Reader extends EventTarget {
     fold.at(dir > 0 ? 0 : 1);
     return { dir, inside, fold, span };
   }
-  // Ends a turn at once, or tidies up after one.
-  finish(which) {
-    const t = this.turned || this.held;
-    if (!t || which && which !== t) return;
-    this.turned = this.held = null;
-    t.fold.remove();
+  tidy() {
     this.plain?.out.remove();
-    this.stage.classList.remove('turning');
     this.main.out.classList.remove('blank');
     this.copies.forEach(c => {
       c.out.classList.remove('blank');

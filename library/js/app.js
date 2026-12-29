@@ -174,8 +174,7 @@ async function openBook(id) {
     $('#reader').classList.toggle('pdf', !!b.fixed);
     $('#toc-none').hidden = b.toc.length > 0;
     $('#toc').replaceChildren(...b.toc.map(t => {
-      const li = document.createElement('li'), btn = document.createElement('button');
-      btn.textContent = t.label;
+      const li = el('li'), btn = el('button', '', t.label);
       btn.style.paddingLeft = 12 + t.depth * 18 + 'px';
       btn.disabled = t.index < 0;
       btn.onclick = () => {
@@ -354,7 +353,7 @@ function scale() {
     )
   ].filter(Boolean);
   $('#ticks').replaceChildren(...(starts.length > track.clientWidth / 22 ? [] : starts).map(n => {
-    const i = document.createElement('i');
+    const i = el('i');
     i.style.setProperty('--at', along(n));
     return i;
   }));

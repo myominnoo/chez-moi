@@ -9,7 +9,7 @@ const DAYS = 90, SPACE = .5, SVG = 'http://www.w3.org/2000/svg';
 const has = d => of(d).weight > 0, short = k => date(k).toLocaleDateString([], { month: 'short', day: 'numeric' });
 // The weight on this day: its own entry, or the last one before it. The old setting is for the days before the first entry.
 export const weightAt = k => of(k).weight || of(before(k, has) || k).weight || +options.weight || 0;
-export const bmi = (kg, cm) => kg && cm ? (kg / (cm / 100) ** 2).toFixed(1) : '';
+const bmi = (kg, cm) => kg && cm ? (kg / (cm / 100) ** 2).toFixed(1) : '';
 
 // The line of the last entries. The pointer shows the nearest one.
 function chart(list) {

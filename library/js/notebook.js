@@ -1,14 +1,14 @@
 // The notes of the person: plain Markdown files in the folder "Notes" of the Library. Obsidian opens the same files.
 // The app never writes over a change from a different app, and it never deletes a note. A removed note goes to the Archive.
-import { dirAt, dirOf, fileAt, find, fold, free, join, move, nameOf, stemOf, taken, write } from '../../core/disk.js';
+import { dirAt, dirOf, fileAt, find, fold, free, join, move, nameOf, safeName, stemOf, taken, write } from '../../core/disk.js';
 import { homeFolder, locate } from '../../core/folders.js';
 import { owner } from './notefile.js';
 import { brief, links, relink, tags } from './markdown.js';
-export const NOTES = 'Notes';
+const NOTES = 'Notes';
 const MD = /\.md$/i;
 export const titleOf = path => nameOf(path).replace(MD, '');
 // A name that Mac, Windows, and the links of Obsidian accept.
-export const clean = t => t.replace(/[\\/:*?"<>|#^[\]\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 120).trim();
+export const clean = t => safeName(t, 120, '#^[\\]').trim();
 const lock = fn => navigator.locks.request('library-notes', fn);
 
 export function initNotebook({ folder, changed }) {
@@ -44,16 +44,22 @@ export function initNotebook({ folder, changed }) {
 
   const all = () => list.filter(n => n.own);
   const full = path => join(where.library, NOTES, path);
-  // The note or the book that a link leads to: { note } or { book }, or null.
+    // The notes with one title. A search in all the titles for each link is slow. Each change makes a new list, and then a new index.
+  let index = {};
+  function titled(name) {
+    if (index.list !== list) index = { list, by: Map.groupBy(list, n => fold(n.title)) };
+    return index.by.get(name) || [];
+  }
   function resolve(target, from = '') {
     const key = fold(target).replace(MD, ''), bare = key.split('/').pop(), deep = key.includes('/');
-    const hits = list.filter(n => fold(n.title) === bare && (!deep || `/${fold(full(n.path)).replace(MD, '')}`.endsWith(`/${key.replace(/^(\.{0,2}\/)+/, '')}`)));
+    const hits = titled(bare).filter(n => !deep || `/${fold(full(n.path)).replace(MD, '')}`.endsWith(`/${key.replace(/^(\.{0,2}\/)+/, '')}`));
     const note = hits.find(n => n.dir === dirOf(from)) || hits.sort((a, b) => a.path.length - b.path.length)[0];
     if (note) return { note };
     const book = folder.files().find(f => fold(nameOf(f.path)) === bare || fold(stemOf(nameOf(f.path))) === bare);
     return book ? { book } : null;
   }
-  const only = title => list.filter(n => fold(n.title) === fold(title)).length < 2;
+  const leads = (target, names) => { const name = fold(nameOf(target)).replace(MD, ''); return names.some(n => fold(n) === name); };
+  const only = title => titled(fold(title)).length < 2;
   const nameFor = path => only(titleOf(path)) ? titleOf(path) : full(path).replace(MD, '');
   // Writes the new targets in all notes. aim(target, note) gives the new target, or nothing. Each note is read again first.
   async function correct(jobs, aim) {
@@ -82,8 +88,9 @@ export function initNotebook({ folder, changed }) {
     dirs: () => dirs,
     ready: () => ready,
     get: path => list.find(n => n.path === path),
-    back: path => all().filter(n => n.path !== path && n.links.some(t => resolve(t, n.path)?.note?.path === path)),
-    about: book => all().filter(n => n.links.some(t => resolve(t, n.path)?.book?.path === book)),
+    // Only a link with the correct name can lead there, so the app looks at the other links no more.
+    back: path => all().filter(n => n.path !== path && n.links.some(t => leads(t, [titleOf(path)]) && resolve(t, n.path)?.note?.path === path)),
+    about: book => all().filter(n => n.links.some(t => leads(t, [nameOf(book), stemOf(nameOf(book))]) && resolve(t, n.path)?.book?.path === book)),
     async read(path) { return (await file(path))?.text() ?? null; },
     // base: the text that the person started from. Gives { ok }, { other: the text of a different app }, or { gone }.
     save: (path, text, base) => lock(async () => {
@@ -108,7 +115,7 @@ export function initNotebook({ folder, changed }) {
     // A new title or a new folder. The links in the other notes of this folder change too. Gives the new path and the number of notes.
     rename: (path, to) => lock(async () => {
       if (fold(path) !== fold(to) && await taken(root(), at(to))) throw Object.assign(new Error(`A note with the name “${titleOf(to)}” is already in that folder.`), { plain: true });
-      const jobs = list.map(note => ({ note, path: note.path === path ? to : note.path, hits: new Set(note.links.filter(t => resolve(t, note.path)?.note?.path === path)) })).filter(j => j.hits.size);
+      const jobs = list.map(note => ({ note, path: note.path === path ? to : note.path, hits: new Set(note.links.filter(t => leads(t, [titleOf(path)]) && resolve(t, note.path)?.note?.path === path)) })).filter(j => j.hits.size);
       await move(root(), at(path), at(to));
       const was = list.find(n => n.path === path);
       list = list.filter(n => n.path !== path);

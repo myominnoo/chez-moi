@@ -1,7 +1,7 @@
 // Names of keys on Mac and Windows, and the list of shortcuts. What each one does is in keys() in library/js/app.js, and in js/app.js.
 import './window.js';
 import { theme } from '../lib/shared-ui/js/index.js';
-import { $ } from './dom.js';
+import { $, el } from './dom.js';
 import { covered, fullscreen } from './full.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const LIST = [
@@ -73,22 +73,20 @@ export function common(e, { panel, add, go, more, book = false }) {
 }
 
 // The keys of one shortcut, for example Mod+F.
-export const caps = way => way.split(/\+(?=.)/).map(k => Object.assign(document.createElement('kbd'), { textContent: CAPS[k] || k }));
+export const caps = way => way.split(/\+(?=.)/).map(k => el('kbd', '', CAPS[k] || k));
 function row([what, ...ways]) {
-  const li = document.createElement('li'), span = document.createElement('span'), keys = document.createElement('span');
-  span.textContent = what;
+  const li = el('li'), keys = el('span');
   ways.forEach((way, i) => {
     if (i) keys.append(' or ');
     keys.append(...caps(way));
   });
-  li.append(span, keys);
+  li.append(el('span', '', what), keys);
   return li;
 }
 $('#keys-list').append(...LIST.map(([name, rows]) => {
-  const part = document.createElement('section'), h = document.createElement('h4'), ul = document.createElement('ul');
-  h.textContent = name;
+  const part = el('section'), ul = el('ul');
   ul.append(...rows.map(row));
-  part.append(h, ul);
+  part.append(el('h4', '', name), ul);
   return part;
 }));
 // The search in the list. All the words must be in the line, in its keys, or in the name of its group.

@@ -1,6 +1,6 @@
 // The one rule for file names: "2024-03-15 Bank statement.pdf". Each AI gets the same text, and the app applies the rule again
 // to each answer. Thus the names look the same with each AI. Nothing here touches the page or the files.
-import { extOf } from '../core/disk.js';
+import { extOf, safeName } from '../core/disk.js';
 import { isNote } from '../core/folders.js';
 const LONG = 80, MOST = 8;
 
@@ -13,8 +13,7 @@ export const NAMING = `Rules for "title":
 - Do not write the date, the file type, "_", or words such as "copy" and "download". The app adds the date.`;
 
 // One part of a path. A name from AI or from a field cannot leave its folder or hide a file.
-export const clean = (text, max = 100) => String(text ?? '').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')
-  .replace(/\s+/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, max).trim();
+export const clean = (text, max = 100) => safeName(String(text ?? '').normalize('NFC'), max, '\\u007f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069').trim();
 // The new name always keeps the type of the file.
 export function rename(old, wanted) {
   const ext = extOf(old);

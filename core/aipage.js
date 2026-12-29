@@ -3,6 +3,7 @@
 import './window.js';
 import { ask, toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el, icon } from './dom.js';
+import { button as knob, copier } from './ui.js';
 import { bridge, connect, disconnect } from './bridge.js';
 import * as cloud from './cloud.js';
 import { ai, choose as remember, COMPANY, conf, isLocal, keep, load, owner, pick as best, search } from './ai.js';
@@ -38,7 +39,7 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     if (choice) {
       options = all;
       pick.replaceChildren(...up.filter(s => s.list.length).map(s => {
-        const g = document.createElement('optgroup');
+        const g = el('optgroup');
         g.label = s.server;
         g.append(...s.list.map(m => new Option(m.name || m.id, all.indexOf(m))));
         return g;
@@ -142,39 +143,21 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
       claude: 'Run claude in Terminal once and sign in.',
       codex: 'Open Codex or the ChatGPT app and sign in.'
     };
-  function put(b, name, text) {
-    b.innerHTML = icon(name);
-    b.append(text);
-  }
   const MAC = /^Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
   // A command to paste into Terminal, with a button that copies it.
   function line(text) {
-    const box = document.createElement('div'), c = document.createElement('code'), b = document.createElement('button');
-    box.className = 'command';
-    c.textContent = text;
-    b.type = 'button';
-    b.className = 'quiet';
-    put(b, 'copy', 'Copy');
-    b.onclick = () => navigator.clipboard.writeText(text).then(() => {
-      put(b, 'check', 'Copied');
-      setTimeout(() => put(b, 'copy', 'Copy'), 1600);
-    }, () => toast('Copying is blocked in this browser.'));
-    box.append(c, b);
+    const box = el('div', 'command');
+    box.append(el('code', '', text), copier(text));
     return box;
   }
   const setup = run => {
-    const p = document.createElement('p');
-    p.textContent = `To get a Start bridge button here, ${bridge.on ? 'run this once in Terminal, then press Look again' : 'use this command once instead'}. It adds a small app, Chez Moi Bridge, to the Applications folder in your home folder.`;
+    const p = el('p', '', `To get a Start bridge button here, ${bridge.on ? 'run this once in Terminal, then press Look again' : 'use this command once instead'}. It adds a small app, Chez Moi Bridge, to the Applications folder in your home folder.`);
     return [p, line(run + ' --install')];
   };
   function agentRows() {
     const list = $('#agent-list'), { agents } = ai;
     if (!bridge.on || !agents) {
-      const p = document.createElement('p'),
-        here = Object.assign(
-          document.createElement('a'),
-          { href: 'http://localhost:8330/', target: '_blank', rel: 'noopener', textContent: 'localhost:8330' }
-        );
+      const p = el('p'), here = Object.assign(el('a', '', 'localhost:8330'), { href: 'http://localhost:8330/', target: '_blank', rel: 'noopener' });
       const full = localStorage.chezMoiBridgeCommand,
         run = full || 'python3 tools/bridge.py',
         where = full ? 'paste this into Terminal' : 'run this in Chez Moi’s folder';
@@ -198,16 +181,13 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
       }
       const why = 'A web page cannot see other apps, so Chez Moi looks for these through its bridge, which is not running. ';
       if (MAC && localStorage.chezMoiStarter) {
-        const go = Object.assign(document.createElement('button'), { type: 'button', className: 'solid start' }),
-          or = document.createElement('p');
-        put(go, 'play', 'Start bridge');
+        const go = knob('Start bridge', 'play', 'solid start');
         go.onclick = () => {
           location.href = 'chez-moi-bridge:start';
           toast('If your browser asks, choose Open Chez Moi Bridge. Chez Moi then connects by itself.');
         };
         p.append(why, 'Start it here, and keep the Terminal window that opens.');
-        or.append(`Or ${where}:`);
-        return list.replaceChildren(p, go, or, line(run));
+        return list.replaceChildren(p, go, el('p', '', `Or ${where}:`), line(run));
       }
       p.append(
         why,
@@ -218,21 +198,16 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
       return list.replaceChildren(p, line(run), ...MAC ? setup(run) : []);
     }
     list.replaceChildren(...agents.map(a => {
-      const row = document.createElement('div'), h = document.createElement('h4'), p = document.createElement('p');
+      const row = el('div');
       row.dataset.agent = a.id;
-      h.textContent = a.name;
-      p.textContent = {
+      row.append(el('h4', '', a.name), el('p', '', {
         ready: `Signed in. Uses ${a.plan}.`,
         'signed-out': `Found, but not signed in. ${SIGN_IN[a.id]}`,
         missing: 'Not found on this computer.'
-      }[a.state] || 'Found, but this version does not work with Chez Moi.';
-      row.append(h, p);
+      }[a.state] || 'Found, but this version does not work with Chez Moi.'));
       if (a.state === 'ready') {
-        const b = document.createElement('button'), using = choice?.agent === a.name;
-        b.type = 'button';
-        b.className = using ? 'quiet' : 'solid';
+        const using = choice?.agent === a.name, b = knob(using ? 'In use' : 'Use', '', using ? 'quiet' : 'solid');
         b.disabled = using;
-        b.textContent = using ? 'In use' : 'Use';
         b.onclick = async () => {
           await linking;
           const m = options.find(m => m.agent === a.name);
@@ -273,7 +248,7 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     }
   }
   for (const [id, s] of Object.entries(cloud.SERVICES)) {
-    const row = document.createElement('div');
+    const row = el('div');
     row.dataset.service = id;
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', s.name);

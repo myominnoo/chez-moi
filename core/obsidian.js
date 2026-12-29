@@ -10,9 +10,9 @@ import { trouble } from './ui.js';
 // own: the settings of Obsidian in the home folder, or null if there are none.
 // known: a link opens only a vault that is in the list of Obsidian. The bridge can read this list. null means not known.
 let name = '', inbox = '', own = null, known = null, steps = () => {};
-export const vaultOK = () => !!options.vault || !!own && known !== false;
-export const vaultName = () => options.vault || name;
-export const vaultLink = () => vaultOK() ? `obsidian://open?vault=${encodeURIComponent(vaultName())}` : '';
+const vaultOK = () => !!options.vault || !!own && known !== false;
+const vaultName = () => options.vault || name;
+const vaultLink = () => vaultOK() ? `obsidian://open?vault=${encodeURIComponent(vaultName())}` : '';
 // A note in the home folder. A different vault does not have it.
 export const noteLink = path => own && known !== false ? `obsidian://open?vault=${encodeURIComponent(name)}&file=${encodeURIComponent(path)}` : '';
 // fn opens the settings with the steps.

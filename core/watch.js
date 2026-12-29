@@ -7,10 +7,11 @@ let watcher = null, job = 0;
 
 // near(): the open columns can be different. far(): the names in the folder changed, so a full scan is necessary.
 // busy(): true while the app must not change the page. Then the work waits.
-export async function watch(handle, { near, far, busy }) {
+// Gives a function that tells if the browser reports the changes now.
+export async function watch(handle, { near, far = () => {}, busy = () => false }) {
   watcher?.disconnect();
   watcher = null;
-  const mine = ++job, timers = {}, due = {};
+  const mine = ++job, timers = {}, due = {}, live = () => mine === job && !!watcher;
   const plan = (name, fn, wait) => {
     due[name] = () => {
       if (mine !== job) return;
@@ -33,7 +34,7 @@ export async function watch(handle, { near, far, busy }) {
   };
   addEventListener('focus', back);
   document.addEventListener('visibilitychange', back);
-  if (!('FileSystemObserver' in self)) return;
+  if (!('FileSystemObserver' in self)) return live;
   try {
     const w = new FileSystemObserver(list => {
       if (mine !== job) return;
@@ -45,4 +46,5 @@ export async function watch(handle, { near, far, busy }) {
     await w.observe(handle, { recursive: true });
     if (mine === job) watcher = w; else w.disconnect();
   } catch (e) { console.warn('The app cannot watch the folder.', e); }
+  return live;
 }

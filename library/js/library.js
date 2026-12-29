@@ -4,6 +4,7 @@ import { $, $$, el, icon } from '../../core/dom.js';
 import { coverOf as makeCover } from '../../core/cover.js';
 import * as store from './store.js';
 import { rich } from './text.js';
+import { dirOf, nameOf } from '../../core/disk.js';
 import { ask, flip, menu } from '../../lib/shared-ui/js/index.js';
 import { arrive, RISE } from '../../core/arrive.js';
 import { enter, tools } from '../../core/frame.js';
@@ -60,7 +61,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
       if (inPlace) return { file: f, rec: null, info: entry(f.path) || {} };
       const rec = left.get(f.book)
         || [...left.values()].find(
-          r => r.name === f.path.split('/').pop() && r.title === f.title && r.author === f.author
+          r => r.name === nameOf(f.path) && r.title === f.title && r.author === f.author
         );
       if (rec) left.delete(rec.id);
       return { rec, file: f };
@@ -170,7 +171,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
   }
   const choose = (anchor, f) => pickFolder(anchor, {
     folders: folder.dirs(),
-    current: f.path.split('/').slice(0, -1).join('/'),
+    current: dirOf(f.path),
     onPick: async d => { if (await folder.ready()) organise().file(f, d); }
   });
   target($('#drop-other'), () => null);

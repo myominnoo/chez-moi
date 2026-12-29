@@ -4,12 +4,12 @@ import { el } from '../../core/dom.js';
 import { COLORS, rangeIn, sentences } from './reader.js';
 import { textLayer, tidy } from './pdf.js';
 import { calm, GLIDE } from '../../lib/shared-ui/js/index.js';
-import { Fold, sheet } from './turn.js';
+import { Fold, sheet, Turner } from './turn.js';
 import { Roll } from './roll.js';
 const wait = ms => new Promise(ok => setTimeout(ok, ms)), between = (a, x, b) => Math.max(a, Math.min(b, x));
 export const ZOOM = 5;
 
-export class Pages extends EventTarget {
+export class Pages extends Turner {
   constructor(stage) {
     super();
     Object.assign(this, {
@@ -29,13 +29,9 @@ export class Pages extends EventTarget {
     this.box.id = 'pages';
     this.box.hidden = true;
     stage.append(this.box);
-    new ResizeObserver(() => {
-      clearTimeout(this.rt);
-      this.rt = setTimeout(() => this.relayout(), 120);
-    }).observe(stage);
+    this.watchSize(stage);
     this.bind();
   }
-  emit(name, detail) { return this.dispatchEvent(new CustomEvent(name, { detail, cancelable: true })); }
   async open(book, settings, pos) {
     this.clear();
     this.book = book;
@@ -324,14 +320,9 @@ export class Pages extends EventTarget {
     t.fold.at(dir > 0 ? 0 : 1);
     return t;
   }
-  finish(which) {
-    const t = this.turned || this.held;
-    if (!t || which && which !== t) return;
-    this.turned = this.held = null;
-    t.fold.remove();
+  tidy(t) {
     t.hold.remove();
     if (this.spread) this.spread.style.visibility = '';
-    this.stage.classList.remove('turning');
   }
   run(t, to) {
     this.held = null;
@@ -543,28 +534,15 @@ export class Pages extends EventTarget {
       { duration: 380, easing: GLIDE }
     );
   }
-  // Follows the slider. Only the newest wish counts.
   browse(at) {
     if (this.roll) {
       this.roll.go(at.i);
       this.emit('moved');
       return Promise.resolve();
     }
-    this.finish();
-    this.wish = at;
-    return this.chasing ? this.hop : this.hop = this.chase();
+    return super.browse(at);
   }
-  async chase() {
-    const book = this.book;
-    this.chasing = true;
-    try {
-      while (this.wish && this.shown === book) {
-        const { i } = this.wish;
-        this.wish = null;
-        if (this.pair(i)[0] !== this.index) await this.show(i, {}, i > this.index ? 1 : -1, 160);
-      }
-    } finally { this.chasing = false; }
-  }
+  async reach({ i }) { if (this.pair(i)[0] !== this.index) await this.show(i, {}, i > this.index ? 1 : -1, 160); }
   paint() { this.emit('moved'); }
   async follow(a) {
     if (this.locked) return;

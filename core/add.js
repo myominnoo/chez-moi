@@ -3,6 +3,7 @@
 import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { $, count, el } from './dom.js';
 import { homeFolder, isBook, MOST } from './folders.js';
+import { nameOf } from './disk.js';
 import { get, set } from './folders.js';
 import { enter } from './frame.js';
 import { button, line, trouble } from './ui.js';
@@ -29,7 +30,7 @@ let serial = 0;
 function item(name, files, folder) {
   if (folder && APP.test(name)) throw new Error(`“${name}” is an app or a package. Copy it with Finder.`);
   if (folder && files.some(f => f.path.split('/').includes('.git'))) throw new Error(`“${name}” contains a code repository. Copy it with Finder.`);
-  files = files.filter(f => !JUNK.test(f.path.split('/').pop()));
+  files = files.filter(f => !JUNK.test(nameOf(f.path)));
   if (!files.length) throw new Error(`There are no files in “${name}”.`);
   return { path: `drop-${++serial}`, fresh: true, name, folder, files, size: files.reduce((n, f) => n + f.file.size, 0), changed: Math.max(...files.map(f => f.file.lastModified)),
     books: files.every(f => isBook(f.path)), ...folder && { inside: files.slice(0, 15).map(f => f.path), total: files.length } };

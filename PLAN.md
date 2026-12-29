@@ -51,7 +51,7 @@ The line "To sort" in the side menu opens the list of the new items, the files a
 Folders has two parts:
 
 - **Columns**, as in Finder. A person can drag a file to a different folder. A person can drag the line between two columns, and the app keeps the width. "Edit" changes the name and the folder, and "Suggest with AI" completes the two fields. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
-- **Changes from other apps** show in the columns immediately (`js/watch.js`). Chrome reports them. Without this function in the browser, the app looks again when the person comes back to the window.
+- **Changes from other apps** show in the columns immediately (`core/watch.js`). Chrome reports them. Without this function in the browser, the app looks again when the person comes back to the window.
 - **History**: a list of all copies and moves, with undo. A button opens it in its own window, which is as large as the settings. A search finds a file, a folder, a description, or a date.
 
 The AI gets the name, the description, and up to 1,200 characters from the first pages of a text file, a PDF, or an EPUB. A setting stops this. A scan has no text, so the app tells the person to write a description.

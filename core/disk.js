@@ -6,6 +6,8 @@ export const extOf = name => name.match(/.(\.[^.\s/]{1,12})$/)?.[1] || '';
 export const stemOf = name => name.slice(0, name.length - extOf(name).length);
 // Mac and Windows folders see these two names as equal.
 export const fold = path => path.normalize('NFC').toLowerCase();
+// A name that Mac and Windows accept. also: more signs that the name must not have.
+export const safeName = (text, max, also = '') => text.replace(new RegExp(`[\\\\/:*?"<>|\\u0000-\\u001f${also}]`, 'g'), ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, max);
 const missing = e => e.name === 'NotFoundError' || e.name === 'TypeMismatchError';
 
 export async function dirAt(root, path, create = false) {

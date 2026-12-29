@@ -195,7 +195,7 @@ export function initNotes({ about, reader, current, ask, send, jump, toast, sync
     return true;
   }
   for (const c of COLORS) {
-    const b = document.createElement('button');
+    const b = el('button');
     b.dataset.color = c;
     b.title = `Highlight ${c}`;
     b.setAttribute('aria-label', b.title);
@@ -326,7 +326,7 @@ export function initNotes({ about, reader, current, ask, send, jump, toast, sync
       button = e.currentTarget;
     button.disabled = true;
     try {
-      const md = await markdown(book, rows), a = document.createElement('a');
+      const md = await markdown(book, rows), a = el('a');
       a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
       a.download = `${book.title.replace(/[\\/:*?"<>|]/g, '')} notes.md`;
       a.click();

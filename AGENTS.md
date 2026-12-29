@@ -14,6 +14,14 @@ Before you start work:
 
 Do not edit the copied text or the copied skill here. Change them in `shared-ui`.
 
+# Commit and push
+
+Always commit and push when a change is complete. Do not ask first.
+
+1. Raise the number in `core/version.js` if the app changed.
+2. Run all the tests. If a test fails, correct the cause before you commit.
+3. Commit to `main`, and push to `origin`. This also updates the public web app.
+
 # Reference repositories
 
 When the user names one of these repositories, use the local path in the table.

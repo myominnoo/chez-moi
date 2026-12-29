@@ -3,7 +3,11 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const mode = new URLSearchParams(location.search).get('run'), narrow = innerWidth < 900;
 const answers = JSON.parse(sessionStorage.answers || '[]'), errors = [];
-addEventListener('error', e => errors.push(e.message));
+addEventListener('error', e => {
+  errors.push(e.message);
+  // An error in this file ends the test. The other errors tell why, so they go too.
+  if (e.filename.includes('/tests/')) send('/result', [...answers, ['the test comes to its end', errors.slice(0, 4).join(' | ')]]);
+});
 addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
 const complain = console.error;
 console.error = (...a) => { errors.push(a.join(' ')); complain(...a); };

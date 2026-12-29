@@ -1,7 +1,8 @@
 // The Ask AI panel. It talks to a local, OpenAI-compatible AI (Llama, Ollama, LM Studio), directly or through the Chez Moi bridge,
 // to Claude Code or Codex on this computer through the bridge, or to Claude or ChatGPT with the reader's own key. The last two
 // send the question online, so they are used only when the reader has picked them.
-import { $, icon, smooth } from '../../core/dom.js';
+import { $, el, smooth } from '../../core/dom.js';
+import { button, copier, face } from '../../core/ui.js';
 import { bridge } from '../../core/bridge.js';
 import { rich } from './text.js';
 import { complete, isLocal, owner, best as smallest, talk, visible } from '../../core/ai.js';
@@ -43,10 +44,8 @@ export function initChat({ context, addNote, toast, show, online }) {
   }
 
   function bubble(who, text) {
-    const d = document.createElement('div'), p = document.createElement('p');
-    d.className = who;
-    p.textContent = text;
-    d.append(p);
+    const d = el('div', who);
+    d.append(el('p', '', text));
     log.append(d);
     return d;
   }
@@ -116,8 +115,7 @@ export function initChat({ context, addNote, toast, show, online }) {
       // An answer that breaks the chosen writing rules goes back once. The better of the two stays.
       const bad = !cut && plain.active() ? plain.faults(visible(full)) : [];
       if (bad.length) {
-        const first = visible(full).trim(), hint = document.createElement('small');
-        hint.textContent = 'Making it easier to read…';
+        const first = visible(full).trim(), hint = el('small', '', 'Making it easier to read…');
         out.append(hint);
         out.classList.add('wait');
         grow();
@@ -166,23 +164,15 @@ export function initChat({ context, addNote, toast, show, online }) {
     if (about !== ctx) return;
     history.push({ role: 'assistant', content: answer });
     if (about) {
-      const b = document.createElement('button');
-      put(b, 'notebook-pen', 'Save as note');
+      const b = button('Save as note', 'notebook-pen', ''), copy = copier(answer), row = el('div', 'row');
       b.onclick = async () => {
         if (await addNote(about.at, answer)) {
-          put(b, 'check', 'Saved');
+          face(b, 'check', 'Saved');
           b.disabled = true;
         }
       };
-      const c = document.createElement('button');
-      put(c, 'copy', 'Copy');
-      c.onclick = () => navigator.clipboard.writeText(answer).then(() => {
-        put(c, 'check', 'Copied');
-        setTimeout(() => put(c, 'copy', 'Copy'), 1600);
-      }, () => toast('Copying is blocked in this browser.'));
-      const row = document.createElement('div');
-      row.className = 'row';
-      row.append(b, c);
+      copy.className = '';
+      row.append(b, copy);
       out.append(row);
       grow();
     }
@@ -191,10 +181,6 @@ export function initChat({ context, addNote, toast, show, online }) {
     running?.abort();
     running = null;
     busy(false);
-  }
-  function put(b, name, text) {
-    b.innerHTML = icon(name);
-    b.append(text);
   }
   function busy(on) {
     const b = $('#chat-send');
@@ -205,9 +191,7 @@ export function initChat({ context, addNote, toast, show, online }) {
   }
 
   for (const k of Object.keys(PROMPTS)) if (k !== 'General') {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = k;
+    const b = el('button', '', k);
     b.onclick = () => send(k, k);
     $('#chips').append(b);
   }

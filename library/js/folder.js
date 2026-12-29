@@ -8,7 +8,7 @@ import * as vault from './vault.js';
 import * as prefs from '../../core/prefs.js';
 import * as time from './time.js';
 import { recover } from './mover.js';
-import { fileAt, free, write, mark, nameOf, stemOf, find, dirAt } from '../../core/disk.js';
+import { fileAt, free, write, mark, nameOf, dirOf, safeName, stemOf, find, dirAt } from '../../core/disk.js';
 import { visit } from '../../core/full.js';
 import { able, allow, allowed as permitted, homeFolder, onHome, partFolder } from '../../core/folders.js';
 import { ask } from '../../lib/shared-ui/js/index.js';
@@ -266,7 +266,7 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     for (const r of await store.list()) try {
       const blob = await store.file(r.id),
         ext = r.type === 'pdf' ? '.pdf' : '.epub',
-        path = await free(folder.handle, `${INBOX}/${clean((r.name || r.title).replace(BOOK, ''))}${ext}`);
+        path = await free(folder.handle, `${INBOX}/${bookName(r.name || r.title)}${ext}`);
       await write(folder.handle, path, blob);
       const file = await fileOf(path);
       if (await mark(file) !== r.id) throw new Error('The copy did not match.');
@@ -410,12 +410,10 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     })) setUp();
     return false;
   }
-  const clean = t =>
-    t.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 120)
-      || 'Book';
+  const bookName = t => safeName(t.replace(BOOK, ''), 120) || 'Book';
   // The book's own path in the folder, or its file name at the top level when it is kept in the browser.
   const path = async (id, rec, book) =>
-    rec?.path || clean((rec?.name || book.title).replace(BOOK, '')) + (book.fixed ? '.pdf' : '.epub');
+    rec?.path || bookName(rec?.name || book.title) + (book.fixed ? '.pdf' : '.epub');
   // Before a page opens by its address alone, the browser may want a click.
   async function wake() {
     if (await access() !== 'prompt') return true;
@@ -456,7 +454,7 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     name: () => folder?.name,
     kept: () => store.list(),
     dirs: () => [
-      ...new Set(books().map(f => f.path).filter(p => p.includes('/')).map(p => p.split('/').slice(0, -1).join('/')))
+      ...new Set(books().map(f => f.path).filter(p => p.includes('/')).map(dirOf))
     ].filter(d => d !== INBOX && !d.startsWith(INBOX + '/')).sort()
   };
 }

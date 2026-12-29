@@ -1,7 +1,7 @@
 // The food part of the review. A meal has photos, words, or both. The AI lists the food with a range of energy, and the person corrects it.
 import { icon, menu, toast } from '../lib/shared-ui/js/index.js';
 import { label, owner, sees } from '../core/ai.js';
-import { fileAt, find, write } from '../core/disk.js';
+import { fileAt, find, nameOf, write } from '../core/disk.js';
 import { el } from '../core/dom.js';
 import { goals } from '../core/goals.js';
 import { day, step } from '../core/streak.js';
@@ -103,7 +103,7 @@ export function food(box, k) {
       for (const p of meal.photos || []) { const h = await find(home.handle, p); if (h) { kept.push([p, new Blob([await (await h.getFile()).arrayBuffer()], { type: 'image/jpeg' })]); } }
       jobs.get(meal.id)?.abort();
       await change(k, r => { r.meals = r.meals.filter(m => m.id !== meal.id); });
-      for (const [p] of kept) await (await dirOfPhotos()).removeEntry(p.split('/').pop());
+      for (const [p] of kept) await (await dirOfPhotos()).removeEntry(nameOf(p));
       toast('The meal is removed.', { label: 'Undo', run: async () => { try { for (const [p, b] of kept) await write(home.handle, p, b); await change(k, r => { (r.meals ||= []).push(meal); }); } catch (e) { trouble(e); } } });
     } catch (e) { trouble(e); }
   }

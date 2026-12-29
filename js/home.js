@@ -1,6 +1,6 @@
 // The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
 // file moves. Thus the history is correct also when the window closes during the work.
-import { dirAt, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
+import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
 import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
@@ -186,7 +186,7 @@ async function clear(path) {
   const dir = await dirAt(home.handle, path).catch(() => null);
   if (!dir) return;
   for (const e of await list(dir)) if (e.kind === 'directory') await clear(join(path, e.name));
-  await (await dirAt(home.handle, path.split('/').slice(0, -1).join('/'))).removeEntry(nameOf(path)).catch(() => {});
+  await (await dirAt(home.handle, dirOf(path))).removeEntry(nameOf(path)).catch(() => {});
 }
 // Moves items that are already in the home folder. A folder moves file by file, because a web app cannot move a folder.
 // rows: [{ item, about, part, sub, name }]. Gives { id, moved: the number of items, failed: [{ path, error }] }.

@@ -1,7 +1,7 @@
 // The light and the look of the pages of a book. The Settings window has the controls. The Library also has some of them beside the book.
 import './window.js';
 import { setRange, theme } from '../lib/shared-ui/js/index.js';
-import { $, $$ } from './dom.js';
+import { $, $$, el } from './dom.js';
 import * as prefs from './prefs.js';
 const FACES = {
   book: ['As published', 'inherit'],
@@ -54,7 +54,7 @@ prefs.on('reading', v => {
   if (on) theme.refresh();
 });
 for (const [k, [name, stack]] of Object.entries(FACES)) $$('[data-set=font]').forEach(g => {
-  const b = Object.assign(document.createElement('button'), { value: k, textContent: name });
+  const b = Object.assign(el('button', '', name), { value: k });
   b.style.fontFamily = stack;
   g.append(b);
 });

@@ -11,6 +11,43 @@ export function sheet(cls = '') {
   return { out, in: paper };
 }
 
+// The parts that a book of text and a book of fixed pages share.
+export class Turner extends EventTarget {
+  emit(name, detail) { return this.dispatchEvent(new CustomEvent(name, { detail, cancelable: true })); }
+  // A new size of the window changes the layout, after the last step.
+  watchSize(stage) {
+    new ResizeObserver(() => {
+      clearTimeout(this.rt);
+      this.rt = setTimeout(() => this.relayout(), 120);
+    }).observe(stage);
+  }
+  // Ends a turn at once, or tidies up after one. tidy(turn) does the part of the class.
+  finish(which) {
+    const t = this.turned || this.held;
+    if (!t || which && which !== t) return;
+    this.turned = this.held = null;
+    t.fold.remove();
+    this.stage.classList.remove('turning');
+    this.tidy(t);
+  }
+  // Follows the slider. Only the newest wish counts, so a fast drag never queues chapters. reach(at) goes there, and false ends it.
+  browse(at) {
+    this.finish();
+    this.wish = at;
+    return this.chasing ? this.hop : this.hop = this.chase();
+  }
+  async chase() {
+    const book = this.book;
+    this.chasing = true;
+    try {
+      while (this.wish && this.shown === book) {
+        const at = this.wish;
+        this.wish = null;
+        if (await this.reach(at) === false) return;
+      }
+    } finally { this.chasing = false; }
+  }
+}
 export class Fold {
   // front: the page being turned. back: its other side. under: what it uncovers. width: of everything shown.
   // span: how far the fold travels, which is to the middle for two pages. drift: [start, end] sideways movement of the whole book.

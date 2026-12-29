@@ -1,14 +1,15 @@
 // The page "My notes": the list of the notes, and one open note with its editor and its Read view.
 import { $, $$, count, el, icon } from '../../core/dom.js';
-import { fold, join } from '../../core/disk.js';
+import { dirOf, fold, join, nameOf } from '../../core/disk.js';
 import { enter } from '../../core/frame.js';
 import { noteLink } from '../../core/obsidian.js';
 import { mod, named } from '../../core/shortcuts.js';
 import { button, trouble as report } from '../../core/ui.js';
 import { flip, glide, menu, place } from '../../lib/shared-ui/js/index.js';
 import { render, toggle } from './markdown.js';
-import { clean, initNotebook } from './notebook.js';
+import { clean, initNotebook, titleOf } from './notebook.js';
 import { vault } from './vault.js';
+import { watch } from '../../core/watch.js';
 const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode';
 const TOOLS = [
   ['bold', 'Bold', 'Mod+B', a => around(a, '**')], ['italic', 'Italic', 'Mod+I', a => around(a, '*')], ['heading', 'Heading', '', a => lines(a, /^#{1,6}\s+/, () => '## ')],
@@ -100,9 +101,9 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     const raw = await book.read(path), draft = drafts()[path];
     if (raw == null) { toast('That note is not in the folder now.'); return book.refresh(); }
     const text = raw.replace(/\r\n/g, '\n');
-    cur = { path, crlf: raw.includes('\r\n'), base: draft?.base ?? text, dirty: !!draft, dir: path.split('/').slice(0, -1).join('/'), clash: null };
+    cur = { path, crlf: raw.includes('\r\n'), base: draft?.base ?? text, dirty: !!draft, dir: dirOf(path), clash: null };
     area.value = draft?.text ?? text;
-    title.value = path.split('/').pop().replace(/\.md$/i, '');
+    title.value = titleOf(path);
     clash();
     say('');
     page.classList.add('open');
@@ -140,14 +141,14 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
       a.onclick = () => {
         if (got?.book) return openBook(got.book.path);
         if (got) return open(got.note.path).then(() => part && jump(part.slice(1))).catch(trouble);
-        const name = target.split('/').pop();
+        const name = nameOf(target);
         menu(a, { label: target, options: [{ value: 'new', icon: 'file-plus', name: 'Create this note', hint: `“${clean(name)}”` }, { value: 'open', icon: 'external-link', name: 'Look in Obsidian', hint: 'It can be in a different folder' }], onPick: v => v === 'new' ? add(name).catch(trouble) : obsidian(target) });
       };
       return a;
     },
     picture(src, name) {
       const i = el('img');
-      i.alt = name && !/^\d+(x\d+)?$/.test(name) ? name : src.split('/').pop();
+      i.alt = name && !/^\d+(x\d+)?$/.test(name) ? name : nameOf(src);
       if (/^\d+/.test(name)) i.width = parseInt(name);
       book.picture(src, cur.path).then(f => {
         if (!f) return i.replaceWith(el('span', 'soft', `Picture not found: ${src}`));
@@ -176,9 +177,9 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
   function changed() { if (!cur) return; cur.dirty = true; later(); }
   async function rename(to) {
     const c = cur;
-    if (!await flush()) return void (title.value = c.path.split('/').pop().replace(/\.md$/i, ''));
+    if (!await flush()) return void (title.value = titleOf(c.path));
     const got = await book.rename(c.path, to);
-    Object.assign(c, { path: got.path, dir: got.path.split('/').slice(0, -1).join('/') });
+    Object.assign(c, { path: got.path, dir: dirOf(got.path) });
     // The note can have a link to itself.
     await outside();
     draw();
@@ -186,7 +187,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     if (got.links) toast(`The app corrected the links in ${count(got.links, 'note')}.`);
   }
   title.onchange = () => {
-    const name = clean(title.value), was = cur.path.split('/').pop().replace(/\.md$/i, '');
+    const name = clean(title.value), was = titleOf(cur.path);
     title.value = name || was;
     if (name && name !== was) rename(join(cur.dir, `${name}.md`)).catch(e => { title.value = was; trouble(e); });
   };
@@ -299,13 +300,15 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
   $$('#note-mode button').forEach(b => b.onclick = () => { look(b.value); if (b.value === 'edit') area.focus(); });
 
   /* The list */
-  const has = (n, words) => words.every(w => fold(`${n.title} ${n.path} ${n.text}`).includes(w)), wordsOf = t => fold(t).split(/\s+/).filter(Boolean);
+  // A changed note is a new object, so the small letters of a note stay correct.
+  const folded = new WeakMap(), textOf = n => folded.get(n) ?? folded.set(n, fold(`${n.path} ${n.text}`)).get(n);
+  const has = (n, words) => words.every(w => textOf(n).includes(w)), titled = (n, words) => words.every(w => fold(n.path).includes(w)), wordsOf = t => fold(t).split(/\s+/).filter(Boolean);
   function draw() {
     if (!on()) return;
     const all = book.all(), under = (t, a) => t === a || t.startsWith(a + '/');
     if (dir && !book.dirs().includes(dir)) dir = '';
     const list = all.filter(n => (!dir || under(n.dir, dir)) && (!tag || n.tags.some(t => under(fold(t), fold(tag)))) && has(n, wordsOf(q)));
-    const face = JSON.stringify([list.map(n => [n.path, n.time, n.brief]), dir, tag, cur?.path]);
+    const face = JSON.stringify([list.map(n => [n.path, n.time, n.brief]), dir, tag]);
     $('#note-dir span').textContent = dir || 'Folders';
     $('#note-tag span').textContent = tag ? `#${tag}` : 'Tags';
     $('#note-tag').disabled = !tag && !all.some(n => n.tags.length);
@@ -314,13 +317,13 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
       flip($('#note-list'), 'path', () => $('#note-list').replaceChildren(...list.map(n => {
         const li = el('li'), b = el('button');
         li.dataset.path = n.path;
-        b.setAttribute('aria-current', n.path === cur?.path);
         b.append(el('b', '', n.title), el('span', '', n.brief || 'No text'), el('small', '', [when(n.time), n.dir].filter(Boolean).join(' · ')));
         b.onclick = () => open(n.path).catch(trouble);
         li.append(b);
         return li;
       })));
     }
+    for (const li of $('#note-list').children) li.firstChild.setAttribute('aria-current', li.dataset.path === cur?.path);
     $('#note-empty').hidden = list.length > 0;
     $('#note-empty').textContent = all.length ? 'No notes match.' : 'There are no notes yet.';
   }
@@ -344,7 +347,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     options: [{ value: 'open', icon: 'external-link', name: 'Open in Obsidian' }, { value: 'move', icon: 'folder', name: 'Move to a folder', hint: cur.dir || 'It is not in a folder' }, { value: 'archive', icon: 'archive', name: 'Archive', hint: 'You can undo this' }],
     onPick: v => ({
       open: async () => { if (await flush()) obsidian(book.full(cur.path)); },
-      move: async () => ask('Move to a folder', cur.dir, d => rename(join(d, cur.path.split('/').pop())), true),
+      move: async () => ask('Move to a folder', cur.dir, d => rename(join(d, nameOf(cur.path))), true),
       archive: async () => {
         const { path } = cur;
         if (!await flush()) return;
@@ -385,7 +388,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
     const done = path => toast('It is in the note.', { label: 'Open', run: () => go(path) });
     const list = () => {
       const words = input.value.trim(), name = clean(words) || fallback;
-      box.replaceChildren(row(`New note “${name}”`, 'The app makes this note', 'file-plus', async () => done(await book.create(name, `${text}\n`))), ...book.all().filter(n => has({ ...n, text: '' }, wordsOf(words))).slice(0, 30).map(n => row(n.title, n.dir || n.brief.slice(0, 60) || 'No text', 'file-text', async () => { await book.append(n.path, text); done(n.path); })));
+      box.replaceChildren(row(`New note “${name}”`, 'The app makes this note', 'file-plus', async () => done(await book.create(name, `${text}\n`))), ...book.all().filter(n => titled(n, wordsOf(words))).slice(0, 30).map(n => row(n.title, n.dir || n.brief.slice(0, 60) || 'No text', 'file-text', async () => { await book.append(n.path, text); done(n.path); })));
     };
     input.value = '';
     input.oninput = list;
@@ -415,11 +418,21 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal }) {
       return;
     }
     draw();
+    follow().catch(console.warn);
     if (first) { enter($('#note-side'), $('#note-main')); await refresh(); }
   }
   $('#notes-need button').onclick = () => folder.ready();
   const refresh = async () => { try { await book.refresh(); await outside(); } catch (e) { trouble(e); } };
-  setInterval(() => { if (on() && !document.hidden && page.offsetParent) refresh(); }, LOOK);
+  // The browser reports a change of a different app. A browser without this function looks again after some seconds.
+  let live = null, watched = null;
+  const again = () => { if (on() && page.offsetParent) refresh(); };
+  async function follow() {
+    const root = folder.root();
+    if (!root || root === watched) return;
+    watched = root;
+    live = await watch(root, { near: again });
+  }
+  setInterval(() => { if (!document.hidden && !live?.()) again(); }, LOOK);
   addEventListener('focus', () => { if (on()) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { stash(); flush(); } });
   addEventListener('pagehide', () => { stash(); flush(); });

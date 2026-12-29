@@ -1,7 +1,7 @@
 // The prompts for questions about a book, and their boxes in the Settings window.
 import './window.js';
 import { ask, toast } from '../lib/shared-ui/js/index.js';
-import { $, $$ } from './dom.js';
+import { $, $$, el } from './dom.js';
 import * as prefs from './prefs.js';
 export const PROMPTS = {
   General: "You help someone understand a book they are reading. Answer briefly, in the reader's language, in plain text. Say so when the passage does not settle the question.",
@@ -19,7 +19,7 @@ prefs.on('prompts', v => {
   show();
 });
 for (const k of Object.keys(PROMPTS)) {
-  const l = document.createElement('label'), t = document.createElement('textarea');
+  const l = el('label'), t = el('textarea');
   t.rows = 2;
   t.placeholder = PROMPTS[k];
   t.dataset.prompt = k;

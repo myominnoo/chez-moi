@@ -3,7 +3,7 @@
 import { icon } from '../lib/shared-ui/js/index.js';
 import { visit } from '../core/full.js';
 import { $, count, el, smooth } from '../core/dom.js';
-import { dirAt, extOf, fileAt, join, nameOf } from '../core/disk.js';
+import { dirAt, dirOf, extOf, fileAt, join, nameOf } from '../core/disk.js';
 import { isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
@@ -130,7 +130,7 @@ export function browser({ noteLink, move, edit, undo }) {
   }
   const free = () => { if (url) URL.revokeObjectURL(url); url = ''; };
   async function show(path, bundle = false) {
-    const folder = path.split('/').slice(0, -1).join('/');
+    const folder = dirOf(path);
     if (at !== folder || !strip.children.length) await open(folder);
     const mine = ++job, side = el('div', 'column preview'), name = nameOf(path), f = bundle ? null : await (await fileAt(home.handle, path)).getFile();
     if (mine !== job) return;
@@ -241,7 +241,7 @@ export function browser({ noteLink, move, edit, undo }) {
   let held = '', over = null, timer = 0;
   // The folder below the pointer: a folder in a column, or the folder of the column.
   const spot = e => { const row = e.target.closest?.('.entry[data-folder]'), col = e.target.closest?.('.column:not(.preview)'); return row || col; };
-  const fits = to => { const dir = to?.dataset.path; return !!dir && dir !== held && dir !== held.split('/').slice(0, -1).join('/') && !`${dir}/`.startsWith(`${held}/`); };
+  const fits = to => { const dir = to?.dataset.path; return !!dir && dir !== held && dir !== dirOf(held) && !`${dir}/`.startsWith(`${held}/`); };
   function aim(to) {
     if (over === to) return;
     clearTimeout(timer);
@@ -307,12 +307,12 @@ export function browser({ noteLink, move, edit, undo }) {
       if (!await same().catch(gone)) return;
       let folder = at;
       if (file && !await show(file).catch(gone)) return;
-      while (await open(folder).catch(gone) && folder) folder = folder.split('/').slice(0, -1).join('/');
+      while (await open(folder).catch(gone) && folder) folder = dirOf(folder);
     },
     // An item has a new place. If it is open, the columns follow it.
     moved(from, to) {
       const next = p => p === from ? to : p.startsWith(`${from}/`) ? to + p.slice(from.length) : p;
-      if (file && next(file) !== file) { file = next(file); at = file.split('/').slice(0, -1).join('/'); } else at = next(at);
+      if (file && next(file) !== file) { file = next(file); at = dirOf(file); } else at = next(at);
     },
     reset() { at = file = ''; free(); strip.replaceChildren(); },
   };

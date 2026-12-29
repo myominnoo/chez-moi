@@ -6,6 +6,16 @@ export const button = (text, sign, className = 'quiet') => {
   b.append(...sign ? [icon(sign)] : [], text);
   return b;
 };
+// Changes the sign and the words of a button.
+export const face = (b, sign, text) => b.replaceChildren(icon(sign), text);
+export function copier(text) {
+  const b = button('Copy', 'copy');
+  b.onclick = () => navigator.clipboard.writeText(text).then(() => {
+    face(b, 'check', 'Copied');
+    setTimeout(() => face(b, 'copy', 'Copy'), 1600);
+  }, () => toast('Copying is blocked in this browser.'));
+  return b;
+}
 // A number with one button for less and one for more.
 export function counter(name, less, more) {
   const row = el('div', 'counter'), n = el('b'), down = button('', 'minus', ''), up = button('', 'plus', '');

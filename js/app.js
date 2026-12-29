@@ -22,7 +22,7 @@ import { drawPast, openPast, results } from './find.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
-import { watch } from './watch.js';
+import { watch } from '../core/watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, once, trouble } from '../core/ui.js';
 
@@ -271,7 +271,9 @@ function greet() {
   put($('#hello-now'), `${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
 }
 greet();
-setInterval(greet, 1000);
+// The text changes with the minute, so the other seconds do no work.
+let minute = new Date().getMinutes();
+setInterval(() => { const m = new Date().getMinutes(); if (m !== minute) { minute = m; greet(); } }, 1000);
 glide($('#side-nav'), '[aria-current=true]');
 let offer;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; $('#install').hidden = false; });

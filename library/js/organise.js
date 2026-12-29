@@ -1,5 +1,5 @@
 // The Organise page: suggestions to check, duplicates, the archive, and a history that can be undone. Every move goes through mover.js.
-import { $, $$, el, icon } from '../../core/dom.js';
+import { $, $$, count, el, icon } from '../../core/dom.js';
 import * as catalog from './catalog.js';
 import { run, undo, history, notesOf } from './mover.js';
 import { entry } from './vault.js';
@@ -22,7 +22,6 @@ const button = (cls, i, text, act, label) => {
   b.onclick = act;
   return b;
 };
-const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 const size = n => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 
 export function initOrganise({ folder, chat, toast, picture, openPath }) {
@@ -78,7 +77,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     const n = tab === 'review' && shown() ? rows.filter(r => r.tick).length : 0;
     bar.hidden = !n;
     if (n) {
-      $('#org-say').textContent = `${many(n, 'book')} ticked`;
+      $('#org-say').textContent = `${count(n, 'book')} ticked`;
       $('#org-do').hidden = false;
     }
   }
@@ -97,16 +96,16 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     if (told && done.length && !left) toast(told, { label: 'Undo', run: () => back(batch) });
     else toast(
       failed.length
-        ? `${many(failed.length, 'book')} could not be moved: ${failed[0].error} See History.`
+        ? `${count(failed.length, 'book')} could not be moved: ${failed[0].error} See History.`
         : left
-        ? `${many(left, 'book')} moved without ${left === 1 ? 'its' : 'their'} notes. See History.`
+        ? `${count(left, 'book')} moved without ${left === 1 ? 'its' : 'their'} notes. See History.`
         : kind === 'archive'
-        ? `Archived ${many(done.length, 'book')}. You can restore ${done.length === 1 ? 'it' : 'them'} at any time.`
+        ? `Archived ${count(done.length, 'book')}. You can restore ${done.length === 1 ? 'it' : 'them'} at any time.`
         : kind === 'restore'
-        ? `Restored ${many(done.length, 'book')}.`
+        ? `Restored ${count(done.length, 'book')}.`
         : kind === 'auto'
-        ? `Filed ${many(done.length, 'new book')}. You can undo this in History.`
-        : `${many(done.length, 'book')} renamed or moved. You can undo this in History.`
+        ? `Filed ${count(done.length, 'new book')}. You can undo this in History.`
+        : `${count(done.length, 'book')} renamed or moved. You can undo this in History.`
     );
     return batch;
   }
@@ -159,7 +158,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   const consent = n =>
     ask(
       {
-        title: `Send ${many(n, 'book')} to ${chat.owner(model)}?`,
+        title: `Send ${count(n, 'book')} to ${chat.owner(model)}?`,
         text: 'The file name and up to 3,500 characters from the first pages of each book are sent. This may count towards your plan or cost money. A model on this computer keeps them here.',
         yes: 'Send',
         icon: 'sparkles'
@@ -201,14 +200,14 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
         return r;
       }
     ).sort((a, b) => b.inbox - a.inbox || !!a.doubt - !!b.doubt || a.path.localeCompare(b.path, undefined, { numeric: true }));
-    count();
+    waiting();
     return out;
   }
-  function count() {
+  function waiting() {
     const n = folder.all().filter(f => folder.waiting(f.path)).length, c = $('#org-count');
     c.textContent = n || '';
     c.hidden = !n;
-    c.setAttribute('aria-label', `${many(n, 'book')} in the Inbox`);
+    c.setAttribute('aria-label', `${count(n, 'book')} in the Inbox`);
   }
   const remember = (r, now) => {
     Object.assign(r, now);
@@ -367,7 +366,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     if (catalog.declined()) out.push(button(
       'link',
       'undo-2',
-      `Bring back ${many(catalog.declined(), 'suggestion')} you turned down`,
+      `Bring back ${count(catalog.declined(), 'suggestion')} you turned down`,
       async () => {
         await catalog.again();
         draw();
@@ -393,7 +392,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   }
   function helper(gaps) {
     const box = el('section', 'help'),
-      h = el('h3', '', `${many(gaps.length, 'book')} ${gaps.length === 1 ? 'has' : 'have'} gaps`),
+      h = el('h3', '', `${count(gaps.length, 'book')} ${gaps.length === 1 ? 'has' : 'have'} gaps`),
       line = el('div', 'acts');
     box.append(h);
     if (!models) {
@@ -439,7 +438,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       model = models[pick.value];
       draw();
     };
-    const go = button('solid', 'sparkles', `Fill ${many(gaps.length, 'gap')} with AI`, async () => {
+    const go = button('solid', 'sparkles', `Fill ${count(gaps.length, 'gap')} with AI`, async () => {
       if (far && !await consent(gaps.length)) return;
       const by = model.name || model.id.split('/').pop();
       work('Reading the first pages…', async (signal, tell) => {
@@ -452,7 +451,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
           (n, of, r) => tell(`Reading ${n} of ${of}: ${r.title || nameOf(r.path)}`)
         );
         toast(
-          n ? `Filled in what could be checked for ${many(n, 'book')}.` : 'The AI gave no answer that could be used.'
+          n ? `Filled in what could be checked for ${count(n, 'book')}.` : 'The AI gave no answer that could be used.'
         );
       });
     });
@@ -634,8 +633,8 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     await folder.moved(done.map(m => [m.to, m.from]));
     toast(
       failed.length
-        ? `${many(failed.length, 'book')} could not be put back: ${failed[0].error}`
-        : `Put back ${many(done.length, 'book')}.`
+        ? `${count(failed.length, 'book')} could not be put back: ${failed[0].error}`
+        : `Put back ${count(done.length, 'book')}.`
     );
   }, false);
   const open = new Set();
@@ -657,7 +656,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
         acts = el('div', 'acts');
       li.dataset.id = b.id;
       s.innerHTML = icon(i);
-      text.append(el('b', '', `${what}: ${many(b.moves.length, 'book')}`), el('small', '', [
+      text.append(el('b', '', `${what}: ${count(b.moves.length, 'book')}`), el('small', '', [
         new Date(b.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
         !left && !bad ? 'undone' : left && left < b.moves.length - bad ? `${b.moves.length - bad - left} undone` : '',
         bad ? `${bad} not moved` : ''
@@ -725,7 +724,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       if (kept.length) {
         const s = el('section', 'help'), a = el('div', 'acts');
         s.append(
-          el('h3', '', `${many(kept.length, 'book')} still kept in this browser`),
+          el('h3', '', `${count(kept.length, 'book')} still kept in this browser`),
           el(
             'p',
             '',
@@ -760,7 +759,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   prefs.on('organise', v => Object.assign(opt, v));
   // Books that have just come in. Sure ones are filed at once when the reader has asked for that.
   async function arrive(paths) {
-    count();
+    waiting();
     if (job) return;
     if (!catalog.loaded()) await catalog.load();
     const fresh = () => suggest().filter(r => paths.includes(r.path));
@@ -779,12 +778,12 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     });
     const left = paths.length - filed;
     if (!shown() && left) toast(
-      `${many(left, 'new book')} in the Inbox. Check ${left === 1 ? 'it' : 'them'} in Organise.`
+      `${count(left, 'new book')} in the Inbox. Check ${left === 1 ? 'it' : 'them'} in Organise.`
     );
   }
   return {
     draw,
-    count,
+    count: waiting,
     arrive,
     archive,
     file,

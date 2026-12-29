@@ -1,5 +1,5 @@
 // Works out "Author - Title" from a file's name and the book's own details. Nothing here asks an AI or the internet.
-import { stemOf, nameOf } from '../../core/disk.js';
+import { stemOf, nameOf, safeName } from '../../core/disk.js';
 const SOURCE = /z-?library\S*|z-lib\S*|1lib\S*|libgen\S*|annas?[- ]archive\S*|pdfdrive\S*/gi;
 export const words = t =>
   new Set(
@@ -10,7 +10,7 @@ export const words = t =>
       .filter(x => [...x].length > 2 || /^\d+$/.test(x))
   );
 export const safe = t =>
-  t.replace(/[\\/:*?"<>|\u0000-\u001f_]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 170).trim();
+  safeName(t, 170, '_').trim();
 export const cleanText = t =>
   String(t || '')
     .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
