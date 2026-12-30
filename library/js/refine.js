@@ -1,10 +1,9 @@
-// The window that suggests a clearer text for a note, or for the selected part of it.
+// The panel that suggests a clearer text for a note, or for the selected part of it. It is beside the note, as Ask AI is beside a book.
 // The person sees each changed word, and the note changes only after "Use this text".
 import { $, $$, el } from '../../core/dom.js';
 import { isLocal, label, owner, talk, visible } from '../../core/ai.js';
 import { agreed, permit } from '../../core/consent.js';
 import * as writing from '../../core/plain.js';
-import { closable } from '../../core/ui.js';
 import { glide } from '../../lib/shared-ui/js/index.js';
 import { FENCE, FRONT, links } from './markdown.js';
 const PART = 1400, MOST = 3e6, KEY = 'chezMoiRefine';
@@ -72,10 +71,10 @@ const ABOUT = {
 };
 const bare = t => t.trim().replace(/^```(?:markdown|md)?\n([\s\S]*)\n```$/, '$1').replace(/^"""\n?([\s\S]*?)\n?"""$/, '$1').trim();
 
-// model() gives the AI that the person selected, or null. setup() opens its settings.
-export function initRefine({ model, setup, toast }) {
-  const win = closable($('#refine')), out = $('#refine-out'), say = $('#refine-say'), use = $('#refine-use');
-  let job = null, now = null, style = localStorage[KEY] || 'ste';
+// model() gives the AI that the person selected, or null.
+export function initRefine({ model, toast }) {
+  const win = $('#refine'), page = $('#notes-page'), button = $('#note-ai'), out = $('#refine-out'), say = $('#refine-say'), use = $('#refine-use');
+  let job = null, now = null, read = null, style = localStorage[KEY] || 'ste';
   const stop = () => { job?.abort(); job = null; };
   async function answer(to, messages, signal) {
     const extra = isLocal(to) ? { temperature: .2, chat_template_kwargs: { enable_thinking: false } } : {};
@@ -105,22 +104,33 @@ export function initRefine({ model, setup, toast }) {
     }
     return out;
   }
+  function close() {
+    if (win.hidden) return;
+    const had = win.contains(document.activeElement);
+    stop();
+    out.classList.remove('wait');
+    win.hidden = true;
+    page.classList.remove('refines');
+    button.setAttribute('aria-expanded', false);
+    if (had) button.focus();
+  }
   async function start() {
     stop();
+    now = read();
+    $('#refine-title').textContent = now.whole ? 'Clearer text for this note' : 'Clearer text for the selection';
     $$('#refine-style button').forEach(b => b.setAttribute('aria-pressed', b.value === style));
     $('#refine-about').textContent = ABOUT[style];
-    now.next = null;
     use.disabled = true;
     const { text } = now, mine = job = new AbortController(), to = await model();
-    if (job !== mine || !win.open) return;
+    if (job !== mine || win.hidden) return;
     out.classList.remove('done');
     out.textContent = text;
-    if (!to) { say.textContent = 'No AI is connected.'; $('#refine-setup').hidden = false; return; }
-    $('#refine-setup').hidden = true;
+    if (!text.trim()) { say.textContent = 'There is no text to improve.'; return; }
+    if (!to) { say.textContent = 'No AI is connected. Connect one in the AI settings above.'; return; }
     const who = owner(to);
     if (!agreed(to, 'agreedNotes')) say.textContent = `Waiting for your agreement to use ${label(to)}.`;
-    if (!await permit(to, 'agreedNotes', 'the text of this note', 'the text that you see in this window. The app sends a text only when you ask for a suggestion.')) { if (job === mine) win.close(); return; }
-    if (job !== mine || !win.open) return;
+    if (!await permit(to, 'agreedNotes', 'the text of this note', 'the text that you see in this panel. The app sends a text only when you ask for a suggestion.')) { if (job === mine) close(); return; }
+    if (job !== mine || win.hidden) return;
     const parts = partsOf(text), todo = parts.filter(p => !p.keep).length;
     let done = 0, kept = 0;
     out.classList.add('wait');
@@ -142,7 +152,8 @@ export function initRefine({ model, setup, toast }) {
       const same = next === text;
       use.disabled = same;
       say.textContent = [same ? 'The AI suggests no change.' : `From ${label(to)}, ${who ? `online through ${who}` : 'on this computer'}. Read it before you use it.`, kept && `The app kept ${kept === 1 ? 'one part' : `${kept} parts`}, because the AI changed a link, a task, or a heading.`].filter(Boolean).join(' ');
-      if (!same) use.focus();
+      // The person can write in the note now, so the focus moves only inside the panel.
+      if (!same && win.contains(document.activeElement)) use.focus();
     } catch (e) {
       if (e.name === 'AbortError' || job !== mine) return;
       console.warn(e);
@@ -150,18 +161,24 @@ export function initRefine({ model, setup, toast }) {
     } finally { if (job === mine) { out.classList.remove('wait'); job = null; } }
   }
   $$('#refine-style button').forEach(b => b.onclick = () => { localStorage[KEY] = style = b.value; start(); });
-  use.onclick = () => { const { put, next } = now; win.close(); put(next); };
-  $('#refine-no').onclick = () => win.close();
-  $('#refine-setup').onclick = () => { win.close(); setup(); };
-  win.addEventListener('close', () => { stop(); out.classList.remove('wait'); });
+  use.onclick = () => { if (now.put(now.next)) close(); };
+  $('#refine-again').onclick = start;
+  $('#refine-no').onclick = close;
+  win.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); close(); } });
   glide($('#refine-style'), '[aria-pressed=true]');
-  // text: the note or a part of it. put(next) writes the new text.
-  return (text, whole, put) => {
-    if (!text.trim()) return toast('There is no text to improve.');
-    now = { text, put };
-    $('#refine-title').textContent = whole ? 'Clearer text for this note' : 'Clearer text for the selection';
-    say.textContent = '';
-    win.showModal();
-    return start();
+  return {
+    close,
+    // Opens or closes the panel. from() gives { text, whole, put }: the note or a part of it, and the function that writes the new text.
+    turn(from) {
+      if (!win.hidden) return close();
+      read = from;
+      if (!read().text.trim()) return toast('There is no text to improve.');
+      say.textContent = '';
+      win.hidden = false;
+      page.classList.add('refines');
+      button.setAttribute('aria-expanded', true);
+      $(`#refine-style [value=${style}]`).focus({ preventScroll: true });
+      return start();
+    },
   };
 }

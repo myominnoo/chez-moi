@@ -15,7 +15,7 @@ const ALL = [
   ['journal', 'pencil', 'Journal', 'Write an entry', review('journal')],
   ['exercise', 'dumbbell', 'Exercise', 'Add a workout', review('exercise')],
   ['diet', 'apple', 'Food', 'Add a meal', review('diet')],
-  ['day', 'clock', 'Time', 'Start a timer', review('day')],
+  ['day', 'clock', 'Day', 'Add a time block', review('day')],
 ];
 export function startDoing() {
   $('#doing>div').append(...ALL.map(([id, sign, name, about, run, keys]) => {

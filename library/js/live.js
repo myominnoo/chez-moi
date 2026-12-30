@@ -3,6 +3,7 @@
 // Thus a place in the page is always a place in the text, and the file never changes because of the view.
 // The element operates like a text field: value, selectionStart, selectionEnd, setSelectionRange, and the event "input".
 import { el } from '../../core/dom.js';
+import { fromHtml, toHtml } from './rich.js';
 import { DASHES, FENCE, FRONT, HEAD, INLINE, isPicture, ITEM, plain, QUOTE, RULE, split } from './markdown.js';
 const KEEP = 300, PAUSE = 1000;
 
@@ -19,6 +20,7 @@ function inline(t, picture) {
     let e;
     if (g.esc) { e = el('span'); e.append(sign('\\'), g.esc); }
     else if (g.code != null) { const n = g.tick.length; e = el('span'); e.append(sign(g.tick), el('code', '', all.slice(n, -n)), sign(g.tick)); }
+    else if (g.foot) { e = el('sup'); e.append(sign('[^'), g.foot, sign(']')); }
     else if (g.wiki) {
       const { target, part, name } = split(g.wiki);
       if (g.bang && isPicture(target)) e = image(target, name);
@@ -271,8 +273,21 @@ export function liveEditor(box, how) {
   for (const name of ['copy', 'cut']) box.addEventListener(name, ev => {
     if (!read() || s === e) return;
     ev.preventDefault();
+    // An app with formats gets the look, and a text field gets the Markdown.
     ev.clipboardData.setData('text/plain', text.slice(s, e));
+    if (!code()) ev.clipboardData.setData('text/html', toHtml(text.slice(s, e)));
     if (name === 'cut') edit(s, e, '');
+  });
+  const code = () => /^(code|front)/.test(lines[lineAt(s)].kind);
+  // Copied text from a different app keeps its headings, lists, tables, links, and bold words.
+  box.addEventListener('paste', ev => {
+    const html = ev.clipboardData?.getData('text/html');
+    if (!html || !read() || code()) return;
+    let md = '';
+    try { md = fromHtml(html); } catch (e) { console.warn(e); }
+    if (!md) return;
+    ev.preventDefault();
+    edit(s, e, md);
   });
   box.addEventListener('dragstart', ev => ev.preventDefault());
   document.addEventListener('selectionchange', () => {
@@ -323,6 +338,8 @@ export function liveEditor(box, how) {
     selectionEnd: { get: () => e },
     setSelectionRange: { value: (a, b) => { s = Math.min(a, text.length); e = Math.min(Math.max(a, b), text.length); back = false; put(); } },
     edit: { value: edit },
+    undo: { value: () => step(past, next) },
+    redo: { value: () => step(next, past) },
     // Changes the text, and keeps the place of the cursor and the steps of Undo.
     change: { value: now => {
       if (now === text) return;

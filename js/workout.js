@@ -2,6 +2,7 @@
 import { glide } from '../lib/shared-ui/js/index.js';
 import { el, smooth } from '../core/dom.js';
 import { goals } from '../core/goals.js';
+import { measure, options } from '../core/options.js';
 import { day } from '../core/streak.js';
 import { button, counter, trouble } from '../core/ui.js';
 import { enter } from '../core/frame.js';
@@ -14,6 +15,13 @@ function planned(k) {
   const r = of(k), last = r.plan || setsOf(r) ? null : before(k, d => of(d).plan);
   return last ? of(last).plan : planOf(r);
 }
+// The app asks for a number that is empty and that the energy needs. The kettlebell is necessary only for its own exercise.
+const ASKS = [
+  { key: 'bell', only: FIRST, text: 'How heavy is your kettlebell?', unit: 'kg', min: 1, max: 100 },
+  { key: 'height', text: 'How tall are you?', unit: 'cm', min: 80, max: 250 },
+];
+let again = () => {};
+document.addEventListener('measures', () => again());
 // Gives a function that draws the part again.
 export function workout(box, k) {
   const kinds = el('div', 'kinds'), plan = el('div', 'plan'), moves = el('div', 'moves'), row = el('div', 'adds'), mins = el('div', 'adds'), chips = el('div', 'chips'), out = el('p', 'soft'), full = button('All sets', 'check'), none = button('Clear', '');
@@ -22,7 +30,7 @@ export function workout(box, k) {
   let kind = !setsOf(of(k)) && KINDS.includes(last) ? last : FIRST;
   kinds.setAttribute('role', 'group');
   kinds.setAttribute('aria-label', 'Type of exercise');
-  kinds.append(...KINDS.map(name => { const b = el('button', '', name); b.dataset.kind = name; b.append(el('i')); b.onclick = () => { kind = name; view(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: smooth() }); }; return b; }));
+  kinds.append(...KINDS.map(name => { const b = el('button', '', name); b.dataset.kind = name; b.append(el('i')); b.onclick = () => { kind = name; view(); fields.find(f => f.only === name && !f.l.hidden)?.i.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: smooth() }); }; return b; }));
   // The plan: the repeats and the sets.
   const put = fn => save(r => { r.plan = { ...planned(k), ...r.plan }; fn?.(r); }), faces = {};
   for (const [key, name] of [['reps', 'Repeats'], ['sets', 'Sets']]) {
@@ -57,7 +65,29 @@ export function workout(box, k) {
     b.onclick = () => { const type = kind, at = k === day() ? now() : ''; save(r => { (r.exercise ||= []).push({ type, min: n, ...at && { at } }); }); };
     return b;
   }));
+  const asks = el('form', 'asks'), fields = ASKS.map(a => {
+    const l = el('label', '', a.text), i = Object.assign(el('input'), { type: 'number', inputMode: 'decimal', min: a.min, max: a.max, step: .5, placeholder: a.unit });
+    i.dataset.ask = a.key;
+    l.append(i);
+    asks.append(l);
+    return { ...a, l, i };
+  });
+  const keep = button('Save', 'check', 'solid');
+  keep.type = 'submit';
+  asks.append(keep);
+  asks.noValidate = true;
+  asks.onsubmit = e => {
+    e.preventDefault();
+    const open = fields.filter(f => !f.l.hidden), full = open.filter(f => f.i.value || f.i.validity.badInput);
+    if (!full.length) return open[0].i.focus();
+    if (full.every(f => f.i.reportValidity())) measure(Object.fromEntries(full.map(f => [f.key, +f.i.value])));
+  };
+  function ask() {
+    for (const f of fields) f.l.hidden = !!options[f.key] || !!f.only && f.only !== kind;
+    asks.hidden = fields.every(f => f.l.hidden);
+  }
   function view() {
+    ask();
     moves.hidden = row.hidden = plan.hidden = kind !== FIRST;
     mins.hidden = kind === FIRST;
     kinds.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind));
@@ -66,10 +96,11 @@ export function workout(box, k) {
   view();
   glide(kinds, '[aria-pressed=true]');
   const main = el('div', 'stack'), side = el('div', 'stack side'), used = burn(k), mass = body(k);
-  main.append(moves, row, mins, mass.box);
+  main.append(asks, moves, row, mins, mass.box);
   side.append(plan, chips, out, used.box);
   box.append(kinds, main, side);
-  return () => {
+  const draw = () => {
+    ask();
     const r = { ...of(k), plan: planned(k) }, sets = setsOf(r), n = moved(r), most = fullOf(r);
     for (const [key, { n, down, up }] of Object.entries(faces)) { n.textContent = r.plan[key]; down.disabled = r.plan[key] <= 1; up.disabled = r.plan[key] >= MOST[key]; }
     presets.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === `${r.plan.reps}x${r.plan.sets}`));
@@ -94,4 +125,5 @@ export function workout(box, k) {
     used.draw();
     mass.draw();
   };
+  return again = draw;
 }

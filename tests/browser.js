@@ -262,6 +262,16 @@
     check('A day without a plan keeps 4 sets of 10', ex.fullOf({ sets: { rows: 4 } }) === 36 && ex.planOf({}).reps === 10);
     click('[data-preset="10x4"]');
     await until('four sets', async () => (await record())?.plan?.sets === 4 && $('[data-move=rows]').classList.contains('on'));
+    {
+      const ask = k => $(`[data-ask=${k}]`), seen = k => !ask(k).parentElement.hidden, first = [seen('bell'), seen('height')];
+      click('[data-kind=Walk]');
+      const walk = [seen('bell'), seen('height')];
+      click('[data-kind=Kettlebell]');
+      ask('bell').value = '16'; click('.asks .solid');
+      await until('the weight of the kettlebell', () => !seen('bell'));
+      const { options } = await import('/core/options.js');
+      check('The app asks for an empty kettlebell weight and an empty height', first.join() === 'true,true' && walk.join() === 'false,true' && options.bell === 16 && $('[data-burn=bell]').value === '16' && seen('height') || [first, walk, options.bell]);
+    }
     click('[data-kind=Walk]');
     check('A different type shows the minutes', $('.moves').hidden && $('.plan').hidden && !$('[data-add="20"]').parentNode.hidden);
     click('[data-add="20"]');
@@ -344,7 +354,7 @@
       check('The height opens in Settings', $('#settings').open && $('#set-height').offsetHeight > 0);
       fill('#set-height', '180');
       click('#settings .settings-close');
-      check('The weight shows the change, and the height gives the BMI', !!await until('the BMI', () => words().includes('72.4 kg') && words().includes('0.6 kg less') && words().includes('(BMI): 22.3')) && !!$('.curve path') && $('.curve').getAttribute('aria-label').includes('2 entries'));
+      check('The weight shows the change, and the height gives the BMI', !!await until('the BMI', () => words().includes('72.4 kg') && words().includes('0.6 kg less') && words().includes('(BMI): 22.3')) && $('.asks').hidden && !!$('.curve path') && $('.curve').getAttribute('aria-label').includes('2 entries'));
       fill(body('weight'), '7');
       await new Promise(r => setTimeout(r, 100));
       check('The app does not save a weight that is not possible', (await record()).weight === 72.4);
@@ -886,15 +896,23 @@
       const nav = $('#side-nav'), left = () => parseFloat(getComputedStyle($('.scroll')).paddingLeft), press = shiftKey => { document.activeElement?.blur(); dispatchEvent(new KeyboardEvent('keydown', { key: shiftKey ? 'S' : 's', code: 'KeyS', shiftKey, bubbles: true, cancelable: true })); }, full = left();
       press(false);
       await until('the icons', () => nav.offsetWidth === 68);
-      check('The buttons for the size of the menu are at the top', $('#side-size').getBoundingClientRect().bottom < $('#side-nav [data-app=home]').getBoundingClientRect().top);
       const some = left(), named = $('#side-nav [data-app=folders]').title;
-      $('#side-hide').click();
+      const grip = $('#side-grip'), pull = (...xs) => { xs.forEach((x, i) => grip.dispatchEvent(new PointerEvent(i ? 'pointermove' : 'pointerdown', { clientX: x, clientY: 300, bubbles: true, isPrimary: true, pointerId: 1 }))); for (const e of ['pointerup', 'lostpointercapture']) grip.dispatchEvent(new PointerEvent(e, { bubbles: true, pointerId: 1 })); };
+      grip.setPointerCapture = () => {};
+      pull(80, 60, 20);
       await until('the hidden menu', () => getComputedStyle(nav).visibility === 'hidden');
       const none = left(), kept = localStorage.chezMoiSide;
       $('#b-menu').click();
       const back = document.documentElement.dataset.side;
-      press(false);
+      await until('the icons again', () => nav.offsetWidth === 68);
+      pull(80, 160, 260);
       await until('the full menu', () => nav.offsetWidth > 200);
+      const sizes = [], arrow = key => { grip.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); sizes.push(document.documentElement.dataset.side || 'full'); };
+      pull(nav.getBoundingClientRect().right, nav.getBoundingClientRect().right - 70);
+      sizes.push(document.documentElement.dataset.side);
+      arrow('ArrowLeft'); arrow('ArrowRight'); arrow('ArrowRight');
+      check('A drag or the arrow keys change the menu in steps', sizes.join() === 'icons,off,icons,full' && grip.getAttribute('aria-valuetext') === 'Full' || sizes);
+      await until('the full menu', () => nav.offsetWidth > 200 && left() === full);
       check('The menu can show only icons, or hide', full > some && some > none && named === 'Folders' && kept === 'off' && back === 'icons' && left() === full && !$('#frame').classList.contains('menu') || [full, some, none, named, kept, back, left()]);
     }
     location.hash = ''; await until('Home', () => !$('#home').hidden);

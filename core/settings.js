@@ -7,7 +7,7 @@ import { $, el } from './dom.js';
 import { homeFolder } from './folders.js';
 import { initLookup } from './lookup.js';
 import { checkVault, onSteps } from './obsidian.js';
-import { options, saveOptions } from './options.js';
+import { measure, options, saveOptions } from './options.js';
 import './goals.js';
 import './plain.js';
 import './prompts.js';
@@ -46,8 +46,10 @@ export function initSettings({ library, change, ai, before }) {
   onSteps(() => setup.open('apps'));
   setup.refresh = () => { if (setup.isOpen && setup.part === 'folders') folders().catch(trouble); };
   // The height. A number that is not possible stays in the field, and the app does not save it.
-  $('#set-height').value = options.height || '';
-  $('#set-height').onchange = e => { if (e.target.reportValidity()) saveOptions({ height: e.target.value ? +e.target.value : '' }).then(() => document.dispatchEvent(new Event('height'))).catch(trouble); };
+  const height = () => { $('#set-height').value = options.height || ''; };
+  height();
+  document.addEventListener('measures', height);
+  $('#set-height').onchange = e => { if (e.target.reportValidity()) measure({ height: e.target.value ? +e.target.value : '' }); };
   document.addEventListener('set-height', () => { setup.open('goals'); $('#set-height').closest('details').open = true; $('#set-height').focus(); });
   $('#contents').checked = options.contents;
   $('#contents').onchange = e => saveOptions({ contents: e.target.checked }).catch(err => toast(`The settings were not saved. ${err.message}`));

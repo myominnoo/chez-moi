@@ -38,9 +38,6 @@ function chart(list) {
   box.append(scale, field, dates);
   return box;
 }
-// A new height in Settings shows immediately.
-let again = () => {};
-document.addEventListener('height', () => again());
 // Gives the view, and a function that draws it again.
 export function body(k) {
   const box = el('section', 'stack body'), head = el('div', 'sleep-head'), big = el('b'), note = el('p', 'soft'), row = el('div', 'pair'), place = el('div'), tall = el('button', 'link tall'), size = el('div', 'field', 'Height'), field = el('label', 'field', 'Weight on this day, kg');
@@ -69,6 +66,5 @@ export function body(k) {
   box.id = 'weight';
   head.append(el('h3', '', 'Weight'), big);
   box.append(head, note, row, place);
-  again = draw;
   return { box, draw };
 }

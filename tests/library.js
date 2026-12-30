@@ -205,7 +205,7 @@ async function library() {
 // The person's own notes. Obsidian has the same files, so each check also looks at the file.
 async function ownNotes() {
   const input = (e, v) => { e.focus(); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
-  const area = $('#note-area'), view = $('#note-read'), body = p => read(`Notes/${p}`).catch(() => null), row = t => $$('#note-list [data-note] button').find(b => $('b', b).textContent === t);
+  const area = $('#note-area'), view = $('#note-read'), body = p => read(`Notes/${p}`).catch(() => null), row = t => $$('#note-list [data-note]>button:first-child').find(b => $('b', b).textContent === t);
   const title = v => { $('#note-title').value = v; $('#note-title').dispatchEvent(new Event('change')); };
   const mode = v => $(`#note-mode [value=${v}]`).click();
   const seen = async t => { await until(() => row(t), t); row(t).click(); await until(() => $('#note-title').value === t, `the note ${t}`); };
@@ -229,19 +229,71 @@ async function ownNotes() {
     await until(async () => await body('Plan.md') === 'First words. [[Tea]]', 'the saved link');
     return !(await paths()).includes('Notes/New note.md');
   });
-  await check('New note opens an empty new note again, and never one with text', async () => {
-    const files = async () => (await paths()).filter(p => /^Notes\/New note/.test(p)).sort().join(), fresh = async want => { $('#note-new').click(); await until(() => $('#note-title').value === want && document.activeElement === $('#note-title'), want); }, away = () => seen('Tea');
-    await fresh('New note'); await away();
+  await check('New note always makes a new note, and a row can put a note in the Archive', async () => {
+    const files = async () => (await paths()).filter(p => /^Notes\/New note/.test(p)).sort().join(), fresh = async want => { $('#note-new').click(); await until(() => title() === want && document.activeElement === $('#note-title'), want); };
+    const title = () => $('#note-title').value, bin = n => $$('#note-list [data-note]').find(l => l.dataset.note.endsWith(n)).querySelector('.plus');
     await fresh('New note');
-    const one = await files();
-    input(area, 'Text'); await away();
-    await until(async () => await body('New note.md') === 'Text', 'the text');
+    input(area, 'Text');
     await fresh('New note (2)');
-    const two = await files(), kept = await body('New note.md');
-    // The other checks start without these notes.
-    for (const p of ['New note.md', 'New note (2).md']) { await seen(p.slice(0, -3)); $('#note-archive').click(); await until(async () => await body(p) === null, 'the Archive'); }
+    // The open note is empty, and it is one of the new notes. The button still makes one more.
+    await fresh('New note (3)');
+    const three = await files(), kept = await body('New note.md');
+    // A note that is not open goes away, and the open one stays.
+    bin('New note (2).md').click();
+    await until(async () => await body('New note (2).md') === null, 'the Archive');
+    const open = title();
+    $('.toast button').click();
+    await until(async () => await body('New note (2).md') === '', 'Undo');
+    const back = title();
+    for (const p of ['New note.md', 'New note (2).md', 'New note (3).md']) { await until(() => bin(p), p); bin(p).click(); await until(async () => await body(p) === null, 'the Archive'); }
+    await until(() => $('#note-open').hidden, 'no open note');
     await seen('Plan');
-    return same([one, two, kept], ['Notes/New note.md', 'Notes/New note (2).md,Notes/New note.md', 'Text']);
+    return same([three, kept, open, back], ['Notes/New note (2).md,Notes/New note (3).md,Notes/New note.md', 'Text', 'New note (3)', 'New note (3)']);
+  });
+  await check('the tools write lists, a heading, a link, a footnote, and a table', async () => {
+    const was = area.value, tool = name => $(`#note-tools [aria-label="${name}"]`), use = (text, name, from = 0, to = text.length) => { input(area, text); area.setSelectionRange(from, to); tool(name).click(); return area.value; };
+    mode('edit');
+    try {
+      const got = [use('a\nb', 'Numbered list'), use('1. a\n2. b', 'Numbered list'), use('1. a', 'Checklist'), use('a', 'Strikethrough'), use('a', 'Highlight'), use('a', 'Link to a web page'), use('https://a.example/', 'Link to a web page'), use('a b', 'Footnote', 1, 1), use('a[^1]\n\n[^1]: x', 'Footnote', 5, 5), use('a', 'Line between two parts'), use('a', 'Table').split('\n').length];
+      tool('Undo').click();
+      const undone = area.value;
+      tool('Heading').click();
+      await until(() => $$('[role=menu] button').length === 4, 'the levels');
+      $$('[role=menu] button')[2].click();
+      input(area, 'One[^b] and [^c].\n\n[^b]: The **text**\n');
+      const typed = $$('#note-area sup').length, third = undone;
+      mode('read');
+      const read = [$$('#note-read sup button').map(b => b.textContent).join(), $('#note-read .footnotes li').textContent, $('#note-read .footnotes strong')?.textContent, $('#note-read').textContent.includes('[^c]')];
+      mode('edit');
+      return same([got, third, typed, read], [['1. a\n2. b', 'a\nb', '- [ ] a', '~~a~~', '==a==', '[a](https://)', '[](https://a.example/)', 'a[^1] b\n\n[^1]: ', 'a[^1][^2]\n\n[^1]: x\n[^2]: ', 'a\n\n---\n\n', 7], 'a', 3, ['1', 'The text ↩', 'text', true]]);
+    } finally { input(area, was); }
+  });
+  await check('a copy has its format, and copied text from a different app becomes Markdown', async () => {
+    const was = area.value, send = (kind, data) => { const e = new ClipboardEvent(kind, { clipboardData: data, bubbles: true, cancelable: true }); area.dispatchEvent(e); return e; };
+    mode('edit');
+    try {
+      input(area, '# Head\n\n- **one**\n- [[Tea|drink]]');
+      area.setSelectionRange(0, area.value.length);
+      const out = new DataTransfer();
+      send('copy', out);
+      const html = out.getData('text/html');
+      const paste = (html, plain = '') => { input(area, ''); const d = new DataTransfer(); d.setData('text/html', html); d.setData('text/plain', plain); const e = send('paste', d); return e.defaultPrevented ? area.value : 'plain'; };
+      return same([out.getData('text/plain'), /<h1>Head<\/h1>/.test(html), /<li><strong>one<\/strong><\/li>/.test(html), html.includes('drink') && !html.includes('[['),
+        paste('<h2>A</h2><p>b <b>c</b> <a href="https://a.example/x">d</a></p><ol><li>e<ul><li>f</li></ul></li></ol><script>x</script>'),
+        paste('<b style="font-weight:normal"><p><span style="font-weight:700">G</span> h</p></b>'), paste('<table><tr><td>1</td><td>2</td></tr></table>'), paste('<div>no format</div>')],
+      ['# Head\n\n- **one**\n- [[Tea|drink]]', true, true, true, '## A\n\nb **c** [d](https://a.example/x)\n\n1. e\n\t- f', '**G** h', '| 1 | 2 |\n| --- | --- |', 'plain']);
+    } finally { input(area, was); }
+  });
+  await check('the other buttons of a note open from the three dots', async () => {
+    const acts = $('#note-acts'), dots = $('#note-dots'), hidden = () => getComputedStyle(acts).visibility === 'hidden';
+    const first = hidden();
+    dots.click();
+    await until(() => acts.offsetWidth === 160 && !hidden(), 'the buttons');
+    const said = dots.getAttribute('aria-expanded');
+    $('#note-print').focus();
+    $('#note-print').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await until(hidden, 'the closed buttons');
+    return same([first, said, $('#note-say').textContent, $('#note-title').getBoundingClientRect().top > $('#note-tools').getBoundingClientRect().bottom - 1], [true, 'true', '', true]);
   });
   await check('each folder of notes has an icon and a color from its name', async () => {
     const { faceOf } = await import('/library/js/notedirs.js'), of = p => { const f = faceOf(p); return `${f.icon} ${f.hue}`; }, other = faceOf('subtest');
@@ -359,7 +411,7 @@ async function ownNotes() {
     return task;
   });
   await check('a click on a note has no motion, and each row has one line', async () => {
-    const was = $('#note-title').value, b = $$('#note-list [data-note] button').find(b => $('b', b).textContent !== was), name = $('b', b).textContent;
+    const was = $('#note-title').value, b = $$('#note-list [data-note]>button:first-child').find(b => $('b', b).textContent !== was), name = $('b', b).textContent;
     b.click();
     await until(() => $('#note-title').value === name, name);
     const moves = $('#notes-page').getAnimations({ subtree: true }).filter(a => !(a instanceof CSSTransition));
@@ -386,11 +438,16 @@ async function ownNotes() {
       const other = $('#refine-about').textContent;
       $('#refine-style [value=ste]').click();
       await until(() => !$('#refine-use').disabled, 'the suggestion');
-      if (about === other || !other.includes('spelling')) return 'the window does not tell what a choice does';
+      if (about === other || !other.includes('spelling')) return 'the panel does not tell what a choice does';
       const shown = [$('#refine-out ins').textContent, $('#refine-out del').textContent], before = area.value.startsWith('We commence.');
+      // The panel is not a window: the note stays ready for text. A changed note does not take the old suggestion.
+      const is = area.value;
+      input(area, `${is}!`); $('#refine-use').click();
+      if ($('#refine').hidden || area.value !== `${is}!`) return 'an old suggestion went into a changed note';
+      input(area, is);
       $('#refine-use').click();
       return same([shown, before, area.value === `We start. [[Tea]]\n\n${code}\n${far} [[Lost]]`, said[0].includes('Use the active voice'), $('#refine-say').textContent.includes('kept one part')], [['start.', 'commence. '], true, true, true, true]);
-    } finally { window.fetch = real; if ($('#refine').open) $('#refine').close(); input(area, was); }
+    } finally { window.fetch = real; if (!$('#refine').hidden) $('#refine-no').click(); input(area, was); }
   });
   await check('the keys change the page, the view, and the tabs', async () => {
     const at = () => $('#side-nav [data-place][aria-current=true]')?.dataset.place, tap = k => { document.activeElement?.blur(); press(k); }, now = () => $('#notes-page').dataset.mode;
@@ -481,8 +538,8 @@ async function ownNotes() {
     mode('edit');
     // The typewriter typeface has more space between its letters.
     const spaced = () => getComputedStyle(area).letterSpacing !== 'normal';
-    const was = area.value, faces = [face().includes('American Typewriter')];
-    set('noteface', 'sans'); faces.push(face().includes('system-ui')); faces.push(spaced()); set('noteface', 'type'); faces.push(spaced());
+    const was = area.value, faces = [face().includes('Ubuntu')];
+    set('noteface', 'sans'); faces.push(face().includes('system-ui')); faces.push(spaced()); set('noteface', 'ubuntu'); faces.push(spaced());
     let made = 0;
     const real = AudioContext.prototype.createBufferSource;
     AudioContext.prototype.createBufferSource = function () { made++; return real.call(this); };
@@ -494,6 +551,7 @@ async function ownNotes() {
       // The side menu can go away with a transition.
       await until(() => getComputedStyle($('#side-nav')).visibility === 'hidden', 'only the note');
       const only = [getComputedStyle($('#side-nav')).visibility, getComputedStyle($('#note-main')).visibility, $('#note-main').offsetWidth === innerWidth, $('#note-main').offsetHeight === innerHeight];
+      if (!face().includes('American Typewriter') || !spaced()) return 'the typewriter page does not have its own typeface';
       const inside = key('a');
       for (let i = 0; i < 30; i++) area.edit(area.selectionEnd, area.selectionEnd, `Line ${i}\n`);
       await until(middle, 'the typing line');
@@ -507,7 +565,7 @@ async function ownNotes() {
       button.click();
       set('write', 'off');
       const off = [root.classList.contains('typewriter'), button.hidden, key('a')];
-      return same([faces, before, only, inside, near, quiet, left, every, off], [[true, true, false, true], false, ['hidden', 'visible', true, true], true, 1, false, [false, '', 0], true, [false, true, false]]);
+      return same([faces, before, only, inside, near, quiet, left, every, off], [[true, true, false, false], false, ['hidden', 'visible', true, true], true, 1, false, [false, '', 0], true, [false, true, false]]);
     } finally {
       AudioContext.prototype.createBufferSource = real;
       set('write', 'on'); set('sound', 'mode');

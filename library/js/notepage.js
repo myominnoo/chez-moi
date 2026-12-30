@@ -7,22 +7,28 @@ import { noteLink } from '../../core/obsidian.js';
 import { mod, named } from '../../core/shortcuts.js';
 import { cards } from './library.js';
 import { button, trouble as report } from '../../core/ui.js';
-import { flip, glide, menu, place } from '../../lib/shared-ui/js/index.js';
+import { flip, menu, place } from '../../lib/shared-ui/js/index.js';
 import { liveEditor } from './live.js';
 import { render, toggle } from './markdown.js';
+import { htmlOf } from './rich.js';
 import { printNote } from './print.js';
 import { clean, initNotebook, titleOf } from './notebook.js';
 import { initTypewriter } from './typewriter.js';
 import { vault } from './vault.js';
 import { watch } from '../../core/watch.js';
 const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut';
+// Each tool: the icon, the name, the keys, and what it does. null is a space between two groups.
 const TOOLS = [
-  ['bold', 'Bold', 'Mod+B', a => around(a, '**')], ['italic', 'Italic', 'Mod+I', a => around(a, '*')], ['heading', 'Heading', 'Mod+Shift+1', a => lines(a, /^#{1,6}\s+/, () => '## ')],
-  ['list', 'List', 'Mod+Shift+8', a => lines(a, /^[-*+] (?!\[)/, () => '- ')], ['list-checks', 'Checklist', 'Mod+Shift+9', a => lines(a, /^[-*+] \[[ xX]\] /, () => '- [ ] ')], ['text-quote', 'Quote', 'Mod+Shift+.', a => lines(a, /^> ?/, () => '> ')],
-  ['code', 'Code', 'Mod+Shift+K', a => a.value.slice(a.selectionStart, a.selectionEnd).includes('\n') ? around(a, '```\n', '\n```') : around(a, '`')], ['link', 'Link to a note or a book', 'Mod+K', a => around(a, '[[', ']]')],
+  ['undo-2', 'Undo', '', a => a.undo()], ['redo-2', 'Redo', '', a => a.redo()], null,
+  ['heading', 'Heading', 'Mod+Shift+1', a => lines(a, /^## +/, () => '## ')], ['bold', 'Bold', 'Mod+B', a => around(a, '**')], ['italic', 'Italic', 'Mod+I', a => around(a, '*')],
+  ['strikethrough', 'Strikethrough', 'Mod+Shift+X', a => around(a, '~~')], ['highlighter', 'Highlight', 'Mod+Shift+H', a => around(a, '==')], null,
+  ['list', 'List', 'Mod+Shift+8', a => lines(a, /^[-*+] (?!\[)/, () => '- ')], ['list-ordered', 'Numbered list', 'Mod+Shift+7', a => lines(a, /^\d+[.)] /, i => `${i + 1}. `)], ['list-checks', 'Checklist', 'Mod+Shift+9', a => lines(a, /^[-*+] \[[ xX]\] /, () => '- [ ] ')], null,
+  ['text-quote', 'Quote', 'Mod+Shift+.', a => lines(a, /^> ?/, () => '> ')], ['code', 'Code', 'Mod+Shift+K', a => a.value.slice(a.selectionStart, a.selectionEnd).includes('\n') ? around(a, '```\n', '\n```') : around(a, '`')],
+  ['link', 'Link to a note or a book', 'Mod+K', a => around(a, '[[', ']]')], ['globe', 'Link to a web page', '', web], ['superscript', 'Footnote', '', footnote], ['table', 'Table', '', a => block(a, '| Name | Value |\n| --- | --- |\n|  |  |', 2, 6)], ['separator-horizontal', 'Line between two parts', '', a => block(a, '---')],
 ];
+const LEVELS = [['1', 'Heading 1'], ['2', 'Heading 2'], ['3', 'Heading 3'], ['', 'Usual text']].map(([value, name]) => ({ value, name }));
 // With Shift, the character of a key is different on each keyboard, so the app looks at the place of the key.
-const wayOf = e => `Mod+${e.shiftKey ? 'Shift+' : ''}${(e.shiftKey ? { Digit1: '1', Digit8: '8', Digit9: '9', Period: '.' }[e.code] : '') || named(e).toUpperCase()}`;
+const wayOf = e => `Mod+${e.shiftKey ? 'Shift+' : ''}${(e.shiftKey ? { Digit1: '1', Digit7: '7', Digit8: '8', Digit9: '9', Period: '.' }[e.code] : '') || named(e).toUpperCase()}`;
 function type(a, from, to, text) { a.focus(); a.edit(from, to, text); }
 function around(a, left, right = left) {
   const { selectionStart: s, selectionEnd: e, value: v } = a, inner = v.slice(s, e);
@@ -30,11 +36,35 @@ function around(a, left, right = left) {
   type(a, s, e, left + inner + right);
   a.setSelectionRange(s + left.length, e + left.length);
 }
+const SIGNS = /^(#{1,6}\s+|[-*+] (\[[ xX]\] )?|\d+[.)] |> ?)/;
 function lines(a, has, sign) {
   const { selectionStart: s, selectionEnd: e, value: v } = a, from = v.lastIndexOf('\n', s - 1) + 1, end = v.indexOf('\n', e), to = end < 0 ? v.length : end, all = v.slice(from, to).split('\n'), off = all.every(l => has.test(l));
-  const next = all.map(l => off ? l.replace(has, '') : has.test(l) ? l : sign() + l.replace(/^(#{1,6}\s+|[-*+] (\[[ xX]\] )?|> ?)/, '')).join('\n');
+  const next = all.map((l, i) => off ? l.replace(has, '') : has.test(l) ? l : sign(i) + l.replace(SIGNS, '')).join('\n');
   type(a, from, to, next);
   if (all.length > 1) a.setSelectionRange(from, from + next.length);
+}
+// Changes the lines to a heading of this level. 0 gives the usual text.
+function headed(a, n) {
+  const { selectionStart: s, selectionEnd: e, value: v } = a, from = v.lastIndexOf('\n', s - 1) + 1, end = v.indexOf('\n', e), to = end < 0 ? v.length : end;
+  type(a, from, to, v.slice(from, to).split('\n').map(l => (n ? `${'#'.repeat(n)} ` : '') + l.replace(n ? SIGNS : /^#{1,6}\s+/, '')).join('\n'));
+}
+// A link to a web page. A selected address becomes the target, and selected words become the name.
+function web(a) {
+  const { selectionStart: s, selectionEnd: e, value: v } = a, inner = v.slice(s, e).trim(), url = /^(https?:\/\/|mailto:)\S+$/i.test(inner);
+  type(a, s, e, url ? `[](${inner})` : `[${inner}](https://)`);
+  const at = url || !inner ? s + 1 : s + inner.length + 11;
+  a.setSelectionRange(at, at);
+}
+// Puts the number at the cursor, and the cursor goes to the text of the footnote at the end of the note.
+function footnote(a) {
+  const { selectionEnd: e, value: v } = a, n = Math.max(0, ...[...v.matchAll(/\[\^(\d+)\]/g)].map(m => +m[1])) + 1, rest = v.slice(e).trimEnd(), all = v.slice(0, e) + rest;
+  type(a, e, v.length, `[^${n}]${rest}${/(^|\n)\[\^[^\]\s]+\]:[^\n]*$/.test(all) ? '\n' : '\n\n'}[^${n}]: `);
+}
+// Puts a block on lines of its own. from and to select a part of it.
+function block(a, text, from, to) {
+  const { selectionEnd: e, value: v } = a, end = v.indexOf('\n', e), at = end < 0 ? v.length : end, line = v.slice(v.lastIndexOf('\n', e - 1) + 1, at), before = line.trim() ? '\n\n' : at && v[at - 2] !== '\n' && v[at - 1] === '\n' ? '\n' : '';
+  type(a, at, at, `${before}${text}\n${v.slice(at).startsWith('\n\n') ? '' : '\n'}`);
+  if (to) a.setSelectionRange(at + before.length + from, at + before.length + to);
 }
 const BOOKS = '//books', natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
@@ -53,7 +83,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   const KEY = () => `libraryNotes-${vault.data.id}`;
   const drafts = change => { let d = {}; try { d = JSON.parse(localStorage[KEY()] || '{}'); } catch {} if (change) { change(d); if (Object.keys(d).length) localStorage[KEY()] = JSON.stringify(d); else delete localStorage[KEY()]; } return d; };
   const stash = () => { if (cur?.dirty) try { drafts(d => { d[cur.path] = { text: area.value, base: cur.base }; }); } catch (e) { console.warn(e); } };
-  const say = t => { $('#note-say').textContent = t; };
+  // The app saves each change itself, so it only tells when it cannot save.
+  const unsaved = yes => { $('#note-say').textContent = yes ? 'Not saved' : ''; };
 
   /* Saving */
   const file = t => cur.crlf ? t.replace(/\n/g, '\r\n') : t;
@@ -71,22 +102,22 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
       c.base = text;
       c.dirty = area.value !== text;
       drafts(d => { delete d[c.path]; });
-      if (c.dirty) later(); else say('Saved');
+      if (c.dirty) later(); else unsaved(false);
       return true;
-    } catch (e) { stash(); say('Not saved'); trouble(e); return false; }
+    } catch (e) { stash(); unsaved(true); trouble(e); return false; }
   }
-  function later() { say('Not saved yet'); clearTimeout(timer); timer = setTimeout(flush, WAIT); }
+  function later() { clearTimeout(timer); timer = setTimeout(flush, WAIT); }
   function clash() {
     const box = $('#note-clash'), c = cur, other = c?.clash?.other?.replace(/\r\n/g, '\n');
     box.hidden = !c?.clash;
     if (box.hidden) return;
-    say('Not saved');
+    unsaved(true);
     const use = async (text, spare, name) => {
       if (spare != null) await book.spare(`${title.value} (${name})`, spare);
       Object.assign(c, { base: other, clash: null, dirty: text !== other });
       area.value = text;
       clash();
-      if (c.dirty) await flush(); else { drafts(d => { delete d[c.path]; }); say('Saved'); }
+      if (c.dirty) await flush(); else { drafts(d => { delete d[c.path]; }); unsaved(false); }
       reading();
     };
     const act = (name, sign, fn) => { const b = button(name, sign); b.onclick = () => fn().catch(trouble); return b; };
@@ -105,6 +136,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   async function open(path, { edit = false } = {}) {
     if (cur?.path === path) { unfold(dirOf(path)); draw(); return page.classList.add('open'); }
     await flush();
+    refine.close();
     from = null;
     $('#note-marks').hidden = true;
     const raw = await book.read(path), draft = drafts()[path];
@@ -115,7 +147,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     area.value = draft?.text ?? text;
     title.value = titleOf(path);
     clash();
-    say('');
+    unsaved(false);
     page.classList.add('open');
     $('#note-open').hidden = false;
     $('#note-none').hidden = true;
@@ -130,6 +162,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   // The highlights of one book, in the place of a note.
   async function openMarks(id) {
     await flush();
+    refine.close();
     cur = null;
     from = id;
     page.classList.add('open');
@@ -140,6 +173,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   function close() {
     typewriter.leave();
+    refine.close();
     if (cur) { flush(); cur = null; }
     from = null;
     $('#note-marks').hidden = true;
@@ -154,6 +188,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     page.dataset.mode = now;
     $$('#note-mode button').forEach(b => b.setAttribute('aria-pressed', b.value === now));
     $('#note-edit').hidden = now === 'read';
+    more(false);
     view.hidden = now === 'edit';
     suggest();
     reading();
@@ -330,25 +365,62 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
       area.setSelectionRange(Math.max(from, s + (e.shiftKey ? -back : 1)), Math.max(from, s + (e.shiftKey ? -back : 1)));
     }
   });
-  $('#note-tools').append(...TOOLS.map(([name, words, key, act]) => { const b = el('button'); b.append(sign(name)); b.setAttribute('aria-label', words); b.title = words; if (key) b.dataset.keys = key; b.onpointerdown = e => e.preventDefault(); b.onclick = () => { act(area); suggest(); }; return b; }));
+  $('#note-tools').append(...TOOLS.map(tool => {
+    if (!tool) return el('i');
+    const [name, words, key, act] = tool, b = el('button');
+    b.append(sign(name));
+    b.setAttribute('aria-label', words);
+    b.title = words;
+    if (key) b.dataset.keys = key;
+    b.onpointerdown = e => e.preventDefault();
+    b.onclick = name === 'heading' ? () => menu(b, { label: words, options: LEVELS, onPick: v => headed(area, +v) }) : () => { act(area); suggest(); };
+    return b;
+  }));
+  // The other buttons of the note show when the pointer is on the three dots, or after a click on them.
+  const rest = $('#note-more'), dots = $('#note-dots');
+  function more(open) { rest.classList.toggle('open', open); dots.setAttribute('aria-expanded', open); }
+  rest.onpointerenter = e => { if (e.pointerType === 'mouse') more(true); };
+  rest.onpointerleave = e => { if (e.pointerType === 'mouse' && !rest.querySelector(':focus-visible')) more(false); };
+  rest.addEventListener('focusout', e => { if (!rest.contains(e.relatedTarget) && !rest.matches(':hover')) more(false); });
+  rest.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); dots.focus(); more(false); } });
+  // The pointer of a mouse opened them before the click.
+  dots.onclick = e => more(e.pointerType === 'mouse' || !rest.classList.contains('open'));
+  // The Read view gives its format to other apps, without the colors of the app.
+  view.addEventListener('copy', e => {
+    const g = getSelection();
+    if (g.isCollapsed) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', g.toString());
+    e.clipboardData.setData('text/html', htmlOf(g.getRangeAt(0).cloneContents().childNodes));
+  });
   const writes = () => page.dataset.mode !== 'read';
   const turn = to => { look(to); (writes() ? area : view).focus(); };
   // A clearer text for the selection, or for the full note.
+  // The panel asks for the text again at each new suggestion, because the person can write while it is open.
   const improve = () => {
-    const c = cur, { selectionStart: s, selectionEnd: e, value } = area, part = writes() && s !== e && value.slice(s, e).trim(), text = part ? value.slice(s, e) : value;
-    refine(text, !part, next => {
-      if (cur !== c || area.value !== value) return toast('The note changed at the same time. Ask for a new suggestion.');
-      const all = part ? value.slice(0, s) + next + value.slice(e) : next;
-      area.change(all);
-      reading();
-      toast('The note has the new text.', { label: 'Undo', run: () => { if (cur === c && area.value === all) { area.change(value); reading(); } } });
+    typewriter.leave();
+    const c = cur;
+    refine.turn(() => {
+      const { selectionStart: s, selectionEnd: e, value } = area, part = writes() && s !== e && !!value.slice(s, e).trim();
+      return {
+        text: part ? value.slice(s, e) : value, whole: !part,
+        // Gives false when the note is different now. Then the panel stays open.
+        put(next) {
+          if (cur !== c || area.value !== value) { toast('The note changed at the same time. Ask for a new suggestion.'); return false; }
+          const all = part ? value.slice(0, s) + next + value.slice(e) : next;
+          area.change(all);
+          reading();
+          toast('The note has the new text.', { label: 'Undo', run: () => { if (cur === c && area.value === all) { area.change(value); reading(); } } });
+          return true;
+        },
+      };
     });
   };
   $('#note-ai').onpointerdown = e => e.preventDefault();
   $('#note-ai').onclick = improve;
   $('#note-open').addEventListener('keydown', e => {
     if (!mod(e)) return;
-    const way = wayOf(e), tool = writes() && TOOLS.find(t => t[2] === way);
+    const way = wayOf(e), tool = writes() && TOOLS.find(t => t?.[2] === way);
     const act = tool ? () => { tool[3](area); suggest(); } : { 'Mod+E': () => turn(writes() ? 'read' : 'edit'), 'Mod+J': improve, 'Mod+Shift+ENTER': typewriter.turn, 'Mod+S': flush }[way];
     if (!act) return;
     e.preventDefault();
@@ -370,7 +442,12 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     b.append(el('b', '', n.title));
     b.title = n.dir ? `${n.title} (${n.dir})` : n.title;
     b.onclick = () => open(n.path).catch(trouble);
-    li.append(b);
+    const bin = el('button', 'plus');
+    bin.append(sign('archive'));
+    bin.title = `Delete ${n.title}. It goes to the Archive.`;
+    bin.setAttribute('aria-label', bin.title);
+    bin.onclick = () => { bin.disabled = true; archive(n.path).catch(trouble).finally(() => { bin.disabled = false; }); };
+    li.append(b, bin);
     return li;
   }
   // The icon of a folder, in its color.
@@ -461,17 +538,11 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-fold').onclick = () => { const dirs = [...book.dirs(), BOOKS], some = dirs.some(d => !shut.has(d)); shut.clear(); if (some) dirs.forEach(d => shut.add(d)); keepShut(); draw(); };
   const newDir = () => ask('New folder', '', async d => { await book.addDir(d); unfold(d); draw(); });
   $('#note-newdir').onclick = async () => { if (await folder.ready()) newDir(); };
-  // An empty note with the usual name, in the same folder. The app reads the file, because the list can be old.
-  async function unused(dir) {
-    if (!book.ready()) await book.refresh();
-    const some = book.all().filter(n => n.dir === dir && /^New note( \(\d+\))?$/.test(n.title) && !n.text.trim() && !drafts()[n.path]);
-    for (const n of some.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }))) if ((await book.read(n.path))?.trim() === '') return n.path;
-  }
-  // start: the person starts an empty note, so the app opens an unused one again. A note that has a name or a text is always new.
+  // Each call makes a new note. start: the person starts an empty note, so the title is ready for its name.
   async function add(name = 'New note', text = '', start = false, dir = '') {
     if (!await folder.ready()) return;
     await flush();
-    const path = start && await unused(dir) || await book.create(name, text, dir);
+    const path = await book.create(name, text, dir);
     await open(path, { edit: true });
     if (mode === 'read') look('edit', false);
     if (start) { title.focus(); title.select(); } else area.focus();
@@ -483,13 +554,12 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   const toMove = () => ask('Move to a folder', cur.dir, d => rename(join(d, nameOf(cur.path))), true);
   $('#note-move').onclick = toMove;
   $('#note-obsidian').onclick = async () => { if (await flush().catch(trouble)) obsidian(book.full(cur.path)); };
-  async function archive() {
-    const { path } = cur;
-    if (!await flush()) return;
+  async function archive(path = cur.path) {
+    const mine = cur?.path === path;
+    if (mine && !await flush()) return;
     const undo = await book.archive(path);
-    cur = null;
-    close();
-    toast('The note is in the Archive.', { label: 'Undo', run: () => undo().then(open).catch(trouble) });
+    if (mine) { cur = null; close(); }
+    toast(`“${titleOf(path)}” is in the Archive.`, { label: 'Undo', run: () => undo().then(p => mine ? open(p) : draw()).catch(trouble) });
   }
   // A second click during the move does nothing.
   $('#note-archive').onclick = async e => {
@@ -578,7 +648,6 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   addEventListener('focus', () => { if (on()) refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { stash(); flush(); } });
   addEventListener('pagehide', () => { stash(); flush(); });
-  glide($('#note-mode'), '[aria-pressed=true]');
   return {
     show, go, book,
     // The keys of this page, when the person does not write.

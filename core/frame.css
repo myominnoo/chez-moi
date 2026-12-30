@@ -1,4 +1,9 @@
 /* The frame that all pages of Chez Moi share: the side menu, the tools, and the space for the content. */
+/* The typeface for notes, from the Nerd Fonts project (fonts/UBUNTU-LICENCE.txt). It has the letters, but not the icons of the full font. */
+@font-face { font-family: "Ubuntu Nerd"; src: url(../fonts/ubuntu-nerd-regular.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Ubuntu Nerd"; src: url(../fonts/ubuntu-nerd-italic.woff2) format("woff2"); font-style: italic; font-display: swap; }
+@font-face { font-family: "Ubuntu Nerd"; src: url(../fonts/ubuntu-nerd-bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Ubuntu Nerd"; src: url(../fonts/ubuntu-nerd-bolditalic.woff2) format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
 body { height: 100dvh; overflow: hidden; }
 .frame {
   height: 100%;
@@ -139,18 +144,16 @@ body { height: 100dvh; overflow: hidden; }
 #add:hover { background: color-mix(in srgb,var(--accent) 86%,var(--ink)); }
 #side-nav .row button { border-radius: 12px; }
 #side-nav.glides { position: absolute; }
-/* The size of the menu (core/side.js): full, icons only, or hidden. */
-#side-size { position: absolute; top: 21px; right: 10px; display: flex; gap: 0; }
-#side-size button { width: 30px; min-width: 0; min-height: 36px; padding: 0; color: var(--soft); }
-#side-size button:hover { color: var(--ink); }
-#side-size svg { width: 18px; height: 18px; }
+/* The size of the menu (core/side.js): full, icons only, or hidden. A drag of its right edge changes the size. */
+#side-grip { position: absolute; left: calc(var(--l) + var(--side) - 3px); top: calc(var(--t) + 24px); bottom: 36px; z-index: 4; width: 16px; border-radius: 8px; outline: 0; cursor: ew-resize; touch-action: none; transition: left .42s var(--glide); }
+#side-grip::after { content: ""; position: absolute; left: 7px; top: 50%; width: 4px; height: 44px; margin-top: -22px; border-radius: 2px; background: var(--soft); opacity: 0; transition: opacity .2s,height .4s var(--spring),margin .4s var(--spring),background-color .2s; }
+#side-grip:hover::after { opacity: .55; }
+#side-grip:is(.on,:focus-visible)::after { height: 72px; margin-top: -36px; opacity: 1; background: var(--accent); }
+@media (max-width:899px) { #side-grip { display: none; } }
 @media (min-width:900px) {
-  /* The two buttons are beside the name of the app. */
-  #side-nav h1 { margin-right: 54px; }
-  #side-nav h1 .brand { gap: 8px; padding-inline: 4px 0; }
-  #side-nav h1 .brand img { width: 34px; height: 34px; }
   [data-side=icons] .frame { --side: 68px; }
   [data-side=off] .frame { --side: 0px; }
+  [data-side=off] #side-grip { left: 0; }
   [data-side=off] #b-menu { display: inline-flex; padding: 0; }
   #side-nav { transition: width .42s var(--glide),opacity .24s,transform .42s var(--glide),visibility .42s; }
   #side-nav>:is(a,button):not(.quiet) { overflow: hidden; white-space: nowrap; }
@@ -161,19 +164,15 @@ body { height: 100dvh; overflow: hidden; }
   .frame.dragging>#side-nav { background: var(--firm); }
   [data-side=off] .frame:not(.dragging)>#side-nav { visibility: hidden; opacity: 0; transform: translateX(-60px); }
   [data-side=icons] .frame:not(.dragging)>#side-nav {
-    h1 { overflow: hidden; margin-right: 0; }
-    h1 .brand { padding-inline: 5px; font-size: 20px; }
+    h1 { overflow: hidden; }
+    h1 .brand { padding-inline: 3px; font-size: 26px; }
     .mark { opacity: 0; }
     &>:is(a,button) { gap: 14px; }
     .count { position: absolute; margin: -22px 0 0 14px; }
     #folder { visibility: hidden; min-height: 0; flex-basis: 0; overflow: hidden; }
     #install { padding: 0; gap: 40px; justify-content: flex-start; padding-left: 12px; overflow: hidden; white-space: nowrap; }
-    #side-size { position: static; margin: -6px 0 6px; }
-    #side-size button { width: 44px; }
-    #side-hide { display: none; }
   }
 }
-@media (max-width:899px) { #side-size { display: none; } }
 @media (max-width:899px) {
   .frame { --side: 252px; }
   #brand-top { display: inline-flex; }

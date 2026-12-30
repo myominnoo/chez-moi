@@ -11,19 +11,18 @@ const FACES = {
   sans: ['Sans', 'system-ui,sans-serif'],
   verdana: ['Verdana', 'Verdana,Geneva,sans-serif'],
 };
-// The typefaces for notes. A Mac has all of them. The numbers are the space between letters, the space between words, and the height of a line.
-// The letters of American Typewriter are close together, so it gets more space.
+// The typefaces for notes. The app has Ubuntu in fonts/. The typewriter page always has its own typeface (library/app.css).
 const NOTE_FACES = {
-  type: ['Typewriter', '"American Typewriter","Courier Prime","Courier New",Courier,monospace', '.03em', '.05em', 1.8],
-  courier: ['Courier', '"Courier New",Courier,monospace'],
+  ubuntu: ['Ubuntu', '"Ubuntu Nerd","Ubuntu Nerd Font",Ubuntu,system-ui,sans-serif'],
   serif: ['Old style', 'var(--serif)'],
+  georgia: ['Georgia', 'Georgia,serif'],
   sans: ['Sans', 'system-ui,sans-serif'],
 };
-export const look = { theme: 'auto', motion: 'on', when: 'both', from: '20:00', to: '07:00', view: 'double', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', noteface: 'type', write: 'on', sound: 'mode', volume: 60, paper: 'on', dim: 'on', ink: 'on', version: 3 };
+export const look = { theme: 'auto', motion: 'on', when: 'both', from: '20:00', to: '07:00', view: 'double', font: 'serif', size: 20, leading: 1.6, margin: 'on', fit: 'page', zoom: 1, turn: 'turn', scroll: 'off', edge: 'normal', noteface: 'ubuntu', write: 'on', sound: 'mode', volume: 60, paper: 'on', dim: 'on', ink: 'on', version: 4 };
 // Before there was Auto, every change saved the light as well, chosen or not. One that only matched the computer becomes Auto.
 const auto = v => v && !v.when && v.theme === (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') ? { ...v, theme: 'auto' } : v;
-// Each change saves all values, so an old usual value is not a choice of the person. Before version 2 the size was 19, and before version 3 the view was one page.
-const older = v => { const now = auto(v), n = now?.version || 1; return now && n < 3 ? { ...now, version: 3, ...n < 2 && now.size === 19 && { size: 20 }, ...now.view === 'single' && { view: 'double' } } : now; };
+// Each change saves all values, so an old usual value is not a choice of the person. Before version 2 the size was 19, before version 3 the view was one page, and before version 4 the notes had the typewriter font.
+const older = v => { const now = auto(v), n = now?.version || 1; return now && n < 4 ? { ...now, version: 4, ...n < 2 && now.size === 19 && { size: 20 }, ...n < 3 && now.view === 'single' && { view: 'double' }, .../^(type|courier)$/.test(now.noteface) && { noteface: 'ubuntu' } } : now; };
 Object.assign(look, older(prefs.get('reading', {})));
 export const full = () => ({ ...look, theme: document.documentElement.dataset.theme, stack: (FACES[look.font] || FACES.serif)[1] });
 
@@ -33,8 +32,7 @@ export function drawLook() {
   const root = document.documentElement;
   root.dataset.motion = look.motion;
   // The Library reads these for the notes and the typewriter.
-  const [, stack, letters = 'normal', words = 'normal', lines = 1.65] = NOTE_FACES[look.noteface] || NOTE_FACES.type;
-  for (const [k, v] of Object.entries({ '--note': stack, '--note-letters': letters, '--note-words': words, '--note-lines': lines })) root.style.setProperty(k, v);
+  root.style.setProperty('--note', (NOTE_FACES[look.noteface] || NOTE_FACES.ubuntu)[1]);
   root.dataset.dim = look.dim;
   $('#type-more').hidden = look.write !== 'on';
   $('#auto-light').hidden = look.theme !== 'auto';

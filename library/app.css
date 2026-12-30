@@ -1399,7 +1399,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 /* Do not use :has() with an attribute or a state here. The browser then examines the page again at each key in a note. */
 #library[data-place=notes]:not(.unset)>#shelf-scroll { padding-bottom: 20px; overflow: hidden; display: flex; flex-direction: column; }
 #notes-page:not([hidden]) { flex: 1; min-height: 0; display: flex; }
-#notes-in:not([hidden]) { flex: 1; min-width: 0; display: grid; grid-template-columns: clamp(220px,22%,290px) minmax(0,1fr); gap: 20px; }
+#notes-in:not([hidden]) { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: clamp(220px,22%,290px) minmax(0,1fr); gap: 20px; }
 #notes-need button { margin-top: 12px; }
 #note-side, #note-main { min-height: 0; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); }
 /* The buttons for the list are in the row above it. */
@@ -1409,7 +1409,10 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 10px; }
 #note-list button { min-height: 32px; font-size: 15px; font-weight: 400; }
 #note-list button:active { scale: none; }
-#note-list :is([data-note],[data-marks])>button { display: block; width: 100%; padding: 0 10px 0 32px; border-radius: 10px; text-align: left; }
+#note-list :is([data-note],[data-marks])>button:first-child { display: block; width: 100%; padding: 0 10px 0 32px; border-radius: 10px; text-align: left; }
+#note-list [data-note] { position: relative; }
+#note-list [data-note]>.plus { position: absolute; right: 2px; top: 0; }
+#note-list [data-note]:hover>button:first-child { padding-right: 34px; }
 #note-list b { display: block; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 #note-list .dir>div b { font-weight: 600; }
 #note-list small { color: var(--soft); font-size: 13px; }
@@ -1424,7 +1427,8 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 [data-theme=dark] #note-list { --tone: .76; }
 #note-list .dir>div .badge { width: 17px; height: 17px; color: oklch(var(--tone) var(--c,.15) var(--h)); }
 #note-list .plus { flex: none; min-width: 28px; padding: 0; opacity: 0; }
-#note-list .dir>div:hover .plus, #note-list .plus:focus-visible { opacity: 1; }
+#note-list .plus svg { width: 16px; height: 16px; color: var(--soft); }
+#note-list :is(.dir>div,[data-note]):hover>.plus, #note-list .plus:focus-visible { opacity: 1; }
 #note-list .dir>ul { margin-left: 15px; padding-left: 7px; border-left: 1px solid var(--line); }
 @media (hover:none) { #note-list .plus { opacity: 1; } #note-list button { min-height: 40px; } }
 #note-empty { padding: 4px 22px 22px; }
@@ -1433,28 +1437,40 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-none p { max-width: 300px; }
 #note-open:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-none[hidden], #notes-need[hidden], #notes-in[hidden] { display: none; }
-#note-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px 30px; }
-#note-head :is(#note-close,#note-acts button) { flex: none; padding: 0; min-width: 44px; }
-#note-acts { flex: none; display: flex; }
+/* One row of buttons at the top: the tools for the text, and the buttons for the note. The title is directly above the text. */
+#note-head { flex: none; display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 8px 12px 4px 22px; }
+#note-head button { flex: none; min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
+#note-head button:hover { color: var(--ink); }
+#note-head svg { width: 18px; height: 18px; }
+#note-head [aria-pressed=true] { background: var(--fill); color: var(--ink); }
+#note-head #note-ai { color: var(--accent); }
 #note-close { display: none; }
-#note-title { flex: 1; min-width: 0; padding: 4px 8px; margin-left: -8px; border: 0; background: none; font: 600 26px/1.25 var(--note,var(--serif)); text-overflow: ellipsis; }
+#note-tools { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0; overflow: auto hidden; scrollbar-width: none; }
+#note-tools button { min-width: 33px; }
+#note-tools>i { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+#notes-page[data-mode=read] #note-tools>* { display: none; }
+#note-say { flex: none; margin: 0 8px; color: var(--accent); font-size: 13px; }
+#note-say:empty { display: none; }
+#note-mode { flex: none; display: flex; gap: 2px; margin-left: 8px; }
+/* The other buttons are behind the three dots. They open to the left, and the dots stay in their place. */
+#note-more { flex: none; display: flex; }
+#note-acts { display: flex; width: 0; opacity: 0; overflow: hidden; visibility: hidden; transition: width .42s var(--glide),opacity .24s,visibility .42s; }
+#note-more.open>#note-acts { width: 160px; opacity: 1; visibility: visible; }
+/* In a narrow note, the tools have a row of their own, and a finger moves them to the side. */
+#note-open { container-type: inline-size; }
+@container (max-width: 720px) {
+  #note-head { flex-wrap: wrap; }
+  #note-tools { order: 9; flex: 1 0 100%; }
+  #note-mode { margin-left: auto; }
+}
+#note-title { flex: none; min-width: 0; width: calc(100% - 44px); margin: 6px 0 0 22px; padding: 4px 8px; border: 0; background: none; font: 700 28px/1.25 var(--note,var(--serif)); text-overflow: ellipsis; }
 #note-title:hover { background: var(--fill); }
-#note-say { flex: none; color: var(--soft); font-size: 13px; }
-#note-mode { flex: none; }
-#note-mode button { padding: 0; width: 44px; }
-#note-mode svg, :is(#note-ai,#note-type,#note-acts) svg { width: 18px; height: 18px; }
-#note-type { flex: none; min-width: 44px; padding: 0; }
 #note-words, #type-mark { display: none; }
-#note-ai { flex: none; min-width: 44px; padding: 0; color: var(--accent); }
 #note-clash:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 20px 10px; padding: 14px 16px; border-radius: 16px; background: color-mix(in oklab,var(--accent) 12%,var(--card)); }
 #note-clash p { flex: 1 0 100%; }
 #note-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-edit:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#note-tools { display: flex; gap: 2px; padding: 0 22px 6px; overflow: auto hidden; }
-#note-tools button { flex: none; min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
-#note-tools button:hover { color: var(--ink); }
-#note-tools svg { width: 18px; height: 18px; }
-#note-area, #note-read { flex: 1; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding: 10px max(30px,calc(50% - 370px)) 40px 30px; font: 17px/var(--note-lines,1.65) var(--note,var(--serif)); letter-spacing: var(--note-letters,normal); word-spacing: var(--note-words,normal); }
+#note-area, #note-read { flex: 1; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding: 6px max(30px,100% - 790px) 40px 30px; font: 17px/var(--note-lines,1.65) var(--note,var(--serif)); letter-spacing: var(--note-letters,normal); word-spacing: var(--note-words,normal); }
 #note-area { position: relative; outline: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 #note-area.empty::before { content: attr(data-placeholder); position: absolute; color: var(--soft); pointer-events: none; }
 /* The editor: a sign of Markdown (.m) shows only when the cursor touches its part (.on). */
@@ -1488,7 +1504,10 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-area .dashes:not(.on) { display: none; }
 #note-area .go { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in oklab,var(--accent) 40%,transparent); text-underline-offset: 3px; }
 #note-area .go:not(.on) { cursor: pointer; }
-#note-read { overflow-wrap: anywhere; border-radius: 14px; }
+#note-read { overflow-wrap: anywhere; outline: 0; }
+:is(#note-read,#note-area) sup { font-size: .72em; line-height: 0; vertical-align: super; color: var(--accent); }
+#note-read :is(.foot button,.foot-back) { display: inline; min-width: 0; min-height: 0; padding: 0 .2em; border-radius: 4px; background: none; color: var(--accent); font: inherit; }
+#note-read .footnotes { color: var(--soft); font-size: .88em; }
 #note-read[hidden] { display: none; }
 #note-read>*+* { margin-top: .8em; }
 #note-read :is(h2,h3,h4,h5,h6) { font: 600 1.05em/1.3 var(--note,var(--serif)); margin-top: 1.4em; }
@@ -1540,14 +1559,27 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-folder { --w: 420px; }
 #note-folder form, #send { padding: 22px 24px; }
 #note-folder small { display: block; margin: 8px 0 18px; }
-#refine-about { flex: none; margin: 0 24px; }
-#refine-out { flex: 1; min-height: 0; margin: 12px 24px; padding: 16px 20px; overflow: auto; border-radius: 16px; background: var(--fill); font: 16px/1.65 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity .3s; }
+/* The panel for a clearer text. It has the form of the panel Ask AI beside a book. */
+#refine:not([hidden]) { position: absolute; inset: 0 0 0 auto; z-index: 4; width: min(384px,100%); min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 .5px var(--line),0 12px 40px #0003; animation: from-right .5s var(--spring); }
+@keyframes from-right { from { opacity: 0; transform: translateX(36px) scale(.98); } }
+#refine>* { flex: none; }
+#refine .bar { display: flex; align-items: center; gap: 2px; padding-left: 8px; }
+#refine h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; }
+#refine .bar button { min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
+#refine .bar svg { width: 18px; height: 18px; }
+#refine-style button { flex: 1; padding: 0 6px; font-size: 14px; white-space: nowrap; }
+#refine :is(#refine-about,#refine-say) { padding: 0 8px; font-size: 14px; }
+#refine-say:empty { display: none; }
+#refine>#refine-out { flex: 1; min-height: 0; padding: 14px 16px; overflow: auto; overscroll-behavior: contain; border-radius: 16px; background: var(--fill); font: 15px/1.65 var(--note,var(--serif)); white-space: pre-wrap; overflow-wrap: anywhere; transition: opacity .3s; }
 #refine-out.wait { opacity: .5; }
 #refine-out del { color: var(--soft); text-decoration-color: color-mix(in oklab,var(--accent) 70%,transparent); }
 #refine-out ins { border-radius: 4px; background: color-mix(in oklab,#4caf6d 26%,transparent); text-decoration: none; }
-#refine-say { flex: none; min-height: 1.5em; margin: 0 24px 12px; }
-#refine .ends { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 0 24px 22px; }
-#refine-setup { margin-right: auto; }
+#refine .ends { display: flex; gap: 8px; }
+#refine .ends button { flex: 1; }
+@media (min-width:1280px) {
+  #notes-page.refines #notes-in { grid-template-columns: clamp(220px,22%,290px) minmax(0,1fr) 360px; }
+  #refine:not([hidden]) { position: static; width: auto; box-shadow: 0 0 0 .5px var(--line); }
+}
 #send { --w: 480px; }
 #send-find { width: 100%; margin: 10px 0 8px; }
 #send-list { max-height: 340px; overflow: auto; }
@@ -1568,29 +1600,28 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
   #notes-page.open #note-side, #notes-page:not(.open) #note-main { display: none; }
 }
 @media (max-width:699px) {
-  #note-head { flex-wrap: wrap; gap: 4px 8px; }
-  #note-title { flex: 1 1 calc(100% - 60px); order: 1; margin: 0; font-size: 21px; }
-  #note-close { order: 0; }
-  #note-mode { order: 3; margin-left: 12px; }
-  #note-say { order: 4; }
-  #note-ai, #note-type, #note-acts { order: 3; }
-  #note-tools { padding-inline: 10px; }
+  #note-head { padding: 6px 8px 0; }
+  #note-tools button { min-width: 42px; }
+  #note-title { width: calc(100% - 24px); margin-left: 12px; font-size: 23px; }
   #note-area, #note-read { padding-inline: 20px; }
   #note-back:not([hidden]) { padding-inline: 20px; }
 }
 
 /* The typewriter (typewriter.js): only the note is on the screen. --at is the height of the typing line. */
+/* It has its own typeface. Such a font has wide letters with little space, so it gets more space. */
+.typewriter #note-main { --note: "American Typewriter","Courier Prime","Courier New",Courier,monospace; --note-letters: .03em; --note-words: .05em; --note-lines: 1.8; }
 .typewriter { --at: 50vh; --wood: color-mix(in oklab,var(--ink) 80%,var(--accent)); }
 .typewriter[data-theme=dark] { --wood: var(--desk); }
 .typewriter body { visibility: hidden; }
 .typewriter :is(#note-main,.toast,dialog,[popover]) { visibility: visible; }
 .typewriter #note-main { position: fixed; inset: 0; z-index: 30; border-radius: 0; box-shadow: none; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%,var(--wood),color-mix(in oklab,var(--wood) 60%,#000)); }
-.typewriter :is(#note-close,#note-mode,#note-ai,#note-acts,#note-tools,#note-back) { display: none; }
+.typewriter :is(#note-close,#note-mode,#note-ai,#note-more,#note-tools,#note-back,#refine) { display: none; }
 .typewriter #note-head { position: absolute; inset: 0 0 auto; z-index: 2; padding: 18px 24px; background: linear-gradient(color-mix(in oklab,var(--wood) 80%,#000),#0000); transition: opacity .5s var(--glide); }
-.typewriter #note-title { max-width: 420px; margin-right: auto; font-size: 18px; }
-.typewriter:not([data-theme=dark]) #note-head { --ink: #fff; --soft: #ffffffd9; color: #fff; }
+.typewriter #note-head { justify-content: flex-end; gap: 12px; }
+.typewriter #note-title { position: absolute; z-index: 3; left: 24px; top: 14px; width: min(420px,55%); margin: 0; font-size: 18px; transition: opacity .5s var(--glide); }
+.typewriter:not([data-theme=dark]) :is(#note-head,#note-title) { --ink: #fff; --soft: #ffffffd9; color: #fff; }
 .typewriter #note-words { display: block; font-size: 13px; font-variant-numeric: tabular-nums; }
-.typewriter.types #note-head:not(:focus-within) { opacity: 0; }
+.typewriter.types :is(#note-head:not(:focus-within),#note-title:not(:focus)) { opacity: 0; }
 .typewriter.types #note-main { cursor: none; }
 .typewriter #note-clash:not([hidden]) { position: absolute; inset: 84px 0 auto; z-index: 3; width: min(640px,calc(100% - 32px)); margin: 0 auto; }
 .typewriter #note-edit { align-items: center; }

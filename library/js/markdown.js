@@ -3,7 +3,7 @@ import { el } from '../../core/dom.js';
 const CODE = /(^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\2[`~]*[ \t]*$|$(?![\s\S]))|`+[^`\n]+`+)/m;
 const WIKI = /(!?)\[\[([^[\]\n]+)\]\]/g, INLINE_LINK = /\]\((<[^>\n]+>|[^\s()<>]+)\)/g;
 export const FRONT = /^---[ \t]*\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\n|$)/;
-export const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/, FENCE = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/, RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/, QUOTE = /^ {0,3}> ?/;
+export const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/, FENCE = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/, RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/, QUOTE = /^ {0,3}> ?/, FOOT = /^\[\^([^\]\s]+)\]:\s*(.*)$/;
 export const DASHES = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
 // Changes only the text that is not code.
@@ -42,6 +42,7 @@ export const brief = text => content(text).replace(/^\s*(#{1,6}|>|[-*+]( \[.\])?
 export const INLINE = new RegExp([
   '\\\\(?<esc>[!-\\/:-@\\[-`{-~])',
   '(?<tick>`+)(?<code>[^`]|[^`][\\s\\S]*?[^`])\\k<tick>(?!`)',
+  '\\[\\^(?<foot>[^\\]\\s]+)\\](?!\\()',
   '(?<bang>!?)\\[\\[(?<wiki>[^\\[\\]\\n]+)\\]\\]',
   '(?<pic>!?)\\[(?<label>(?:[^\\[\\]\\\\]|\\\\.|\\[[^\\[\\]]*\\])*)\\]\\(\\s*(?<url><[^>\\n]*>|[^\\s()]*(?:\\([^\\s()]*\\)[^\\s()]*)*)(?:\\s+"[^"]*")?\\s*\\)',
   '<?(?<web>https?:\\/\\/[^\\s<>]*[^\\s<>.,;:!?)\\]\'"*])>?',
@@ -56,6 +57,33 @@ export const INLINE = new RegExp([
 export function render(text, how) {
   const wrap = (name, inner) => { const e = el(name); e.append(...inline(inner)); return e; };
   const web = url => { const a = el('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+  // The footnotes: the text of each one, and their order in the note.
+  const feet = new Map(), order = [];
+  function mark(id) {
+    if (!feet.has(id)) return `[^${id}]`;
+    if (!order.includes(id)) order.push(id);
+    const sup = el('sup', 'foot'), b = el('button', '', order.indexOf(id) + 1), f = () => feet.get(id);
+    b.setAttribute('aria-label', `Footnote ${order.indexOf(id) + 1}`);
+    b.onclick = () => f().li?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    f().from ??= sup;
+    sup.append(b);
+    return sup;
+  }
+  function footnotes() {
+    const ol = el('ol'), box = el('section', 'footnotes');
+    for (const id of feet.keys()) if (!order.includes(id)) order.push(id);
+    // The text of a footnote can lead to a different footnote.
+    for (let i = 0; i < order.length; i++) {
+      const f = feet.get(order[i]), back = el('button', 'foot-back', '↩');
+      f.li = el('li');
+      back.setAttribute('aria-label', 'Back to the text');
+      back.onclick = () => f.from?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      f.li.append(...inline(f.text), ' ', ...f.from ? [back] : []);
+      ol.append(f.li);
+    }
+    box.append(el('hr'), ol);
+    return box;
+  }
   function words(t) { return t.split('\n').flatMap((l, i) => i ? [el('br'), l] : [l]); }
   function picture(src, name) {
     // A picture from the internet stays a link, so the app sends nothing without a click.
@@ -69,6 +97,7 @@ export function render(text, how) {
       const g = m.groups;
       let e;
       if (g.esc) e = g.esc;
+      else if (g.foot) e = mark(g.foot);
       else if (g.code != null) e = el('code', '', g.code.replace(/^ (.*\S.*) $/s, '$1'));
       else if (g.wiki) {
         const { target, part, name } = split(g.wiki);
@@ -97,7 +126,7 @@ export function render(text, how) {
   const wide = t => t.match(/^\s*/)[0].replace(/\t/g, '    ').length;
   const cut = (t, n) => { let s = t.replace(/^\s*/, w => w.replace(/\t/g, '    ')); return s.slice(Math.min(n, wide(s))); };
   const table = (L, i) => L[i].t.includes('|') && L[i + 1]?.t.includes('-') && L[i + 1].t.includes('|') && DASHES.test(L[i + 1].t);
-  const starts = (L, i) => { const { t } = L[i]; return !t.trim() || FENCE.test(t) || RULE.test(t) || HEAD.test(t) || QUOTE.test(t) || ITEM.test(t) || table(L, i); };
+  const starts = (L, i) => { const { t } = L[i]; return !t.trim() || FENCE.test(t) || RULE.test(t) || HEAD.test(t) || QUOTE.test(t) || ITEM.test(t) || FOOT.test(t) || table(L, i); };
   const cells = t => t.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
   function list(L, i) {
     const [, , sign] = ITEM.exec(L[i].t), base = wide(L[i].t), numbers = /\d/.test(sign), box = el(numbers ? 'ol' : 'ul');
@@ -150,6 +179,10 @@ export function render(text, how) {
         if (call) { const kind = call[1][0].toUpperCase() + call[1].slice(1).toLowerCase(); q.append(wrap('strong', call[2] || kind)); inner.shift(); }
         q.append(...blocks(inner));
         out.push(q);
+      } else if ((m = FOOT.exec(t))) {
+        const inner = [m[2]];
+        for (i++; i < L.length && L[i].t.trim() && !starts(L, i); i++) inner.push(L[i].t.trim());
+        feet.set(m[1], { ...feet.get(m[1]), text: inner.join('\n') });
       } else if (table(L, i)) {
         const box = el('div', 'table'), tab = el('table'), head = el('tr'), body = el('tbody'), sides = cells(L[i + 1].t).map(c => /^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : '');
         const row = (r, kind, t) => { const all = cells(t); sides.forEach((s, k) => { const c = wrap(kind, all[k] || ''); c.style.textAlign = s; r.append(c); }); return r; };
@@ -184,7 +217,9 @@ export function render(text, how) {
   }
   // A comment does not show. Its lines stay, so the number of each line is correct.
   const body = outside(text.slice(front.length), t => t.replace(/%%[\s\S]*?%%|<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, '')));
-  return [...out, ...blocks(body.split('\n').map((t, n) => ({ t, n: n + skip })))];
+  outside(body, t => { for (const l of t.split('\n')) { const m = /^(?:\s|>)*\[\^([^\]\s]+)\]:/.exec(l); if (m) feet.set(m[1], { text: '' }); } return t; });
+  const all = blocks(body.split('\n').map((t, n) => ({ t, n: n + skip })));
+  return [...out, ...all, ...feet.size ? [footnotes()] : []];
 }
 // Checks or clears the task in one line.
 export const toggle = (text, n) => text.split('\n').map((l, i) => i === n ? l.replace(/^((?:\s|>)*(?:[-*+]|\d+[.)])\s+)\[([ xX])\]/, (_, a, v) => `${a}[${v === ' ' ? 'x' : ' '}]`) : l).join('\n');

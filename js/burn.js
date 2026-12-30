@@ -1,7 +1,7 @@
 // The energy that the exercise of one day used. The AI estimates it from the types, the minutes, the sets, the weights, and the height.
 import { complete, label } from '../core/ai.js';
 import { el } from '../core/dom.js';
-import { options, saveOptions } from '../core/options.js';
+import { measure, options } from '../core/options.js';
 import { button, trouble } from '../core/ui.js';
 import { ai } from './ai.js';
 import { weightAt } from './body.js';
@@ -30,13 +30,11 @@ export function answer(said) {
 export function burn(k) {
   const box = el('div', 'burn'), say = el('p', 'big'), note = el('p', 'soft'), go = button('Estimate with AI', 'sparkles'), row = el('div', 'pair');
   let job = null, timer, seen = core(work(k)), tried = '';
-  for (const [key, name, most] of [['bell', 'Kettlebell, kg', 100]]) {
-    const l = el('label', 'field', name), i = Object.assign(el('input'), { type: 'number', min: 1, max: most, step: .5, value: options[key] || '', placeholder: 'Optional' });
-    i.dataset.burn = key;
-    i.onchange = () => saveOptions({ [key]: i.validity.valid && +i.value > 0 ? +i.value : '' }).then(draw).catch(trouble);
-    l.append(i);
-    row.append(l);
-  }
+  const field = el('label', 'field', 'Kettlebell, kg'), bell = Object.assign(el('input'), { type: 'number', min: 1, max: 100, step: .5, placeholder: 'Not known' });
+  bell.dataset.burn = 'bell';
+  bell.onchange = () => { if (bell.reportValidity()) measure({ bell: bell.value ? +bell.value : '' }); };
+  field.append(bell);
+  row.append(field);
   async function estimate() {
     const m = ai.model, text = work(k);
     if (!m || !text || job) return;
@@ -54,6 +52,7 @@ export function burn(k) {
   go.dataset.burn = 'go';
   go.onclick = () => job ? job.abort() : estimate().catch(trouble);
   function draw() {
+    if (bell !== document.activeElement) bell.value = options.bell || '';
     const r = of(k), text = work(k), e = burned(r), m = ai.model, old = e && core(r.burn.of) !== core(text);
     say.textContent = !text ? 'No exercise yet' : e ? kcal(e) : 'No estimate';
     note.textContent = job ? `${label(m)} estimates the energy…` : !text ? 'The energy shows here after an exercise.' : old ? 'The exercise or your weight changed after this estimate.' : e ? `Energy used, estimated by ${r.burn.by}.` : m ? 'The AI can estimate the energy that you used.' : 'Select an AI in Settings for an estimate.';

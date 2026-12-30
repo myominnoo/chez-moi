@@ -622,7 +622,7 @@ const notepage = initNotePage({
   steps: () => setup.open('apps'),
   marks: library.marks,
   openMark,
-  refine: initRefine({ toast, model: () => chat.chosen(), setup: () => setup.open('ai') }),
+  refine: initRefine({ toast, model: () => chat.chosen() }),
   show: () => {
     library.go({ place: 'notes' });
     if (book) $('#home').click();
