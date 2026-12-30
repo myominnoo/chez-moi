@@ -442,7 +442,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
           await ask(
             {
               title: `Archive “${b.title}”?`,
-              text: 'The file moves to the Archive folder with its notes, and leaves your library. You can restore it in Organise.',
+              text: 'The file and its notes move to 99 Archive in your home folder. You can restore the book in Organise.',
               yes: 'Archive',
               icon: 'archive'
             }

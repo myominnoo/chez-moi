@@ -7,21 +7,24 @@ import * as store from './store.js';
 import * as vault from './vault.js';
 import * as prefs from '../../core/prefs.js';
 import * as time from './time.js';
-import { recover } from './mover.js';
+import { gather, recover } from './mover.js';
+import { ARCHIVE, isStored as stored, libraryRoot } from './root.js';
 import { fileAt, free, write, mark, nameOf, dirOf, safeName, stemOf, find, dirAt } from '../../core/disk.js';
 import { visit } from '../../core/full.js';
-import { able, allow, allowed as permitted, homeFolder, onHome, partFolder } from '../../core/folders.js';
+import { able, allow, allowed as permitted, homeFolder, onHome } from '../../core/folders.js';
 import { ask } from '../../lib/shared-ui/js/index.js';
 // Kinds Chez Moi can file and rename but not open.
 const OTHER = /\.(mobi|azw3?|fb2|djvu|cbz|cbr)$/i;
-export const INBOX = 'Inbox', ARCHIVE = 'Archive';
+export const INBOX = 'Inbox';
+export { ARCHIVE };
 const usable = n => BOOK.test(n) || OTHER.test(n),
-  stored = p => p.startsWith(ARCHIVE + '/'),
   waiting = p => p.startsWith(INBOX + '/');
 
 export function initFolder({ renamed, addFiles, toast, changed, listed, openId, arrived }) {
   let state = 'none';
   const setUp = () => visit('../');
+  // root is the folder with its archive (root.js). folder.handle is the folder itself, which the browser can remember.
+  let root = null;
   let folder = null, index = new Map(), scan = 0, working = false, mounting = null;
   if (!able()) $$('[data-dir]').forEach(b => b.hidden = true);
   vault.onTrouble(toast);
@@ -38,8 +41,9 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     const home = able() ? await homeFolder() : null;
     if (!home) return state = 'none';
     if (!await permitted(home)) return state = 'prompt';
-    const h = await partFolder(home, 'library');
-    if (!h) return state = 'none';
+    root = await libraryRoot(home);
+    if (!root) return state = 'none';
+    const h = root.real;
     if (folder?.handle && await folder.handle.isSameEntry(h)) Object.assign(folder, { name: h.name, handle: h });
     else {
       // A different home folder has a different library. What this browser remembers belongs to the old one.
@@ -54,10 +58,12 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
   function mount() {
     if (vault.vault.on) return Promise.resolve();
     return mounting ??= (async () => {
-      await vault.mount(folder.handle);
-      const mended = await recover(folder.handle);
+      await vault.mount(root);
+      const old = await gather(root).catch(e => { console.error(e); toast(`The old archive could not move: ${e.message}`); });
+      if (old) toast(`The archive of the Library is now in ${root.archive}.`);
+      const mended = await recover(root);
       if (mended) toast('Chez Moi was closed while moving books. It has checked them; see History in Organise.');
-      await prefs.load(folder.handle);
+      await prefs.load(root);
       await time.load().catch(console.error);
     })().finally(() => { mounting = null; });
   }
@@ -204,7 +210,7 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     $('#pick-dir span').textContent = state === 'prompt' ? 'Allow' : 'Set up folders';
     listed();
   }
-  const fileOf = async path => (await fileAt(folder.handle, path)).getFile();
+  const fileOf = async path => (await fileAt(root, path)).getFile();
   // The fingerprint of a book in the folder. Read once, then remembered until the file changes.
   async function identify(f) {
     const file = await fileOf(f.path), e = vault.entry(f.path);
@@ -220,7 +226,7 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     }
   }
   async function scanAgain(quiet = true) {
-    if (folder?.handle && vault.vault.on && !working) await run(folder.name, folder.handle, walk(folder.handle), quiet);
+    if (folder?.handle && vault.vault.on && !working) await run(folder.name, folder.handle, walk(root), quiet);
   }
 
   // Copies files into the Inbox. A file already in the folder is not copied again. Gives [{ path, had }].
@@ -243,8 +249,8 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
         }
       }
       if (!had) {
-        const path = await free(folder.handle, `${INBOX}/${f.name}`);
-        await write(folder.handle, path, f);
+        const path = await free(root, `${INBOX}/${f.name}`);
+        await write(root, path, f);
         const copy = await fileOf(path);
         if (copy.size !== f.size) throw new Error('It was not copied completely.');
         folder.files.push(await look(path, copy));
@@ -266,8 +272,8 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     for (const r of await store.list()) try {
       const blob = await store.file(r.id),
         ext = r.type === 'pdf' ? '.pdf' : '.epub',
-        path = await free(folder.handle, `${INBOX}/${bookName(r.name || r.title)}${ext}`);
-      await write(folder.handle, path, blob);
+        path = await free(root, `${INBOX}/${bookName(r.name || r.title)}${ext}`);
+      await write(root, path, blob);
       const file = await fileOf(path);
       if (await mark(file) !== r.id) throw new Error('The copy did not match.');
       const { pos, pct, count, opened, notesFile } = r;
@@ -308,10 +314,10 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     if (looking || working || document.hidden || !folder?.handle || !vault.vault.on) return;
     looking = true;
     try {
-      let base = folder.handle, head = '';
+      let base = root, head = '';
       if (!all) {
         try {
-          base = await dirAt(folder.handle, INBOX);
+          base = await dirAt(root, INBOX);
           head = INBOX + '/';
         } catch { return; }
       }
@@ -445,12 +451,14 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
     waiting,
     loaded,
     file: fileOf,
-    find: p => find(folder.handle, p),
+    find: p => find(root, p),
     info: p => index.get(p),
     all: () => folder?.files || [],
     files: () => books().filter(f => !f.shut),
     busy: () => working,
-    root: () => folder?.handle,
+    root: () => folder?.handle && root,
+    // The path that a person sees.
+    shown: p => root && stored(p) ? root.archive + p.slice(ARCHIVE.length) : p,
     name: () => folder?.name,
     kept: () => store.list(),
     dirs: () => [

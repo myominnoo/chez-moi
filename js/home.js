@@ -6,6 +6,7 @@ import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
 import { clean, deep, rename, useNames } from './naming.js';
 import { useCatalog } from '../core/catalog.js';
+import { ARCHIVE, archiveAt, isStored, libraryRoot } from '../library/js/root.js';
 import { BEFORE, FILE, PRESET, readStandard } from './standard.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
@@ -257,23 +258,35 @@ export const apply = rows => alone(async () => {
   for (const item of items) if (item.folder) await clear(item.path);
   return { id, moved: items.size, failed };
 });
+// The path of an item as the Library sees it (library/js/root.js), or null when the item is not from the Library.
+export const shelfPath = path => {
+  const archive = archiveAt(home.dirs);
+  return inLibrary(path) ? path.slice(home.dirs.library.length + 1) : `${path}/`.startsWith(`${archive}/`) ? join(ARCHIVE, path.slice(archive.length + 1)) : null;
+};
+const seen = p => isStored(p) ? archiveAt(home.dirs) + p.slice(ARCHIVE.length) : join(home.dirs.library, p);
 // Tells why an item must stay in its place, or gives ''.
-export const fixed = path => Object.values(home.dirs).includes(path) ? 'This folder is a part of the structure, so it stays in its place.'
-  : !inLibrary(path) ? '' : APART.test(shelfOf(path)) ? 'The Library keeps its notes and its archive. Open the Library to change them.'
-  : !isBook(path) ? 'The Library keeps its subjects. You can move the books in them.' : '';
-// The path in the Library folder. The notes, the archive, and the data have their own rules there.
-const shelfOf = path => path.slice(home.dirs.library.length + 1), APART = /^(Notes|Archive|\.[^/]*)(\/|$)/;
-// Moves a book to a different subject. The Library does the work, so the notes, the reading place, and its history stay correct.
-async function shelve(path, dir) {
-  if (!inLibrary(dir) || !shelfOf(dir) || APART.test(shelfOf(dir))) throw new Error('A book stays in the Library. Select a subject in the Library folder.');
-  const { root, run } = await books(), { batch, failed } = await run(root, 'file', [{ file: { path: shelfOf(path) }, to: join(shelfOf(dir), nameOf(path)) }]);
+export const fixed = path => {
+  const own = shelfPath(path);
+  return Object.values(home.dirs).includes(path) ? 'This folder is a part of the structure, so it stays in its place.'
+    : own === null || !home.dirs.library ? '' : APART.test(own) ? 'The Library keeps its notes. Open the Library to change them.'
+    : !isBook(path) ? 'The Library keeps its folders. You can move the books in them.' : '';
+};
+// The notes and the data have their own rules in the Library.
+const APART = /^(Notes|\.[^/]*)(\/|$)/;
+// Moves a book to a different subject, to the archive, or back from it. The Library does the work, so the notes, the reading place,
+// and its history stay correct.
+async function shelve(path, dir, name) {
+  const from = shelfPath(path), archive = home.dirs.archive && `${dir}/`.startsWith(`${home.dirs.archive}/`), to = archive ? isStored(from) ? dirOf(from) : join(ARCHIVE, dirOf(from)) : shelfPath(dir);
+  if (!to || APART.test(to)) throw new Error('A book stays in the Library. Select a subject in the Library folder, or the Archive.');
+  const { root, run } = await books(), { batch, failed } = await run(root, archive ? 'archive' : isStored(from) ? 'restore' : 'file', [{ file: { path: from }, to: join(to, name) }]);
   if (failed.length) throw new Error(failed[0].error);
-  return { id: batch.id, book: true, to: join(home.dirs.library, batch.moves[0].to) };
+  return { id: batch.id, book: true, to: seen(batch.moves[0].to) };
 }
 async function books() {
   if (!await allow()) throw new Error('The app does not have permission to change this folder.');
-  const root = await dirAt(home.handle, home.dirs.library), [{ mount }, mover] = await Promise.all([import('../library/js/vault.js'), import('../library/js/mover.js')]);
+  const root = await libraryRoot(home.handle), [{ mount }, mover] = await Promise.all([import('../library/js/vault.js'), import('../library/js/mover.js')]);
   await mount(root);
+  await mover.gather(root);
   return { root, ...mover };
 }
 // Moves a book back to its old subject.
@@ -290,8 +303,8 @@ export async function moveAll(list) {
     if (fixed(path)) throw new Error(fixed(path));
     if (!dir) throw new Error('Select a folder. A file does not stay at the top of the home folder.');
     if (`${dir}/`.startsWith(`${path}/`)) throw new Error('A folder cannot go into itself.');
-    if (inLibrary(path)) {
-      const r = await shelve(path, dir);
+    if (home.dirs.library && shelfPath(path) !== null) {
+      const r = await shelve(path, dir, nameOf(to));
       out.books.push(r.id);
       out.moved.push({ path, at: r.to });
       continue;

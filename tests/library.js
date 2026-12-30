@@ -70,7 +70,13 @@ async function fill() {
   await put('550 Earth/River.pdf', await (await fetch('/test/river.pdf')).blob());
   const id = await mark(lamp), json = d => JSON.stringify(d);
   await put('820 English literature/The Quiet Lamp.md', `<!-- quire-notes ${json({ book: id, title: 'The Quiet Lamp' })} -->\n\n# The Quiet Lamp\n\nAnn Writer\n\nHighlights and notes from Quire. You can edit the notes here.\n\n## Not found in the book\n\n<!-- quire ${json({ id: 'old', color: 'moss', created: 1, updated: 1 })} -->\n\n> An old sentence\n\nAn old note\n\n<!-- /quire -->\n\n<!-- Your own text below this line is kept. -->\n`);
-  await put('.quire/library.json', json({ version: 1, books: { '550 Earth/River.pdf': { pct: .5, opened: 5, title: 'River' } }, apart: [] }));
+  await put('.quire/library.json', json({ version: 1, books: { '550 Earth/River.pdf': { pct: .5, opened: 5, title: 'River' }, 'Archive/610 Medicine/Old.pdf': { pct: .7, title: 'Old' } }, apart: [] }));
+  // An archive in the Library folder, as an older version made it. One name is also in the root archive.
+  await put('Archive/610 Medicine/Old.pdf', 'old');
+  await put('Archive/Plain.epub', 'plain');
+  const there = await (await (await dirAt(home, '99 Archive/Library/610 Medicine', true)).getFileHandle('Old.pdf', { create: true })).createWritable();
+  await there.write('a different file');
+  await there.close();
   await put('.quire/reading/0a1b2c3d.json', json({ version: 1, days: { '2026-01-05': { x: { s: 900, p: 0 } } }, books: { x: 'River' } }));
 }
 const filled = () => until(() => /^3 books/.test($('#folder-info').textContent), 'three books in the folder');
@@ -98,6 +104,14 @@ async function library() {
   await check('data from Quire is copied, and the old data stays', async () => {
     const now = JSON.parse(await read('.chez-moi/library.json')), old = await paths();
     return now.books['550 Earth/River.pdf'].pct === .5 && !!now.id && old.includes('.quire/library.json') && (await read('.chez-moi/reading/0a1b2c3d.json')).includes('2026-01-05');
+  });
+  const inArchive = async path => { try { return await (await (await (await dirAt(home, `99 Archive/Library/${path}`.split('/').slice(0, -1).join('/'))).getFileHandle(path.split('/').pop())).getFile()).text(); } catch { return null; } };
+  await check('an old archive in the Library goes to the root archive, and no file is lost', async () => {
+    await until(async () => !(await paths()).some(p => p.startsWith('Archive/')), 'the empty Library archive');
+    let dir = true;
+    try { await books.getDirectoryHandle('Archive'); } catch { dir = false; }
+    const now = JSON.parse(await read('.chez-moi/library.json')).books;
+    return same([dir, await inArchive('610 Medicine/Old.pdf'), await inArchive('610 Medicine/Old (2).pdf'), await inArchive('Plain.epub'), now['Archive/610 Medicine/Old (2).pdf']?.pct, 'Archive/610 Medicine/Old.pdf' in now], [false, 'a different file', 'old', 'plain', .7, false]);
   });
   await check('every icon has a drawing', async () => {
     await until(() => $$('svg use').every(u => document.getElementById(u.getAttribute('href').slice(1))), 'the icons');
@@ -189,6 +203,36 @@ async function library() {
     await until(() => $('[data-org=twins]').getAttribute('aria-pressed') === 'true', 'the next tab');
     $('#organise').click();
     return same([inside, same2, $('#organise').open, $('#reading').open], [true, [wide, tall], false, false]);
+  });
+  await check('Archive moves a book to the root archive, and Restore puts it back', async () => {
+    go('all');
+    // An earlier test gave this book a different name.
+    const at = (await paths()).find(p => p.endsWith('Notes on Care.epub'));
+    await until(() => $('[aria-label^="Archive Notes on Care"]'), 'the Archive button');
+    $('[aria-label^="Archive Notes on Care"]').click();
+    await until(() => $('dialog.ask[open]'), 'the question');
+    $$('dialog.ask[open] button').find(b => b.textContent.trim() === 'Archive').click();
+    await until(async () => await inArchive(at) !== null, 'the book in the root archive');
+    const gone = !(await paths()).some(p => p.endsWith('Notes on Care.epub'));
+    await until(() => !tile('Notes on Care'), 'the shelf without the book');
+    $('#open-organise').click();
+    await until(() => $('#organise').open && $('[data-org=archived]'), 'Organise');
+    $('[data-org=archived]').click();
+    const row = () => $$('#org-body .job').find(j => j.dataset.id === `Archive/${at}`);
+    await until(row, 'the archived book');
+    const count = $$('#org-body .job').length;
+    $('[data-org=past]').click();
+    await until(() => $('#org-body details summary'), 'the history');
+    $('#org-body details summary').click();
+    await until(() => $('#org-body').textContent.includes(`99 Archive/Library/${at}`), 'the true path');
+    $('[data-org=archived]').click();
+    await until(row, 'the archived book again');
+    $$('button', row()).find(b => b.textContent.includes('Restore')).click();
+    await until(async () => (await paths()).includes(at), 'the old place');
+    await until(() => !row(), 'the list');
+    $('#organise').close();
+    await until(() => tile('Notes on Care'), 'the shelf');
+    return same([gone, count], [true, 4]);
   });
   await check('Notes is a page of its own, and the address has it', async () => {
     go('notes');

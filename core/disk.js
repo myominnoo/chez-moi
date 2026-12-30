@@ -61,7 +61,7 @@ export async function readJSON(root, path) {
 }
 // Moves a file in one step. It copies nothing, deletes nothing, and never replaces a file.
 export async function move(root, from, to) {
-  const h = await fileAt(root, from), dir = await dirAt(root, dirOf(to), true), name = nameOf(to);
+  const h = await fileAt(root, from), at = await dirAt(root, dirOf(to), true), dir = at.real || at, name = nameOf(to);
   if (!h.move) throw new Error('This browser cannot move files. Use a current version of Chrome or Edge.');
   if (await taken(root, to)) {
     // If only the capital letters change, the folder finds this same file. Thus use a temporary name first.

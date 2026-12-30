@@ -814,6 +814,13 @@
       drag(book, entry('02 Areas'));
       await until('the reason', () => $('.toast')?.textContent.includes('A book stays in the Library'));
       check('A book does not leave the Library', await read(`${L}/Inbox/Ann - Tide.pdf`) !== null);
+      drag(entry(`${L}/Inbox/Ann - Tide.pdf`), entry('99 Archive'));
+      await until('the book in the root archive', () => read('99 Archive/Library/Inbox/Ann - Tide.pdf', 1));
+      await until('the message', () => $('.toast')?.textContent.includes('99 Archive') && labelled('Undo'));
+      check('A book can go to the root archive, with its reading place', JSON.parse(await read(data)).books['Archive/Inbox/Ann - Tide.pdf']?.pct === .4);
+      click(labelled('Undo'));
+      await until('the book again', () => read(`${L}/Inbox/Ann - Tide.pdf`, 1));
+      await until('the message', () => $('.toast').textContent.includes('book is in its old place') && entry(`${L}/Inbox/Ann - Tide.pdf`));
       drag(entry(`${L}/Inbox/Ann - Tide.pdf`), entry(`${L}/150 Psychology`));
       await until('the message', () => $('.toast')?.textContent.includes('150 Psychology') && labelled('Undo'));
       const books = async () => JSON.parse(await read(data)).books;

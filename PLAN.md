@@ -26,6 +26,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - The app is a PWA that operates offline. `tools/bridge.py` supplies the app and the AI on this computer. The bridge accepts only this computer and `https://myominnoo.github.io`.
 - The Library is a one-time copy of Quire Reader (version 0.37, commit `61b925a`) with a new name. This repository is now its source. There is no link to `quire-reader`, and work on Chez Moi does not change it.
 - The Library always uses `03 Resources/30 Library` in the home folder. A person cannot select a different folder there.
+- There is one archive: `99 Archive`. Books go to `99 Archive/Library`, and notes to `99 Archive/Notes`. The code of the Library sees the first one as `Archive/…` (`library/js/root.js`). An old `Archive` folder in the Library moves there by itself, file by file, and the app removes only empty folders.
 - Only the Library sorts books. Other parts put books in `03 Resources/30 Library/Inbox`.
 - The home folder is also the Obsidian vault. Notes stay beside the files of the same subject. The user has Obsidian only on a Mac, so sync to a phone is not a problem.
 - The Library and Obsidian are not PARA parts. The Library is a folder in Resources. The Journal, `02 Areas/20 Journal`, has one note for each day.

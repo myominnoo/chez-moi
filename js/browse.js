@@ -8,7 +8,8 @@ import { ALL, isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
-import { fixed, hidden, history, home, isBundle } from './home.js';
+import { fixed, hidden, history, home, isBundle, shelfPath } from './home.js';
+import { isStored } from '../library/js/root.js';
 const MOST = 1000, TEXT = 100000;
 const KINDS = [
   ['image', /\.(jpe?g|png|gif|webp|avif|bmp|svg|ico)$/i], ['pdf', /\.pdf$/i], ['audio', /\.(mp3|m4a|wav|aac|flac|ogg|opus)$/i], ['video', /\.(mp4|m4v|mov|webm)$/i],
@@ -171,10 +172,11 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
       view.classList.add('none');
     }
     view.dataset.kind = kind;
-    const inLibrary = home.dirs.library && path.startsWith(`${home.dirs.library}/`), note = isNote(name) && noteLink(path);
-    if (inLibrary && /\.(epub|pdf)$/i.test(name)) {
+    const own = home.dirs.library ? shelfPath(path) : null, inLibrary = own !== null, archived = inLibrary && isStored(own), note = isNote(name) && noteLink(path);
+    if (archived) view.append(el('p', 'note', 'This item is in the archive of the Library. To use a book again, move it to a subject, or restore it in Organise.'));
+    else if (inLibrary && /\.(epub|pdf)$/i.test(name)) {
       const b = button('Read in Library', 'library', 'solid');
-      b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ book: path.slice(home.dirs.library.length + 1) }); visit('library/'); };
+      b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ book: own }); visit('library/'); };
       acts.append(b);
     }
     if (note) {
@@ -183,9 +185,9 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
       acts.append(a);
     }
     if (inLibrary) {
-      if (/\.(epub|pdf)$/i.test(name)) {
+      if (!archived && /\.(epub|pdf)$/i.test(name)) {
         const b = button('Edit in Library', 'pencil');
-        b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ edit: path.slice(home.dirs.library.length + 1) }); visit('library/'); };
+        b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ edit: own }); visit('library/'); };
         acts.append(b);
       }
     } else if (f) {

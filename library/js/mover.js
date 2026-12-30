@@ -2,6 +2,7 @@
 // so a crash or a closed window half-way leaves nothing unexplained.
 import { vault, update, edit, read } from './vault.js';
 import { move, free, taken, find, fold, nameOf, dirOf, stemOf, join, readJSON, write, dirAt } from '../../core/disk.js';
+import { ARCHIVE } from './root.js';
 import { owner } from './notefile.js';
 const LOG = 'history.json', MARKS = 'library-status.json', KEEP = 300;
 const DETAILS = ['title', 'author', 'year', 'lang', 'ddc', 'summary'];
@@ -154,6 +155,40 @@ export const undo = (root, id, one, step = () => {}) => alone(async () => {
   await marks(root, back, false);
   await log(all => all.map(b => b.id === id ? batch : b));
   return { done: back, failed: todo.filter(m => m.state === 'done') };
+});
+
+// An older version kept the archive in the Library folder. This moves each file to the root archive and removes the empty folders.
+// It deletes no file. A file gets a number when its name is in use there, and the details and the history follow it.
+export const gather = root => alone(async () => {
+  if (!await root.old?.()) return 0;
+  const changed = new Map();
+  let n = 0;
+  async function empty(path) {
+    const dir = await dirAt(root.real, path), all = [];
+    for await (const h of dir.values()) all.push(h);
+    for (const h of all) {
+      const from = join(path, h.name);
+      if (h.kind === 'directory') {
+        await empty(from);
+        await dir.removeEntry(h.name).catch(() => {});
+        continue;
+      }
+      const to = await free(root, from), target = await dirAt(root, dirOf(to), true);
+      await h.move(target, nameOf(to));
+      if (to !== from) changed.set(from, to);
+      n++;
+    }
+  }
+  try { await empty(ARCHIVE); await root.dropOld().catch(() => {}); } finally {
+    if (changed.size) {
+      const now = p => changed.get(p) || p;
+      await update(d => {
+        d.books = Object.fromEntries(Object.entries(d.books).map(([p, b]) => [now(p), b.notesFile ? { ...b, notesFile: now(b.notesFile) } : b]));
+      });
+      await log(list => list.map(b => ({ ...b, moves: b.moves.map(m => m.state === 'done' ? { ...m, to: now(m.to), notes: (m.notes || []).map(x => ({ ...x, to: now(x.to) })) } : m) })));
+    }
+  }
+  return n;
 });
 
 // After a crash: works out from the folder itself which planned moves happened.

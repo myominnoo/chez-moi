@@ -565,7 +565,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       el(
         'p',
         '',
-        'Chez Moi compares files of the same size byte by byte, then looks for matching titles. Archived copies move to the Archive folder. Chez Moi never deletes a book file.'
+        'Chez Moi compares files of the same size byte by byte, then looks for matching titles. Archived copies move to 99 Archive in your home folder. Chez Moi never deletes a book file.'
       ),
       acts
     );
@@ -593,7 +593,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       el(
         'p',
         '',
-        'Archived books stay in your folder, inside Archive, but out of the library. Their notes and your place are kept. You can restore any of them.'
+        'Archived books are in 99 Archive › Library in your home folder. Their notes and your place are kept. You can restore any of them.'
       )
     );
     if (!list.length) return [top, nothing('archive', 'Nothing is archived.')];
@@ -629,7 +629,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   // Says what one change did: "Tide.pdf moved to 150 Psychology", or "2 books renamed".
   function summary({ kind, moves }) {
     const dirs = new Set(moves.map(m => dirOf(m.to))), stay = moves.every(m => dirOf(m.from) === dirOf(m.to));
-    const did = kind === 'archive' ? 'archived' : kind === 'edit' ? 'edited' : stay ? 'renamed' : `${kind === 'restore' ? 'restored' : kind === 'auto' ? 'filed' : 'moved'} to ${dirs.size === 1 ? [...dirs][0].split('/').join(' › ') || folder.name() : count(dirs.size, 'subject')}`;
+    const did = kind === 'archive' ? 'archived' : kind === 'edit' ? 'edited' : stay ? 'renamed' : `${kind === 'restore' ? 'restored' : kind === 'auto' ? 'filed' : 'moved'} to ${dirs.size === 1 ? folder.shown(`${[...dirs][0]}/`).split('/').filter(Boolean).join(' › ') || folder.name() : count(dirs.size, 'subject')}`;
     return `${moves.length === 1 ? nameOf(moves[0].to) : count(moves.length, 'book')} ${did}`;
   }
   const back = (b, one) => work('Putting books back…', async () => {
@@ -648,7 +648,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     const left = b.moves.filter(m => m.state === 'done').length, bad = b.moves.filter(m => m.state === 'failed').length, gone = b.moves.length - bad - left;
     return { id: b.id, sign: KIND[b.kind] || KIND.file, time: b.at, text: summary(b), undone: !left && gone > 0, undo: left && (() => back(b)),
       note: [left && gone && `${gone} undone`, bad && `${bad} not moved`].filter(Boolean).join(', '),
-      files: b.moves.map((m, k) => ({ from: m.from, to: m.to, note: m.error || (m.state === 'undone' ? 'Undone' : m.to === m.from ? 'Details changed' : ''), undo: m.state === 'done' && b.moves.length > 1 && (() => back(b, k)) })) };
+      files: b.moves.map((m, k) => ({ from: folder.shown(m.from), to: folder.shown(m.to), note: m.error || (m.state === 'undone' ? 'Undone' : m.to === m.from ? 'Details changed' : ''), undo: m.state === 'done' && b.moves.length > 1 && (() => back(b, k)) })) };
   }) });
   async function past() { await log.draw(); return [search, changes]; }
 
