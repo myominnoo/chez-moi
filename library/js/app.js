@@ -577,7 +577,6 @@ let chosen = null, pt;
 const chapterName = () => $('#chapter').textContent;
 const folder = initFolder({
   renamed: list => notepage.book.books(list).catch(fail),
-  addFiles,
   toast,
   arrived: list => arrived(list.length),
   openId: id => location.hash = id,
@@ -729,7 +728,7 @@ for (
   const t of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']
 ) addEventListener(t, stirred, { passive: true, capture: true });
 $$('[data-lock]').forEach(b => b.onclick = lock.lock);
-const edit = initEdit({ folder, toast, organise: () => organise });
+const edit = initEdit({ folder, organise: () => organise });
 const organise = initOrganise({
   folder,
   chat,

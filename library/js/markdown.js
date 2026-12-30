@@ -132,7 +132,7 @@ export function render(text, how) {
     return [...out, ...words(t.slice(at))].filter(x => x !== '');
   }
   const wide = t => t.match(/^\s*/)[0].replace(/\t/g, '    ').length;
-  const cut = (t, n) => { let s = t.replace(/^\s*/, w => w.replace(/\t/g, '    ')); return s.slice(Math.min(n, wide(s))); };
+  const cut = (t, n) => { const s = t.replace(/^\s*/, w => w.replace(/\t/g, '    ')); return s.slice(Math.min(n, wide(s))); };
   const table = (L, i) => L[i].t.includes('|') && L[i + 1]?.t.includes('-') && L[i + 1].t.includes('|') && DASHES.test(L[i + 1].t);
   const starts = (L, i) => { const { t } = L[i]; return !t.trim() || FENCE.test(t) || RULE.test(t) || HEAD.test(t) || QUOTE.test(t) || ITEM.test(t) || FOOT.test(t) || table(L, i); };
   const cells = t => t.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));

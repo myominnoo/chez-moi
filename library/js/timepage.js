@@ -6,7 +6,7 @@ import { todayCard } from '../../core/today.js';
 import * as shelf from './shelf.js';
 import { button, closable } from '../../core/ui.js';
 import { arrive, RISE } from '../../core/arrive.js';
-import { day, date, step, wording, weekday, monday, rule, met, streak, span, about } from '../../core/streak.js';
+import { day, date, step, wording, monday, rule, met, streak, span, about } from '../../core/streak.js';
 const days = n => `${n} day${n === 1 ? '' : 's'}`;
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   month = wording({ month: 'short' }),

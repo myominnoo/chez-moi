@@ -42,7 +42,7 @@ export async function connect() {
       else delete localStorage.chezMoiStarter;
     }
     for (const fn of linked) await fn();
-  } catch (e) {
+  } catch {
     bridge.on = false;
     bridge.blocked = await refused();
   }

@@ -19,7 +19,7 @@ export { ARCHIVE, INBOX };
 const usable = n => BOOK.test(n) || OTHER.test(n),
   waiting = p => p.startsWith(INBOX + '/');
 
-export function initFolder({ renamed, addFiles, toast, changed, listed, openId, arrived }) {
+export function initFolder({ renamed, toast, changed, listed, openId, arrived }) {
   let state = 'none';
   const setUp = () => visit('../');
   // root is the folder with its archive (root.js). folder.handle is the folder itself, which the browser can remember.

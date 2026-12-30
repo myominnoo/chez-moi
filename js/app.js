@@ -27,7 +27,7 @@ import { forget } from './days.js';
 import { drawRecipes } from './recipes.js';
 import { watch } from '../core/watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
-import { button, needsHome, once, trouble } from '../core/ui.js';
+import { button, needsHome, once, queued, trouble } from '../core/ui.js';
 
 // Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
 let query = '', asking = null;
@@ -223,17 +223,17 @@ const reopen = once(async () => {
   else toast('The app needs permission to open the folder.');
 });
 const preset = once(async () => { await disk.create(); await rescan(); toast('The folders are ready.'); });
-$('#rescan').onclick = once(() => rescan());
+$('#rescan').onclick = () => rescan().catch(trouble);
 $('#open-past').onclick = () => openPast(sort.undo).catch(trouble);
 // Moves or renames one item for the columns and the Edit window.
-const shiftTo = once(async (path, dir, name, sure) => {
+const shiftTo = queued(async (path, dir, name, sure) => {
   const r = await disk.relocate(path, dir, name, sure);
   if (!r) return;
   browse.moved(path, r.to);
   await rescan();
   toast(`The new place is ${r.to.split('/').join(' › ')}.`, { label: 'Undo', run: () => r.book ? bookBack(r.id) : sort.undo([r.id]) });
 });
-const bookBack = once(async id => {
+const bookBack = queued(async id => {
   try { await disk.unshelve(id); } finally { await rescan(); }
   toast('The book is in its old place.');
 });
@@ -331,7 +331,7 @@ go();
 linked = page.link().catch(console.warn);
 if (home.open) await rescan().catch(trouble);
 // The Library changes its files while this page waits behind it.
-addEventListener('pageshow', e => { if (e.persisted && home.open) once(rescan)(); });
+addEventListener('pageshow', e => { if (e.persisted && home.open) rescan().catch(trouble); });
 find.take();
 onHome(() => location.reload());
 document.documentElement.dataset.ready = '1';

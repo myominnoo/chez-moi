@@ -5,7 +5,6 @@ import { goals } from '../core/goals.js';
 import { visit } from '../core/full.js';
 import { tint } from '../core/palette.js';
 import { date, day, monday, step, wording } from '../core/streak.js';
-import { button } from '../core/ui.js';
 import { level, of, row, TRACKERS } from './days.js';
 import { openReview } from './review.js';
 import { drawStats, markDay, startStats } from './stats.js';

@@ -2,7 +2,7 @@
 // A person can drag an item to a different folder. A Mac app opens a file through the bridge (core/mac.js).
 import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { visit } from '../core/full.js';
-import { $, count, el, smooth } from '../core/dom.js';
+import { count, el, smooth } from '../core/dom.js';
 import { dirAt, dirOf, extOf, fileAt, join, nameOf } from '../core/disk.js';
 import { ALL, isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
@@ -306,7 +306,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
       if (on) [...next.querySelectorAll('.entry')].find(b => b.dataset.path === on)?.focus({ preventScroll: true });
       fresh.push(...[...next.querySelectorAll('.entry')].filter(b => !had.has(`${b.dataset.folder ? '/' : ''}${b.title}`)));
     });
-    if (lists.some((l, i) => cols[i] && !cols[i].isConnected)) mark();
+    if (lists.some((_, i) => cols[i] && !cols[i].isConnected)) mark();
     enter(...fresh.slice(0, 12));
     if (now && side.changed !== `${now.size} ${now.lastModified}`) await show(file);
     return false;

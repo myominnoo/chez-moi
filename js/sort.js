@@ -19,7 +19,7 @@ import * as disk from './home.js';
 import { home } from './home.js';
 import { clean, deep, rename } from './naming.js';
 import { guess } from './para.js';
-import { button, once, trouble, vacant } from '../core/ui.js';
+import { button, once, queued, trouble, vacant } from '../core/ui.js';
 import { visit } from '../core/full.js';
 import { guideText } from './guides.js';
 import { bunch, lesson, reply } from './place.js';
@@ -217,7 +217,7 @@ export async function sorter({ settings, rescan }) {
     const back = done ? { label: 'Undo', run: () => undo(ids) } : undefined;
     toast(failed.length ? `${count(failed.length, 'file')} did not go to the new place. ${failed[0].error}` : `${count(done, 'item is', 'items are')} in place.`, back);
   });
-  const undo = once(async ids => {
+  const undo = queued(async ids => {
     let n = 0, left = 0, added = 0, bare = 0;
     try {
       for (const id of [...ids].reverse()) {

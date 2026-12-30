@@ -5,7 +5,7 @@ import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { complete, isLocal, label, owner } from '../core/ai.js';
 import { jsonOf, permit, unclear } from '../core/consent.js';
 import { dirOf, extOf, fold, join, nameOf, stemOf } from '../core/disk.js';
-import { $, count, el, smooth } from '../core/dom.js';
+import { count, el, smooth } from '../core/dom.js';
 import { PARTS } from '../core/folders.js';
 import { options } from '../core/options.js';
 import { button } from '../core/ui.js';

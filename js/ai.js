@@ -47,7 +47,7 @@ export async function suggest(model, files, subs, { signal, linked, found, stand
   }
   if (!all.size) return;
   gather(standard, files.filter(f => all.has(f.path)).map(file => ({ file, plan: all.get(file.path) })), inside);
-  for (const f of files) if (all.has(f.path)) explain(all.get(f.path), f, inside);
+  for (const f of files) if (all.has(f.path)) explain(all.get(f.path), inside);
   await found(all, files.length);
 }
 // Asks for the place in each subject, for the files that go there. If a fact is missing, the suggestion has a question for the person.
@@ -78,7 +78,7 @@ async function deeper(model, group, got, { signal, standard, inside, made }) {
   }
 }
 // The person must see a new folder, and why a file goes with other files.
-function explain(a, file, inside) {
+function explain(a, inside) {
   if (a.part === 'library' || !a.sub) return;
   const [subject, ...rest] = a.sub.split('/'), now = new Set(inside(a.part, subject).map(p => p.toLowerCase())), line = a.facts?.line || [];
   const made = rest.filter((n, i) => !now.has(rest.slice(0, i + 1).join('/').toLowerCase()) && !/^\d{4}$/.test(n) && !line.some(p => p.text === n || p.list?.includes(n)));

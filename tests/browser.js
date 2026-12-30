@@ -1176,8 +1176,15 @@
       click(entry('Mine'));
       await until('the file', () => entry('Mine/drag me.txt'));
     }
+    // The second move starts before the first one ends.
+    await put('Mine/first.txt', 'first');
+    click('#rescan');
+    await until('the first file', () => entry('Mine/first.txt'));
+    drag(entry('Mine/first.txt'), entry('03 Resources'));
     drag(entry('Mine/drag me.txt'), entry('03 Resources'));
     await until('Resources', () => read('03 Resources/drag me.txt'));
+    check('Two quick moves both arrive', await read('03 Resources/first.txt') === 'first');
+    await (await root.getDirectoryHandle('03 Resources')).removeEntry('first.txt');
     await until('the message', () => $('.toast').textContent.includes('03 Resources › drag me.txt'));
     // A small PDF with text. Its name says nothing.
     const page = 'BT /F1 20 Tf 72 700 Td (Statement of account from the Harbour Clinic) Tj ET', pdf = `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [4 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n5 0 obj\n<< /Length ${page.length} >>\nstream\n${page}\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 6 >>\n%%EOF`;

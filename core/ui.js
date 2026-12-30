@@ -42,13 +42,16 @@ export const trouble = e => {
   console.error(e);
   toast(e.message);
 };
-// One change to the files at a time. A second click does nothing.
-let busy = false;
+// One change to the files at a time. After once(), a second click does nothing. After queued(), the change waits for its turn,
+// because it is a different request, for example the move of a second file.
+let busy = null;
 export const once = fn => async (...args) => {
   if (busy) return;
-  busy = true;
-  try { return await fn(...args); } catch (e) { trouble(e); } finally { busy = false; }
+  const { promise, resolve } = Promise.withResolvers();
+  busy = promise;
+  try { return await fn(...args); } catch (e) { trouble(e); } finally { busy = null; resolve(); }
 };
+export const queued = fn => { const run = once(fn); return async (...args) => { while (busy) await busy; return run(...args); }; };
 export const line = (sign, text, small) => {
   const li = el('li'), s = el('span', '', text);
   s.append(el('small', '', small));

@@ -6,7 +6,7 @@ import { nameOf, dirOf, join } from '../../core/disk.js';
 import { pickFolder } from './picker.js';
 const box = $('#edit');
 
-export function initEdit({ folder, toast, organise }) {
+export function initEdit({ folder, organise }) {
   let f = null, first, dir, ai = null, job = null;
   const title = $('#edit-name'),
     author = $('#edit-author'),
