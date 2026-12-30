@@ -148,8 +148,9 @@ function drawRing() {
   const moving = held?.block && held.to ? held : null, { end, free, awake, tracked } = hours(shown, moving?.block.id), later = of(step(shown, 1));
   if (!moving && !freeAt(at)) at = next(at || 0);
   const list = [{ key: 'base', from: 0, to: DAY, kind: 'base' }, ...free.map(([from, to], i) => ({ key: `free${i}`, from, to, kind: 'open' })), ...night.arcs()];
-  // The next night, when it started before midnight.
-  if (slept(later) && later.sleep.from > later.sleep.to) list.push({ key: 'tonight', from: minutes(later.sleep.from), to: DAY, kind: 'night' });
+  // The next night, when it started before midnight. It is less strong, because it is not a part of the night with the handles.
+  const bed = slept(later) && later.sleep.from > later.sleep.to ? minutes(later.sleep.from) : DAY;
+  if (bed < DAY) list.push({ key: 'tonight', from: bed, to: DAY, kind: 'eve' });
   // A small space between two blocks shows where one ends.
   for (const e of events(shown).filter(e => !e.main)) {
     const mine = moving?.block.id === e.edit, a = mine ? moving.to.from : minutes(e.from), b = mine ? moving.to.to : minutes(e.to);
@@ -161,7 +162,7 @@ function drawRing() {
   if (put) list.push({ key: 'pick', from: put.from, to: put.to, kind: 'pick up', hue: hue(area) });
   ring.set(list);
   const block = over == null ? null : events(shown).find(e => !e.main && minutes(e.from) <= over && minutes(e.to) > over), now = put || moving?.to, rest = night.say();
-  ring.say(...rest ? rest : now ? [`${clock(now.from)} to ${clock(now.to)}`, moving ? moving.block.what || moving.block.area : span((now.to - now.from) * 60)] : block ? [`${block.from} to ${block.to}`, block.what || block.area] : hover != null ? [`${clock(hover)} to ${clock(until(hover))}`, 'Click to select'] : [span(tracked * 60), `of ${span(awake * 60)} awake`]);
+  ring.say(...rest ? rest : now ? [`${clock(now.from)} to ${clock(now.to)}`, moving ? moving.block.what || moving.block.area : span((now.to - now.from) * 60)] : block ? [`${block.from} to ${block.to}`, block.what || block.area] : over >= bed ? ['Next night', `from ${clock(bed)}`] : hover != null ? [`${clock(hover)} to ${clock(until(hover))}`, 'Click to select'] : [span(tracked * 60), `of ${span(awake * 60)} awake`]);
   inside('#slot-when').textContent = from == null ? end < LEAST ? 'The day starts now.' : 'All the time until now has a block.' : `${clock(from)} to ${clock(until(from))}, ${span((until(from) - from) * 60)}`;
   inside('#slot-add').disabled = from == null;
   inside('#slot-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', size ? sum.includes(+b.value) : !+b.value));

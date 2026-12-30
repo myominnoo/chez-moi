@@ -632,6 +632,8 @@
     await until('the next free time', () => $('#slot-when').textContent.startsWith('08:45 to 09:00'));
     check('A block stops where the next one starts, and the next free time is ready', $('#slot-what').value === '');
     const { pointOf } = await import('/js/ring.js'), on = m => ({ ...pointOf($('#ring svg'), m), bubbles: true, pointerType: 'mouse' });
+    $('#ring').dispatchEvent(new PointerEvent('pointermove', on(23 * 60 + 40)));
+    check('The next night is less strong, and it has its own words', $('#ring .ring-say').textContent === 'Next nightfrom 23:00' && $('#ring [data-key=tonight]').matches('.eve') || $('#ring .ring-say').textContent);
     $('#ring').dispatchEvent(new PointerEvent('pointermove', on(15 * 60 + 7)));
     check('The pointer shows a block before the click', $('#ring .ring-say').textContent === '15:00 to 15:45Click to select' && !!$('#ring .hover') || $('#ring .ring-say').textContent);
     $('#ring').dispatchEvent(new PointerEvent('click', on(15 * 60 + 7)));
