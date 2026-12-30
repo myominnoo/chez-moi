@@ -105,7 +105,7 @@ export function documents(r) {
   }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 // Copies files into the folder. A file with the same name, or the file “instead”, goes to the Archive first, with a number.
-// Gives { n, undo }.
+// Gives { n, undo }. After an error, the folder is as it was.
 export async function addDocuments(r, files, instead = null) {
   const dir = placeOf(r), now = documents(r), rows = [], moves = [];
   for (const file of files) {
@@ -124,10 +124,17 @@ export async function addDocuments(r, files, instead = null) {
     // The old file must be safe before the new file comes.
     if (got.failed.length) { for (const id of ids) await undo(id); throw new Error(`The old version did not go to the Archive. ${got.failed[0].error}`); }
   }
-  const { id, added, failed } = await add(rows);
-  if (id) ids.push(id);
-  if (failed.length) throw new Error(`${nameOf(failed[0].path)}: ${failed[0].error}`);
-  return { n: added.length, dir, undo: async () => { for (const id of ids.reverse()) await undo(id); } };
+  const back = async () => { for (const id of ids.splice(0).reverse()) await undo(id); };
+  try {
+    const { id, added, failed } = await add(rows);
+    if (id) ids.push(id);
+    if (failed.length) throw new Error(`${nameOf(failed[0].path)}: ${failed[0].error}`);
+    return { n: added.length, undo: back };
+  } catch (e) {
+    // Without the new file, the old one must be in its place again.
+    await back();
+    throw e;
+  }
 }
 
 /* The AI */

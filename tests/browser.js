@@ -577,6 +577,9 @@
       await until('the version before', async () => await read(`${dir}/Letter.txt`, 1) === 'two');
       check('Undo puts the version before in its place', await read(`${old}/Letter v02.txt`, 1) === null && await read(`${old}/Letter v01.txt`) === 'one');
       await until('the end of Undo', () => $('.toast').textContent.includes('is undone'));
+      // A file that the browser cannot read: the new version does not come, so the old one must stay.
+      const was = await read(`${dir}/Letter.txt`), told = await C.addDocuments({ ...P.careerPage.now.r, name: P.careerPage.now.name }, [{ name: 'Letter.txt', size: 9 }]).then(() => 'no error', e => e.message);
+      check('After an error, the old version is in its place again', told !== 'no error' && was !== null && await read(`${dir}/Letter.txt`) === was || [told, was]);
       fill('#job-name', 'Harbor Foods - Lead analyst', 'change');
       await until('the new name', () => jobRow('Harbor Foods - Lead analyst'));
       check('A new name of the application keeps its documents', listed().includes('Letter.txt'));

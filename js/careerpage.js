@@ -52,12 +52,13 @@ const pick = many => new Promise(done => {
 });
 export const putDocuments = once(async (list, instead) => {
   const c = page.now;
-  if (!list.length || !await page.flush()) return;
-  const got = await addDocuments({ ...c.r, name: c.name }, list, instead);
+  if (!list.length) return;
   // The note keeps the folder, so a new name of the application does not lose the documents.
-  if (c.r.job && c.r.documents !== got.dir) { c.r.documents = got.dir; page.touch(); await page.flush(); }
-  await rescan();
-  toast(instead ? `The new version of “${instead.name}” is in its place. The old one is in the Archive.` : `${count(got.n, 'file is', 'files are')} in ${got.dir.split('/').join(' › ')}.`, { label: 'Undo', run: once(async () => { await got.undo(); await rescan(); toast('The change is undone. The copies are in the Inbox.'); }) });
+  const dir = placeOf({ ...c.r, name: c.name });
+  if (c.r.job && c.r.documents !== dir) { c.r.documents = dir; page.touch(); }
+  if (!await page.flush()) return;
+  const got = await addDocuments({ ...c.r, name: c.name }, list, instead).finally(rescan);
+  toast(instead ? `The new version of “${instead.name}” is in its place. The old one is in the Archive.` : `${count(got.n, 'file is', 'files are')} in ${dir.split('/').join(' › ')}.`, { label: 'Undo', run: once(async () => { await got.undo(); await rescan(); toast('The change is undone. The copies are in the Inbox.'); }) });
 });
 plus.onclick = () => pick(true).then(l => putDocuments(l)).catch(trouble);
 let seen = {};

@@ -51,12 +51,16 @@ export async function free(root, path, also = new Set(), folder = false) {
   return now;
 }
 export async function write(root, path, data) {
-  const w = await (await fileAt(root, path, true)).createWritable();
+  const old = await find(root, path), h = old || await fileAt(root, path, true);
+  let w;
   try {
+    w = await h.createWritable();
     await w.write(data);
     await w.close();
   } catch (e) {
-    await w.abort().catch(() => {});
+    await w?.abort().catch(() => {});
+    // The browser makes a new file before the data comes. After an error, this empty file must not keep the name.
+    if (!old) try { if (!(await h.getFile()).size) await (await dirAt(root, dirOf(path))).removeEntry(nameOf(path)); } catch (x) { console.warn(path, x); }
     throw e;
   }
 }
