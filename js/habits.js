@@ -1,6 +1,7 @@
 // The habit grid on Home: one row for each habit, and one column for each day. The strip below it shows one day in words.
 import { glide, icon } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
+import { goals } from '../core/goals.js';
 import { visit } from '../core/full.js';
 import { tint } from '../core/palette.js';
 import { date, day, monday, step, wording } from '../core/streak.js';
@@ -84,7 +85,7 @@ function grid(focus = false) {
   for (const line of box.querySelectorAll('.habit')) {
     const id = line.dataset.tracker, t = TRACKERS[id], n = row(id), run = line.querySelector('.run');
     run.textContent = n;
-    run.title = `${count(n, 'day')} in a row with ${id === 'weight' ? 'an entry' : 'the goal'}`;
+    run.title = `${count(n, 'day')} in a row with ${id === 'weight' ? 'an entry' : 'the goal'}${id === 'reading' && goals.free ? '. One missed day in a week is permitted' : ''}`;
     for (const b of line.querySelectorAll('.cell')) {
       const k = b.dataset.day, on = k === shown && id === mark;
       b.dataset.level = level(id, k);

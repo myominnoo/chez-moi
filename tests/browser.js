@@ -305,6 +305,17 @@
     fill('[data-sleep=to]', '07:30');
     await until('the sleep', () => $('#strip [data-habit=sleep]').textContent.includes('8 h 30 min, 23:00 to 07:30'));
     check('Sleep after midnight has the correct length, and reaches the goal', $('[data-tracker=sleep] .run').textContent === '1' && days.level('sleep', prior) === 3 && days.level('sleep', today) === 0 && $('#sleep h3').textContent === 'Last night');
+    {
+      const { goals } = await import('/core/goals.js'), { step: go } = await import('/core/streak.js'), was = { ...goals }, dates = [0, -1, -2, -3].map(n => go(today, n)), old = Object.fromEntries(dates.map(k => [k, days.readingOf(k)]).filter(([, s]) => s));
+      Object.assign(goals, { minutes: 20, days: [0, 1, 2, 3, 4, 5, 6], free: true, log: [] });
+      days.setReading({ [dates[0]]: 1500, [dates[1]]: 1500, [dates[3]]: 1500 });
+      const kind = days.row('reading');
+      goals.free = false;
+      const strict = days.row('reading');
+      Object.assign(goals, was);
+      days.setReading(old);
+      check('The reading streak on Home uses the rule of the Library for a missed day', kind === 3 && strict === 2, `${kind} ${strict}`);
+    }
     check('Kettlebell is the first exercise, with nine pictures', $('.kinds [aria-pressed=true]').dataset.kind === 'Kettlebell' && $('.kinds').querySelectorAll('button').length === 8 && document.querySelectorAll('.moves .pose').length === 9 && (await Promise.all([...document.querySelectorAll('.pose')].map(async p => (await real(p.style.getPropertyValue('--pose').slice(5, -2))).ok))).every(Boolean) && $('[data-add="20"]').parentNode.hidden);
     for (let i = 0; i < 4; i++) click('[data-move=rows]');
     click('[data-move=clean]');

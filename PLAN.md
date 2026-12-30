@@ -137,7 +137,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - **Full screen** (`core/full.js`): a browser ends full screen when it loads a new page. Thus, during full screen, the other page opens in a frame above the first page. The address does not change during this time. In an open book, the pages then use the full width and height. The two bars are small buttons in the corners, and they open when the pointer is on them (`library/js/corners.js`).
 - **Two pages**: an EPUB shows two separate sheets, each with its chapter and its page number. A setting changes this to one page.
 - **Shortcuts**: a person holds the Command key (Ctrl on Windows) for 3 seconds, and each control shows its keys (`core/hints.js`). The keys are in `data-keys`. The list in Help has a search.
-- A streak counts the days in a row with the goal. Today does not end a streak.
+- A streak counts the days in a row with the goal. Today does not end a streak. For reading, Home and the Library use the same rule: one missed day in a week is forgiven, if the person keeps that setting.
 - The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
 - The timeline has one bar for each block, with the color of its area. The height follows the time, up to a limit. A bar at the top shows the part of each area. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.
 - About one second after a change, the app writes the day to `YYYY-MM-DD.md` in the Journal. It writes only between its two marks. All other text in the note stays. If a person writes between the marks, that text moves below them.

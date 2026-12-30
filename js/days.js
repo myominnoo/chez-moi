@@ -2,7 +2,7 @@
 // The app also writes each day to a note in the Journal, so Obsidian shows it.
 import { dirAt, find, join, readJSON, write } from '../core/disk.js';
 import { goals } from '../core/goals.js';
-import { day, met, rule, span, step } from '../core/streak.js';
+import { day, met, rule, span, step, streak } from '../core/streak.js';
 import { doneOf, fullOf, MOVES, planOf, setsOf } from './exercise.js';
 import { home } from './home.js';
 import { MACROS, nutrients, shares } from './nutrition.js';
@@ -122,8 +122,10 @@ export const some = (id, k) => partOf(id, k) > 0;
 export const reached = (id, k) => { const p = partOf(id, k); return id === 'journal' ? p > 0 : p >= 1; };
 export const level = (id, k) => { const p = partOf(id, k); return p >= 1 ? 3 : p >= .5 ? 2 : p > 0 ? 1 : 0; };
 // The days in a row. Today counts when its goal is met, and it does not end the row before that.
+// The reading uses the rule of the Library, so the two pages show the same number.
 export function row(id) {
   const today = day();
+  if (id === 'reading') return streak(reading, goals, today).now;
   let n = 0;
   for (let k = reached(id, today) ? today : step(today, -1); reached(id, k); k = step(k, -1)) n++;
   return n;
