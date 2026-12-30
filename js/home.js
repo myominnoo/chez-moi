@@ -4,7 +4,8 @@ import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, taken, wr
 import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
-import { clean, rename } from './naming.js';
+import { clean, deep, rename } from './naming.js';
+import { FILE, ownSubjects, PRESET, readStandard } from './standard.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
@@ -13,7 +14,7 @@ export const hidden = name => SKIP.test(name);
 export const isBundle = name => BUNDLE.test(name);
 const alone = fn => navigator.locks.request('chez-moi-files', fn);
 
-export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false, vault: null };
+export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, tree: [], standard: {}, repos: 0, inboxDirs: 0, full: false, vault: null };
 export { able };
 
 export async function restore() {
@@ -77,17 +78,28 @@ async function whole(dir, path, empty = false) {
   const { size, changed } = real.length ? await look(await find(dir, real[0]), path) : { size: 0, changed: 0 };
   return { path, name: dir.name, folder: true, size, changed, paths: files, bare, total: real.length, inside: real.slice(0, 15), books: !!real.length && real.every(isBook) };
 }
+// The folder standard of the person. The app makes the file when it is not there. A file that it cannot read changes nothing.
+async function standard() {
+  try {
+    const h = await find(home.handle, FILE);
+    if (h) return readStandard(await (await h.getFile()).text());
+    if ((await locate(home.handle)).areas) await write(home.handle, FILE, PRESET);
+  } catch (e) { console.warn(FILE, e); }
+  return readStandard(PRESET);
+}
+// The folders in one subject, as paths that start in it.
+export const inside = (part, sub) => { const at = `${join(home.dirs[part], sub)}/`; return home.tree.filter(p => p.startsWith(at)).map(p => p.slice(at.length)); };
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
 export async function scan() {
   const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
-  const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, repos: 0, inboxDirs: 0, full: false, vault: null };
+  const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), repos: 0, inboxDirs: 0, full: false, vault: null };
   next.vault = await vaultState(home.handle, next.dirs.inbox);
   const known = Object.values(next.dirs);
   next.others = names.filter(n => !known.includes(n));
   const wait = async (e, path) => {
     try { next.waiting.push(await look(e, path)); } catch (x) { if (x.name !== 'NotFoundError') console.warn(path, x); }
   };
-  for (const e of top) if (e.kind === 'file' && !SKIP.test(e.name)) await wait(e, e.name);
+  for (const e of top) if (e.kind === 'file' && e.name !== FILE && !SKIP.test(e.name)) await wait(e, e.name);
   if (next.dirs.inbox) for (const e of await list(await home.handle.getDirectoryHandle(next.dirs.inbox))) {
     if (SKIP.test(e.name)) continue;
     if (e.kind === 'file') await wait(e, join(next.dirs.inbox, e.name));
@@ -104,12 +116,18 @@ export async function scan() {
       if (next.files.length >= LIMIT) return void (next.full = true);
       if (SKIP.test(e.name) || e.name === 'node_modules') continue;
       if (e.kind === 'file') next.files.push({ path: join(path, e.name), name: e.name, part });
-      else if (!BUNDLE.test(e.name)) await walk(e, join(path, e.name), join(path, e.name) === next.dirs.library ? 'library' : part);
+      else if (!BUNDLE.test(e.name)) {
+        const at = join(path, e.name), books = at === next.dirs.library || part === 'library';
+        if (!books) next.tree.push(at);
+        await walk(e, at, books ? 'library' : part);
+      }
     }
   }
+  const own = ownSubjects(next.standard);
   for (const p of PARTS) if (next.dirs[p.id] && !p.in) {
     const dir = await home.handle.getDirectoryHandle(next.dirs[p.id]);
     next.subs[p.id] = (await list(dir)).filter(e => e.kind === 'directory' && !SKIP.test(e.name) && !BUNDLE.test(e.name) && join(next.dirs[p.id], e.name) !== next.dirs.library).map(e => e.name);
+    next.subs[p.id].push(...(own[p.id] || []).filter(n => !next.subs[p.id].some(s => fold(s) === fold(n))));
     await walk(dir, next.dirs[p.id], p.id);
   }
   Object.assign(home, next);
@@ -141,7 +159,7 @@ export function target(item, r) {
   if (r.keep) return join(home.dirs.inbox, item.folder ? clean(item.name) || 'Folder' : rename(item.name, item.name));
   const dir = home.dirs[r.part];
   if (!dir || r.part === INBOX.id) return '';
-  const at = join(dir, clean(r.sub, 60)), book = (item.folder ? item.books : isBook(item.name)) && (r.part === 'library' || fold(at) === fold(home.dirs.library || ''));
+  const at = join(dir, deep(r.sub)), book = (item.folder ? item.books : isBook(item.name)) && (r.part === 'library' || fold(at) === fold(home.dirs.library || ''));
   // Only the Library sorts books.
   return join(book ? join(home.dirs.library, LIBRARY_INBOX) : at, item.folder ? clean(r.name) || clean(item.name) || 'Folder' : rename(item.name, r.name));
 }
@@ -166,7 +184,8 @@ export const add = (rows, { keep = false, progress } = {}) => alone(async () => 
   }
   if (!jobs.length) return { added, failed, gone };
   const id = keep ? '' : newId(), moves = list => list.map(({ from, to }) => ({ from, to })), done = [];
-  if (!keep) await log(b => [...b, { id, time: Date.now(), added: true, about: abouts(rows), folders: added.filter(a => a.folder).map(a => a.to), moves: moves(jobs) }]);
+  const made = keep ? [] : await fresh(added.map(a => a.to));
+  if (!keep) await log(b => [...b, { id, ...made.length && { made }, time: Date.now(), added: true, about: abouts(rows), folders: added.filter(a => a.folder).map(a => a.to), moves: moves(jobs) }]);
   for (const j of jobs) {
     try {
       await write(home.handle, j.to, j.file);
@@ -184,6 +203,12 @@ export const add = (rows, { keep = false, progress } = {}) => alone(async () => 
   for (const a of added) if (has(a) || all(a)) gone.add(a.item.path);
   return { id, added: added.filter(has).map(({ to, folder }) => ({ to, folder })), failed, gone };
 });
+// The folders that a change will make. Undo removes them again when they are empty.
+async function fresh(paths) {
+  const out = new Set();
+  for (const p of paths) for (let d = dirOf(p); d && !out.has(d); d = dirOf(d)) { if (await dirAt(home.handle, d).catch(() => null)) break; out.add(d); }
+  return [...out].sort((a, b) => b.length - a.length);
+}
 // Removes the folders that are empty after a move or an undo. The browser refuses to remove a folder that has something in it.
 async function clear(path) {
   const dir = await dirAt(home.handle, path).catch(() => null);
@@ -208,7 +233,8 @@ export const apply = rows => alone(async () => {
   }
   if (!jobs.length && !bare.length) return { moved: 0, failed };
   const id = newId(), moves = list => list.map(({ from, to }) => ({ from, to })), done = [];
-  await log(b => [...b, { id, time: Date.now(), about: abouts(rows), folders, ...bare.length && { bare: moves(bare) }, moves: moves(jobs) }]);
+  const made = await fresh([...jobs, ...bare].map(j => j.to).filter(p => !folders.some(f => p.startsWith(`${f}/`))).concat(folders));
+  await log(b => [...b, { id, time: Date.now(), about: abouts(rows), folders, ...made.length && { made }, ...bare.length && { bare: moves(bare) }, moves: moves(jobs) }]);
   for (const j of jobs) try {
     await move(home.handle, j.from, j.to);
     done.push(j);
@@ -282,5 +308,7 @@ export const undo = id => alone(async () => {
   for (const m of batch.bare || []) if (await dirAt(home.handle, m.to).catch(() => null)) { await dirAt(home.handle, m.from, true); bare++; }
   if (bare && !batch.moves.length) await log(b => b.map(x => x.id === id ? { ...x, undone: Date.now(), left: 0 } : x));
   for (const path of batch.folders || []) await clear(path);
+  // The browser refuses to remove a folder that has something in it.
+  for (const path of batch.made || []) await dirAt(home.handle, dirOf(path)).then(d => d.removeEntry(nameOf(path))).catch(() => {});
   return { back, bare, left: left.length, added: !!batch.added };
 });

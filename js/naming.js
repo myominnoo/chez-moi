@@ -14,6 +14,8 @@ export const NAMING = `Rules for "title":
 
 // One part of a path. A name from AI or from a field cannot leave its folder or hide a file.
 export const clean = (text, max = 100) => safeName(String(text ?? '').normalize('NFC'), max, '\\u007f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069').trim();
+// A path of folders. Each part gets the same rules.
+export const deep = text => String(text ?? '').split('/').map(t => clean(t, 60)).filter(Boolean).slice(0, 5).join('/');
 // The new name always keeps the type of the file.
 export function rename(old, wanted) {
   const ext = extOf(old);

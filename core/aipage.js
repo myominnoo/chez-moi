@@ -6,6 +6,7 @@ import { $, $$, count, el, icon } from './dom.js';
 import { button as knob, copier } from './ui.js';
 import { bridge, connect, disconnect } from './bridge.js';
 import * as cloud from './cloud.js';
+import { modelList } from './models.js';
 import { ai, choose as remember, COMPANY, conf, isLocal, keep, load, owner, pick as best, search } from './ai.js';
 
 // used(model or null) reports the AI in use. told(text) gets the state in words. seen() is true while the page shows its own AI panel.
@@ -127,6 +128,8 @@ export function aiPage({ used, told = () => {}, seen = () => false, dropped = ()
     used(choice);
     agentRows();
   }
+
+  modelList({ all: () => options, now: () => choice, look: () => link(true), choose: m => { choose(m); $('#ai-model').disabled = false; $('#ai-model').value = options.indexOf(m); } });
 
   /* Claude Code and Codex */ // While these settings are open, a bridge that has just been started is noticed.
   setInterval(async () => {

@@ -5,6 +5,7 @@ import { run, undo, history, notesOf } from './mover.js';
 import { entry } from './vault.js';
 import * as prefs from '../../core/prefs.js';
 import { mod } from '../../core/shortcuts.js';
+import { changeList, searchField } from '../../core/changes.js';
 import { closable } from '../../core/ui.js';
 import { nameOf, dirOf, stemOf, join, fold } from '../../core/disk.js';
 import { GENERAL, isDewey, explain, folderFor } from './dewey.js';
@@ -624,13 +625,13 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   }
 
   /* History */
-  const KIND = {
-    file: ['folder-pen', 'Renamed or moved'],
-    auto: ['wand-sparkles', 'Filed from the Inbox'],
-    archive: ['archive', 'Archived'],
-    edit: ['pencil', 'Edited'],
-    restore: ['archive-restore', 'Restored']
-  };
+  const KIND = { file: 'folder-pen', auto: 'wand-sparkles', archive: 'archive', edit: 'pencil', restore: 'archive-restore' };
+  // Says what one change did: "Tide.pdf moved to 150 Psychology", or "2 books renamed".
+  function summary({ kind, moves }) {
+    const dirs = new Set(moves.map(m => dirOf(m.to))), stay = moves.every(m => dirOf(m.from) === dirOf(m.to));
+    const did = kind === 'archive' ? 'archived' : kind === 'edit' ? 'edited' : stay ? 'renamed' : `${kind === 'restore' ? 'restored' : kind === 'auto' ? 'filed' : 'moved'} to ${dirs.size === 1 ? [...dirs][0].split('/').join(' › ') || folder.name() : count(dirs.size, 'subject')}`;
+    return `${moves.length === 1 ? nameOf(moves[0].to) : count(moves.length, 'book')} ${did}`;
+  }
   const back = (b, one) => work('Putting books back…', async () => {
     const { done, failed } = await undo(root(), b.id, one, (n, of) => state(`Putting back ${n} of ${of}…`));
     groups = null;
@@ -642,56 +643,14 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
         : `Put back ${count(done.length, 'book')}.`
     );
   }, false);
-  const open = new Set();
-  async function past() {
-    const list = (await history()).toReversed(), top = el('div', 'lead');
-    top.append(
-      el('p', '', 'Every change Chez Moi has made to your book files, newest first. Undo one book, or a whole step.')
-    );
-    if (!list.length) return [top, nothing('history', 'No changes yet.')];
-    const ul = el('ul', 'jobs');
-    ul.append(...list.map(b => {
-      const li = el('li', 'batch'),
-        d = el('details'),
-        s = el('summary'),
-        left = b.moves.filter(m => m.state === 'done').length,
-        bad = b.moves.filter(m => m.state === 'failed').length,
-        [i, what] = KIND[b.kind] || KIND.file,
-        text = el('div'),
-        acts = el('div', 'acts');
-      li.dataset.id = b.id;
-      s.innerHTML = icon(i);
-      text.append(el('b', '', `${what}: ${count(b.moves.length, 'book')}`), el('small', '', [
-        new Date(b.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
-        !left && !bad ? 'undone' : left && left < b.moves.length - bad ? `${b.moves.length - bad - left} undone` : '',
-        bad ? `${bad} not moved` : ''
-      ].filter(Boolean).join(' · ')));
-      s.append(text);
-      s.insertAdjacentHTML('beforeend', '<svg class="fold" aria-hidden="true"><use href="#i-chevron-down"/></svg>');
-      d.open = open.has(b.id);
-      d.ontoggle = () => { d.open ? open.add(b.id) : open.delete(b.id); };
-      const moves = el('ul');
-      moves.append(...b.moves.map((m, k) => {
-        const x = el('li'), t = el('div');
-        t.append(el('span', 'was', m.from), el('span', '', m.to === m.from ? 'Details changed' : m.to));
-        if (m.error) t.append(el('small', '', m.error));
-        x.append(t);
-        if (m.state === 'done') x.append(
-          button('link', 'undo-2', 'Undo', () => back(b, k), `Undo for ${nameOf(m.to)}`)
-        );
-        else if (m.state === 'undone') x.append(el('small', '', 'Undone'));
-        return x;
-      }));
-      d.append(s, moves);
-      li.append(d);
-      if (left) {
-        acts.append(button('quiet', 'undo-2', left > 1 ? `Undo all ${left}` : 'Undo', () => back(b)));
-        li.append(acts);
-      }
-      return li;
-    }));
-    return [top, ul];
-  }
+  const search = searchField(), changes = el('div');
+  const log = changeList({ find: search, box: changes, read: async () => (await history()).toReversed().map(b => {
+    const left = b.moves.filter(m => m.state === 'done').length, bad = b.moves.filter(m => m.state === 'failed').length, gone = b.moves.length - bad - left;
+    return { id: b.id, sign: KIND[b.kind] || KIND.file, time: b.at, text: summary(b), undone: !left && gone > 0, undo: left && (() => back(b)),
+      note: [left && gone && `${gone} undone`, bad && `${bad} not moved`].filter(Boolean).join(', '),
+      files: b.moves.map((m, k) => ({ from: m.from, to: m.to, note: m.error || (m.state === 'undone' ? 'Undone' : m.to === m.from ? 'Details changed' : ''), undo: m.state === 'done' && b.moves.length > 1 && (() => back(b, k)) })) };
+  }) });
+  async function past() { await log.draw(); return [search, changes]; }
 
   /* The page */
   let turn = 0;

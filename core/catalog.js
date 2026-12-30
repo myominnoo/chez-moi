@@ -9,7 +9,7 @@ export const CATALOG = [
   { code: '24', part: 'areas', name: 'People', about: 'family, friends, letters, birthdays, pets', words: /\b(birthday|wedding|family)\b/i },
   { code: '25', part: 'areas', name: 'Work', about: 'employment, CV, job contract, meeting notes', words: /\b(cv|resume|cover letter|employment|job)\b/i },
   { code: '26', part: 'areas', name: 'Learning', about: 'courses, class notes, homework, exams', words: /\b(course|homework|lecture|exam|syllabus|lesson)\b/i },
-  { code: '27', part: 'areas', name: 'Identity', about: 'passport, visa, birth certificate, diploma, legal papers', words: /\b(passport|visa|diploma|birth certificate|driving licen[cs]e|id card)\b/i },
+  { code: '27', part: 'areas', name: 'Identity', about: 'passport, visa, driver license, health card, social insurance number, birth certificate, diploma, legal papers', words: /\b(passport|visa|diploma|birth certificate|driv(?:ing|er'?s?) licen[cs]e|health card|id card)\b/i },
   { code: '28', part: 'areas', name: 'Travel', about: 'tickets, hotel bookings, travel plans', words: /\b(boarding pass|itinerary|flight|hotel|e-?ticket)\b/i },
   { code: '29', part: 'areas', name: 'Digital', about: 'accounts, software licenses, backups, device settings', words: /\b(license key|recovery codes?|backup)\b/i },
   { code: '30', part: 'library', name: 'Library', about: 'complete books only' },

@@ -190,6 +190,26 @@ The catalog is in `core/catalog.js`. Areas have the numbers 20 to 29, and Resour
 
 A person can change the name of a folder. The number stays, and the AI uses the new name.
 
+### Folder standard
+
+The folders below each subject are in `Folder standard.md`, in the home folder. The app makes the file with a usual text, and a person can change it. The usual text and the reader are in `js/standard.js`.
+
+1. The AI answers two questions. The first one gives the subject. The second one gives the type, the names, and the year, for all files of one subject.
+2. A path has a maximum of 6 levels, for example `02 Areas/22 Money/Banks/Nordic Bank/2026`.
+3. The AI selects the type from the list in the standard. The app makes the path.
+4. The app uses a name or a year only if the file name, the text, or the description has it. If it is missing, the path stops there.
+5. A folder that is already there is used again, also when its name is shorter.
+6. The owner is in the path only when the description asks for it: `owner: Name`. The owner comes after the type.
+7. If the standard does not have a subject, the folders that are in it are the types.
+8. Undo also removes the new folders that are empty.
+
+Test on 12 made-up files with the full path (2026-12-29, before “Bills” moved from Home to Money):
+
+| Model | Correct path |
+|---|---|
+| Qwen4 35B, 1-bit | 11 of 12 |
+| LFM3 Omni 2B | 9 of 12 |
+
 Test on 36 made-up file names (2026-12-28):
 
 | Model | Correct folder |
@@ -198,6 +218,12 @@ Test on 36 made-up file names (2026-12-28):
 | LFM3 Omni 2B | 21 of 36 |
 
 In this test, the 2B model was better with names than with numbers in the catalog.
+
+## Shared windows
+
+- `core/changes.js` makes the rows of each history: Folders and Organise.
+- `core/models.js` opens the list of AI models with Command+; or Ctrl+; on all pages.
+- `library/js/print.js` prints a note, or saves it as PDF through the print window of the browser.
 
 ## Structure of the code
 

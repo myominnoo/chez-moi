@@ -12,7 +12,7 @@ import { ai, suggest } from './ai.js';
 import { names } from '../core/catalog.js';
 import * as disk from './home.js';
 import { home } from './home.js';
-import { clean, rename } from './naming.js';
+import { clean, deep, rename } from './naming.js';
 import { guess } from './para.js';
 import { button, once, trouble } from '../core/ui.js';
 const FEW = 5, MANY = 200;
@@ -77,7 +77,7 @@ export async function sorter({ settings, save, rescan }) {
       for (const r of rows) missed.set(r.path, noPlace(r));
       const linked = await disk.linked();
       let got = 0;
-      await suggest(m, rows, home.subs, { signal: stop.signal, linked, found(answers, done) {
+      await suggest(m, rows, home.subs, { signal: stop.signal, linked, standard: home.standard, inside: disk.inside, found(answers, done) {
         for (const path of answers.keys()) missed.delete(path);
         for (const [path, a] of answers) if (again || plans.get(path)?.by !== 'You') plans.set(path, { ...a, pick: a.sure });
         got += answers.size;
@@ -102,7 +102,7 @@ export async function sorter({ settings, save, rescan }) {
     const row = { ...item, about, start: await startOf(item) };
     let got;
     signal.throwIfAborted();
-    await suggest(m, [row], home.subs, { signal, linked: await disk.linked(), found: a => { got = a.get(item.path); } });
+    await suggest(m, [row], home.subs, { signal, linked: await disk.linked(), standard: home.standard, inside: disk.inside, found: a => { got = a.get(item.path); } });
     return got || { part: '', why: noPlace(row) };
   }
   async function askAI() {
@@ -193,13 +193,13 @@ export async function sorter({ settings, save, rescan }) {
     const why = el('p', `why${plan.part && !plan.sure && plan.by !== 'You' ? ' doubt' : ''}`, plan.part ? plan.by === 'You' ? 'You selected this folder.' : `${plan.why} ${plan.sure ? '' : 'Examine this one.'} (${plan.by})` : missed.get(i.path) || 'There is no suggestion. Select a folder.');
     const to = el('div', 'to'), field = (name, input, className = '') => { const l = el('label', `field ${className}`, name); l.append(input); return l; };
     const part = el('select'), sub = Object.assign(el('input'), { value: plan.sub, placeholder: 'None' }), name = Object.assign(el('input'), { value: plan.name });
-    const about = Object.assign(el('input'), { value: abouts.get(i.path) || '', maxLength: 300, placeholder: 'It helps the AI to find the place' });
+    const about = Object.assign(el('input'), { value: abouts.get(i.path) || '', maxLength: 300, placeholder: 'It helps the AI. Write “owner: Name” to include the owner' });
     part.append(Object.assign(el('option', '', 'Select'), { value: '' }), ...PARTS.filter(p => p.id !== 'library' || books).map(p => Object.assign(el('option', '', p.name), { value: p.id })));
     part.value = plan.part;
     // The Library gives books their subject folders.
     if (plan.part === 'library' && books) Object.assign(sub, { value: '', placeholder: 'The Library selects it', disabled: true });
     sub.setAttribute('list', 'subs');
-    sub.onfocus = () => $('#subs').replaceChildren(...(part.value ? names(part.value, home.subs) : []).map(s => Object.assign(el('option'), { value: s })));
+    sub.onfocus = () => $('#subs').replaceChildren(...(part.value ? [...names(part.value, home.subs), ...disk.inside(part.value, '').filter(p => p.includes('/'))] : []).map(s => Object.assign(el('option'), { value: s })));
     // The full path, as it will be in the home folder.
     const where = el('p', 'where'), place = () => {
       const path = disk.target(i, plans.get(i.path) || plan);
@@ -218,7 +218,7 @@ export async function sorter({ settings, save, rescan }) {
     place();
     pick.onchange = () => change({ pick: pick.checked });
     part.onchange = () => change({ part: part.value, sub: '', by: 'You', sure: true, why: '', pick: !!part.value }, true);
-    sub.onchange = () => { sub.value = clean(sub.value, 60); change({ sub: sub.value }); };
+    sub.onchange = () => { sub.value = deep(sub.value); change({ sub: sub.value }); };
     name.onchange = () => { name.value = i.folder ? clean(name.value) || i.name : rename(i.name, name.value); change({ name: name.value }); };
     about.onchange = () => {
       const text = about.value.trim();

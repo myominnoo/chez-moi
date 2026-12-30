@@ -415,3 +415,36 @@ body { height: 100dvh; overflow: hidden; }
 [data-obsidian] { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; transition: background-color .2s; }
 [data-obsidian]:hover { background: var(--fill); }
 [data-obsidian] svg { display: block; }
+
+/* The history of files (changes.js). Each change is one low row in the same panel. */
+.changes { list-style: none; margin: 0; padding: 0; border-radius: var(--r-tile,14px); box-shadow: inset 0 0 0 1px var(--line); background: var(--card); overflow: hidden; font-size: 14px; }
+.changes .past { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; }
+.changes .past+.past { border-top: .5px solid var(--line); }
+.changes summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px 4px 14px; font-weight: 400; cursor: pointer; list-style: none; }
+.changes summary::-webkit-details-marker { display: none; }
+.changes summary>svg { flex: none; width: 16px; height: 16px; color: var(--accent); }
+.changes summary>svg:last-child { color: var(--soft); transition: rotate .3s var(--glide); }
+.changes [open]>summary>svg:last-child { rotate: 180deg; }
+.changes summary>span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.changes [open]>summary>span { white-space: normal; overflow-wrap: anywhere; }
+.changes small { flex: none; margin: 0; color: var(--soft); font-size: 12.5px; }
+.changes .past>button { min-width: 92px; min-height: 32px; margin: 4px 8px 4px 0; padding: 0 10px; background: none; box-shadow: none; font-size: 13px; }
+.changes details>ul { list-style: none; margin: 0; padding: 0 8px 8px 40px; }
+.changes details>ul li { display: flex; align-items: center; gap: 8px; min-height: 26px; color: var(--soft); font-size: 13px; }
+.changes details>ul span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.changes details>ul small { margin-left: 8px; }
+.changes details>ul button { min-width: 32px; min-height: 28px; margin: 0; padding: 0; }
+@media (max-width:640px) {
+  .changes summary { flex-wrap: wrap; row-gap: 0; }
+  .changes summary>span { flex-basis: 60%; }
+  .changes summary>small { order: 1; flex-basis: 100%; padding-left: 26px; margin-top: -4px; }
+  .changes .past>button { min-width: 40px; min-height: 40px; padding: 0; gap: 0; box-shadow: none; border: 0; font-size: 0; }
+  .changes details>ul { padding: 0 0 8px 14px; }
+}
+
+/* The list of AI models (models.js) */
+.models[open] { left: 0; right: 0; display: flex; flex-direction: column; width: min(460px,calc(100vw - 24px)); height: auto; max-height: min(520px,80dvh); margin: 12dvh auto auto; padding: 0; overflow: hidden; }
+.models label { flex: none; min-height: 44px; }
+.models label input { flex: 1; min-width: 0; }
+.models ul { list-style: none; margin: 0; }
+.models .note { margin: 0; padding: 4px 20px 18px; }

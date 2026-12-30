@@ -181,7 +181,7 @@ q {
 
 .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .opts { display: grid; justify-items: start; margin-top: 12px; }
-.help, .job, .twins, .batch {
+.help, .job, .twins {
   background: var(--card);
   border-radius: 16px;
   box-shadow: 0 0 0 .5px var(--line);
@@ -193,6 +193,7 @@ q {
 #org-body>.link { margin: 14px 0 0 -10px; }
 .jobs { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr); }
 .lead+.jobs { margin-top: 22px; }
+#org-body>[type=search] { width: 100%; margin-bottom: 12px; }
 .job { display: flex; gap: 14px; padding: 14px; }
 .job>.check { align-self: start; min-width: 28px; justify-content: center; }
 .mini {
@@ -269,11 +270,6 @@ q {
 .copy input:checked { border: 6px solid var(--accent); }
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
-.batch summary { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 16px; }
-.batch summary>div { flex: 1; }
-.batch summary b { display: block; font-weight: 600; }
-.batch small { color: var(--soft); font-size: 13px; }
-.batch summary>svg:first-child { color: var(--accent); }
 summary>svg:last-child {
   width: 18px;
   height: 18px;
@@ -281,18 +277,6 @@ summary>svg:last-child {
   transition: rotate .4s var(--spring);
 }
 details[open]>summary>svg:last-child { rotate: 180deg; }
-.batch details ul { padding: 0 18px; }
-.batch details li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-top: .5px solid var(--line);
-}
-.batch details li div { flex: 1; min-width: 0; }
-.batch li span, .batch li small { display: block; overflow-wrap: anywhere; }
-.batch li .was { margin: 0 0 2px; font-weight: 400; }
-.batch>.acts { margin: 0; padding: 0 18px 16px; }
 @supports (interpolate-size:allow-keywords) {
   :root { interpolate-size: allow-keywords; }
   details::details-content {
@@ -1631,3 +1615,50 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 .typewriter #type-mark { display: block; position: absolute; z-index: 1; left: 50%; top: calc(var(--at) + 19px); width: 26px; height: 3px; margin-left: -13px; border-radius: 2px; background: var(--accent); opacity: .45; pointer-events: none; }
 .typewriter #type-mark::before { content: ""; position: absolute; left: 50%; bottom: -14px; width: 76px; height: 62px; margin-left: -38px; border-radius: 50%; background: radial-gradient(closest-side,color-mix(in oklab,var(--accent) 46%,transparent),transparent); opacity: 0; }
 @media (max-width:899px) { .typewriter #note-area { padding-inline: max(22px,6vw); font-size: 18px; } }
+
+/* A note on paper (print.js). The colors are fixed, because paper is always light. */
+#print { display: none; }
+@media print {
+  @page { margin: 18mm 18mm 20mm; @bottom-left { content: "Chez Moi"; color: #8b7a96; font: italic 600 9pt Georgia,serif; } @bottom-right { content: counter(page) " / " counter(pages); color: #8b7a96; font: 9pt system-ui; } }
+  .prints { color-scheme: light; }
+  .prints, .prints body { height: auto; overflow: visible; background: #fff; }
+  .prints body>:not(#print) { display: none !important; }
+  .prints body::before, .prints body::after { display: none; }
+  .prints #print { --ink: #2b1f33; --soft: #6b5d75; --accent: #b8431d; --line: #ded7e3; --fill: #f5f2f7; --card: #fff; display: block; color: var(--ink); font: 11pt/1.6 var(--note,var(--serif)); letter-spacing: var(--note-letters,normal); word-spacing: var(--note-words,normal); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print header { display: flex; align-items: center; justify-content: space-between; gap: 8mm; padding-bottom: 4mm; border-bottom: 1.5pt solid var(--accent); letter-spacing: normal; word-spacing: normal; }
+  .print-brand { display: flex; align-items: center; gap: 3mm; font: italic 600 15pt/1 var(--serif); white-space: nowrap; }
+  .print-brand img { width: 8mm; height: 8mm; border-radius: 2mm; }
+  .print-brand b { color: var(--accent); font-weight: inherit; }
+  #print header p { margin: 0; color: var(--soft); font: 9pt/1.4 system-ui; text-align: right; }
+  #print .print-title { margin: 9mm 0 5mm; font: 600 24pt/1.2 var(--serif); letter-spacing: normal; word-spacing: normal; text-align: left; text-wrap: balance; }
+  .print-body>* { margin-block: 0 .8em; }
+  .print-body :is(h1,h2,h3,h4,h5,h6) { margin-block: 1.3em .4em; font-family: var(--serif); font-weight: 600; line-height: 1.3; letter-spacing: normal; break-after: avoid; }
+  .print-body h1 { font-size: 17pt; } .print-body h2 { font-size: 15pt; } .print-body h3 { font-size: 13pt; } .print-body :is(h4,h5,h6) { font-size: 11.5pt; }
+  .print-body :is(p,li) { orphans: 3; widows: 3; overflow-wrap: anywhere; }
+  .print-body ul { padding-left: 1.6em; list-style: disc; }
+  .print-body ol { padding-left: 1.6em; list-style: decimal; }
+  .print-body li::marker { color: var(--accent); }
+  .print-body :is(tr,img,pre,blockquote,.callout) { break-inside: avoid; }
+  .print-body .task { display: flex; gap: 3mm; list-style: none; margin-left: -1.6em; }
+  .print-body .task input { appearance: none; flex: none; width: 3.6mm; height: 3.6mm; min-height: 0; margin: .35em 0 0; border: 1pt solid var(--soft); border-radius: .8mm; }
+  .print-body .task input:checked { border-color: var(--accent); background: var(--accent); }
+  .print-body .task input:checked::after { content: ""; display: block; width: 1mm; height: 1.9mm; margin: .15mm auto 0; border: solid #fff; border-width: 0 .4mm .4mm 0; rotate: 42deg; }
+  .print-body .task>input:checked~div { color: var(--soft); }
+  .print-body blockquote { margin-inline: 0; padding: 1mm 0 1mm 5mm; border-left: 2pt solid var(--accent); }
+  .print-body .callout { padding: 3mm 5mm; background: #fbf1ed; }
+  .print-body code { padding: .1em .35em; border-radius: 1mm; background: var(--fill); font: .86em/1.5 ui-monospace,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
+  .print-body pre { padding: 4mm 5mm; border-radius: 2mm; background: var(--fill); }
+  .print-body pre code { padding: 0; background: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .print-body table { width: 100%; border-collapse: collapse; font-size: .94em; }
+  .print-body :is(th,td) { padding: 2mm 3mm; border: .5pt solid var(--line); text-align: left; }
+  .print-body th { background: var(--fill); font-weight: 600; }
+  .print-body hr { border: 0; border-top: .5pt solid var(--line); margin-block: 1.4em; }
+  .print-body img { display: block; max-width: 100%; max-height: 200mm; height: auto; border-radius: 2mm; }
+  .print-body mark { padding: 0 .15em; background: #fbe9b0; color: inherit; }
+  .print-body a { color: var(--accent); }
+  .print-body a[data-url]::after { content: "(" attr(data-url) ")"; display: inline-block; margin-left: .3em; color: var(--soft); font-size: .85em; }
+  .print-body .to-note { display: inline; min-height: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: 600; }
+  .print-body .to-note svg { display: none; }
+  .print-body .props { display: grid; grid-template-columns: auto 1fr; gap: 1mm 5mm; padding: 3mm 4mm; border-radius: 2mm; background: var(--fill); font: 9pt/1.5 system-ui; letter-spacing: normal; }
+  .print-body .props :is(dd,dt) { margin: 0; }
+}

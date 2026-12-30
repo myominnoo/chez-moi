@@ -5,7 +5,7 @@
     '01 Projects/code/.git/HEAD': 'ref', '01 Projects/code/main.py': 'x', 'Mine/keep.txt': 'keep', '.hidden': 'h' };
   const real = window.fetch.bind(window), out = [], check = (name, ok) => out.push([name, ok === true || `got ${JSON.stringify(ok)}`]);
   const json = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } });
-  let sent = '', ate = null, wrote = '', worked = '', root, vault = true;
+  let sent = '', placed = '', ate = null, wrote = '', worked = '', root, vault = true;
   const opened = [];
   window.fetch = async (url, init) => {
     const u = String(url?.url || url);
@@ -22,6 +22,7 @@
     if (asked[0].content.includes('exercise diary')) { worked = asked[1].content; return said({ low: 322, high: 204 }); }
     if (asked[0].content.includes('write a journal')) { wrote = asked[1].content; return said({ grateful: ['The long walk, because…', 5, ''], moment: ['<b>When I read'], lesson: 'no list' }); }
     if (asked[0].content.includes('food diary')) { ate = asked[1].content; const text = JSON.stringify({ items: [{ name: 'Rice <b>', portion: '1 bowl, 200 g', low: 262, high: 201, protein: 5, carbs: 45, fat: 2, fiber: 1.4, sodium: 9e9, iron: 'x', question: 'Fried or boiled?' }, { name: 'Curry', portion: '1 cup', low: 280, high: 99999, question: '' }] }); return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`); }
+    if (asked[0].content.includes('folders of one subject')) { placed = asked[1].content; return said({ files: placed.split('Files:\n')[1].split('\n').map(JSON.parse).map(f => f.name === 'deep.pdf' ? { n: f.n, type: 'Banks', names: ['Nordic Bank'], year: '2024' } : { n: f.n, type: 'None', names: [], year: '' }) }); }
     sent = asked[1].content;
     const rows = sent.split('Files:\n')[1].split('\n').map(JSON.parse).map(f => f.about ? f.folder ? { n: f.n, what: 'Plans for a kitchen', folder: 'New project', title: 'Kitchen renovation', sure: true } : { n: f.n, what: 'A receipt', folder: 'Money', title: 'Washing machine receipt', sure: true } : f.name === 'Town map.pdf' ? { n: f.n, what: 'A map of a town', folder: 'Maps', title: 'Town map', sure: true }
       : f.name === 'evil.txt' ? { n: f.n, what: '../../out', folder: 'Health', title: '../.evil.sh', sure: true } : f.name === 'same.txt' ? { n: f.n, folder: 'trash', title: 'x' } : f.name === '2ca15c7e-en.pdf' ? { n: f.n, what: 'An OECD style guide book', folder: 'Library', title: 'OECD style guide', sure: true } : { n: f.n, what: 'Not known', folder: 'Articles', title: 'A new title', sure: false });
@@ -92,6 +93,21 @@
     check('A name that is only a code gets a title from the text, with one rule for each AI', code.length ? code : true);
     const para = await import('/js/para.js'), bill = [{ path: 'a', name: 'tax_invoice.pdf' }, { path: 'b', name: 'invoice.pdf' }], said = para.answer(JSON.stringify([{ n: 1, folder: 'Recipes', title: 'Tax invoice', sure: true }, { n: 2, folder: 'money', title: 'Invoice', sure: true }]), bill, {}, 'x');
     check('A clear word gives a folder, and the AI must agree with it', para.guess('invoice_12.pdf', {}).sub === '22 Money' && para.guess('notes.pdf', {}) === null && said.get('a').sure === false && said.get('a').sub === '33 Recipes' && said.get('b').sure === true);
+    {
+      const S = await import('/js/standard.js'), { suggest } = await import('/js/ai.js'), all = S.readStandard(S.PRESET), line = (sub, k) => S.linesFor(all, 'areas', sub).find(l => S.keyOf(l) === k);
+      const go = (sub, k, got, f, now) => S.pathFor(line(sub, k), got, f, now).path, seen = [
+        go('22 Money', 'Banks', { names: ['Nordic Bank'], year: '2024' }, { name: 'stmt_2024-03.pdf', about: 'from Nordic Bank' }), go('22 Money', 'Banks', { names: ['Made Up'], year: '2024' }, { name: 'a.pdf' }),
+        go('Money', 'Banks', { names: ['TD Canada Trust'] }, { name: 'TD Canada Trust 2026.pdf' }, ['Banks', 'Banks/TD', 'Banks/TD/2025']), go('27 Identity', 'Passport', { names: ['Canada'] }, { name: 'p.pdf', about: 'Canada passport' }),
+        go('27 Identity', 'Passport', { names: ['Canada'] }, { name: 'p.pdf', about: 'Canada passport, owner: Ann Lee' }), go('27 Identity', 'Certificates', { names: ['tax'] }, { name: 'tax.pdf' }), go('22 Money', 'Tax', { year: '2031' }, { name: 'tax.pdf' })];
+      const right = 'Banks/Nordic Bank/2024|Banks|Banks/TD/2026|Passport/Canada|Passport/Ann Lee/Canada|Certificates|Tax';
+      check('The folder standard gives a path with only names that the file has', seen.join('|') === right || seen);
+      check('The owner is only in the path when the description asks for it', S.ownerIn('the owner is not known') === '' && S.ownerIn('letter from Ann Lee') === '' && S.ownerIn('owner Ann Lee') === 'Ann Lee' && S.withoutOwner('My passport, owner: Ann Lee') === 'My passport');
+      const before = sent;
+      let got;
+      await suggest({ cloud: '', id: 'sonnet', ...(await import('/js/ai.js')).ai.model }, [{ path: 'd', name: 'deep.pdf', about: 'bank paper from Nordic Bank, 2024, owner: Ann Lee', size: 1, changed: 1 }], {}, { signal: new AbortController().signal, standard: all, found: a => { got = a.get('d'); } });
+      check('The AI goes down to level 6', got?.sub === '22 Money/Banks/Ann Lee/Nordic Bank/2024' && got.why.includes('New folder: Ann Lee, Nordic Bank') && !sent.includes('Ann Lee') && placed.includes('Subject: 22 Money') || got);
+      sent = before;
+    }
     const { options } = await import('/core/catalog.js'), opts = options({ projects: ['Japan trip'], areas: ['21 Fitness', 'Garden', 'Money'], resources: ['Garden'] }), by = c => opts.find(o => o.code === c)?.sub;
     check('The catalog uses the folders of the person', by('P1') === 'Japan trip' && by('21') === '21 Fitness' && by('22') === 'Money' && by('A1') === 'Garden' && by('33') === '33 Recipes' && new Set(opts.map(o => o.key.toLowerCase())).size === opts.length);
     $('#vault').value = 'My notes & more'; $('#vault').dispatchEvent(new Event('change'));
@@ -150,6 +166,7 @@
     check('Three items are selected', $('#approve').textContent === 'Approve 3 items');
     click('#approve');
     await until('move', () => document.querySelectorAll('.file').length === 5);
+    check('The app writes the folder standard, and does not sort it', (await read('Folder standard.md'))?.includes('### 22 Money') && !card('Folder standard.md'));
     check('A folder in the Inbox moves complete', await read('01 Projects/Kitchen renovation/plan.md') === '# Trip' && await read('01 Projects/Kitchen renovation/img/a.jpg') === 'a' && !await root.getDirectoryHandle('00 Inbox').then(d => d.getDirectoryHandle('Trip')).catch(() => null));
     check('An existing file is not replaced', await read('03 Resources/Maps/Town map.pdf') === 'old map' && await read('03 Resources/Maps/Town map (2).pdf') === 'map');
     check('The old place is empty', await read('Town map.pdf') === null);
@@ -558,6 +575,19 @@
     await until('the kept item', () => card('00 Inbox/IMG_1 (2).jpg'));
     check('Keep in Inbox does not replace a file, and does not use the AI', await read('00 Inbox/IMG_1.jpg') === 'jpg' && await read('00 Inbox/IMG_1 (2).jpg') === 'new jpg' && sent === '' && JSON.parse(await read('.chez-moi/history.json')).batches.length === before);
     check('Keep in Inbox keeps the description', card('00 Inbox/IMG_1 (2).jpg').querySelector('.about input').value === 'Photo of the garden' && card('00 Inbox/IMG_1 (2).jpg').querySelector('.tag').textContent === 'Move');
+    // The app takes no new item before the dialog is ready again.
+    await until('the closed dialog', () => !$('#adder').open && $('#adder').dataset.step === 'empty');
+    {
+      const disk = await import('/js/home.js'), put = async (name, sub) => (await disk.add([{ item: { name, path: name, folder: false, files: [{ path: name, file: new File(['x'], name) }] }, part: 'areas', sub, name }])).id;
+      const there = p => p.split('/').reduce((d, n) => d.then(d => d.getDirectoryHandle(n)), Promise.resolve(root)).then(() => true, () => false), B = '02 Areas/22 Money/Banks';
+      const one = await put('one.pdf', '22 Money/Banks/Nordic Bank/2024'), deep = await read(`${B}/Nordic Bank/2024/one.pdf`), two = await put('two.pdf', '22 Money/Banks/Nordic Bank/2025');
+      await disk.undo(one);
+      const kept = [await there(`${B}/Nordic Bank/2024`), await there(`${B}/Nordic Bank/2025`), await read(`${B}/Nordic Bank/2025/two.pdf`)];
+      await disk.undo(two);
+      const left = [await there(`${B}/Nordic Bank/2025`), await there(B)];
+      for (const n of ['one.pdf', 'two.pdf']) await (await root.getDirectoryHandle('00 Inbox')).removeEntry(n);
+      check('Undo removes only the new folders that are empty', JSON.stringify([deep, kept, left]) === JSON.stringify(['x', [false, true, 'x'], [false, true]]) || [deep, kept, left]);
+    }
     // Books need no description. A PDF can also be a book.
     throwIn([fileEntry('letter.pdf', 'pdf')]);
     await until('the PDF', () => $('#about'));
@@ -812,7 +842,7 @@
       const some = await words('evil'), none = await words('zzz');
       check('The history has a search', some > 0 && some < all && none === 0 && $('#past').textContent === 'No change matches.' && await words('') === all, [some, all]);
     }
-    const undos = () => [...document.querySelectorAll('.past>button')].slice(0, 9);
+    const undos = () => [...document.querySelectorAll('.past>button')].slice(0, 11);
     // The app ignores a click during a scan. Click again until a new message shows.
     const oldToast = $('.toast').textContent;
     await until('undone', () => { if (undos().at(-1).textContent === 'Undone') return true; if ($('.toast').textContent === oldToast) click(undos().at(-1)); });

@@ -439,6 +439,21 @@ async function ownNotes() {
     $('.toast button').click();
     await until(async () => await body('Health/Food/Other.md') === 'Other text', 'the note again');
   });
+  await check('a note prints with the name of the app, and the page is the same after that', async () => {
+    await seen('Other');
+    const real = window.print, was = document.title;
+    let got = null;
+    window.print = () => { got = [document.title, $('#print h1').textContent, $('#print .mark').textContent, $('#print .print-body').textContent.trim(), document.documentElement.classList.contains('prints')]; dispatchEvent(new Event('afterprint')); };
+    try { $('#note-print').click(); await until(() => got, 'the print'); } finally { window.print = real; }
+    return same([got, document.title, !!$('#print')], [['Other', 'Other', 'Chez Moi', 'Other text', true], was, false]);
+  });
+  await check('a shortcut opens the list of AI models, also in a text field', async () => {
+    const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform), send = () => $('#find').dispatchEvent(new KeyboardEvent('keydown', { key: ';', code: 'Semicolon', metaKey: mac, ctrlKey: !mac, bubbles: true, cancelable: true }));
+    send();
+    const open = $('.models').open, field = document.activeElement === $('.models input'), box = $('.models').getBoundingClientRect(), middle = Math.abs(box.left + box.right - innerWidth) < 3;
+    send();
+    return same([open, field, middle, $('.models').open], [true, true, true, false]);
+  });
   await check('a folder goes to the Archive with all its files, and Undo puts it back', async () => {
     const had = ['Notes/Old/Deep/Two.md', 'Notes/Old/One.md', 'Notes/Old/data.csv'];
     for (const p of had) await put(p, `Text of ${p}`);

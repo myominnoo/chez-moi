@@ -10,6 +10,7 @@ import { button, trouble as report } from '../../core/ui.js';
 import { flip, glide, menu, place } from '../../lib/shared-ui/js/index.js';
 import { liveEditor } from './live.js';
 import { render, toggle } from './markdown.js';
+import { printNote } from './print.js';
 import { clean, initNotebook, titleOf } from './notebook.js';
 import { initTypewriter } from './typewriter.js';
 import { vault } from './vault.js';
@@ -197,6 +198,18 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     if (!view.childNodes.length) view.append(el('p', 'soft', 'This note is empty. Select Edit to write.'));
     view.scrollTop = scrollTop;
   }
+  // The pictures come from files, so the page waits for them.
+  async function paper() {
+    if (!cur) return;
+    const c = cur, wait = [], used = [];
+    await flush();
+    const parts = render(area.value, { ...how, picture: (src, name) => { const box = el('span'); wait.push(book.picture(src, c.path).then(f => { if (!f) return box.append(`Picture not found: ${src}`); const i = el('img'); if (/^\d+/.test(name)) i.width = parseInt(name); used.push(i.src = URL.createObjectURL(f)); box.append(i); }).catch(console.warn)); return box; } });
+    await Promise.all(wait);
+    addEventListener('afterprint', () => used.forEach(u => URL.revokeObjectURL(u)), { once: true });
+    await printNote({ title: titleOf(c.path), place: dirOf(c.path), changed: book.all().find(n => n.path === c.path)?.time, parts });
+  }
+  $('#note-print').onclick = () => paper().catch(trouble);
+  addEventListener('keydown', e => { if (mod(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p' && on() && cur && !document.querySelector('dialog[open]')) { e.preventDefault(); paper().catch(trouble); } });
   const jump = head => { const key = fold(head).trim(), h = [...(view.hidden ? area.querySelectorAll('.h') : view.querySelectorAll('[data-level]'))].find(h => fold(h.textContent).replace(/^\s*#+\s+/, '').trim() === key); h?.scrollIntoView({ block: 'start' }); };
   // The notes that link to this one.
   function below() {
