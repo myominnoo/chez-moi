@@ -1,17 +1,14 @@
 // Reads and writes the data of the days. Its only source is the note of each day in the Journal (core/daynote.js).
 // The browser keeps a copy of the last good data. The copy makes the start fast, and it can repair a damaged note.
 import { DAY, decode, merge, release } from '../core/daynote.js';
-import { dirAt, find, free, join, move, readJSON, write } from '../core/disk.js';
+import { absent, dirAt, find, free, join, move, readJSON, write } from '../core/disk.js';
 import { get, NOTES, set } from '../core/folders.js';
-import { newPlace } from '../core/notes.js';
+import { newPlace, noteLock as lock } from '../core/notes.js';
 import { home } from './home.js';
 const COPY = 'days', OLD = '.chez-moi/days', OLD_PHOTOS = '.chez-moi/photos', AT_ONCE = 40;
 export const journal = () => home.dirs.journal || join(NOTES.dir, 'Journal');
 export const photosAt = () => join(journal(), 'Photos');
 const pathOf = k => join(journal(), `${k}.md`);
-// The notes of the days use the same lock as all other notes.
-const lock = fn => navigator.locks.request('library-notes', fn);
-const absent = e => { if (e.name === 'NotFoundError') return null; throw e; };
 // copy: { day: { size, time, rec } }. rec is null for a note without data. lost: the days with a problem, { day: { why, rec } }.
 let copy = {}, owner = null, days = new Map(), lost = new Map(), known = null;
 export const of = k => days.get(k) || {};

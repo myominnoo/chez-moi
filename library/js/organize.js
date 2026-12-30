@@ -5,7 +5,7 @@ import * as catalog from './catalog.js';
 import { run, undo, history, notesOf } from './mover.js';
 import { entry } from './vault.js';
 import * as prefs from '../../core/prefs.js';
-import { button, card, lead, nothing } from '../../core/organize.js';
+import { button, card, day, lead, nothing } from '../../core/organize.js';
 import { size } from '../../core/ui.js';
 import { complete, owner } from '../../core/ai.js';
 import { visit } from '../../core/full.js';
@@ -177,7 +177,6 @@ export function bookPart({ win, folder, toast, picture, openPath, moved = () => 
     const b = entry(f.path) || {};
     return (f.noted ? 100 : 0) + (b.opened ? 10 : 0) + (b.pct || 0) * 10 + (isDewey(f.path) && !f.path.startsWith(GENERAL) ? 4 : 0) + (guess(f.path, f).tidy ? 3 : 0) + (folder.waiting(f.path) ? -5 : 0) + (f.cover ? 1 : 0);
   };
-  const day = new Intl.DateTimeFormat([], { day: 'numeric', month: 'short', year: 'numeric' });
   async function twins(inScope, signal, tell) {
     await ready();
     const got = (await catalog.duplicates(folder.all().filter(f => !folder.stored(f.path)), folder, signal, (n, of) => tell(`${n} of ${of} books…`))).filter(g => g.files.some(f => inScope(full(f.path))));

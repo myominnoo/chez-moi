@@ -44,7 +44,8 @@ export function card(head, text, ...buttons) {
   box.append(el('h3', '', head), el('p', '', text), ...buttons.length ? [acts] : []);
   return box;
 }
-const words = path => path.split('/').join(' › ');
+export const day = new Intl.DateTimeFormat([], { day: 'numeric', month: 'short', year: 'numeric' });
+export const words = path => path.split('/').join(' › ');
 
 // books(), files(): give the two parts. Each one starts only when the window needs it.
 // models(): the models that are ready. chosen(): the model of the person. start(): the first scope: '', 'library', or 'notes'.

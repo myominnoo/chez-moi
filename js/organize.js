@@ -1,7 +1,7 @@
 // The files and the notes in the Organize window (core/organize.js): the review with the folder standard, duplicates, the archive, and the history.
 // All moves go through home.js, so the links in the notes and the history stay correct.
 import { count } from '../core/dom.js';
-import { button, card, lead, nothing } from '../core/organize.js';
+import { button, card, day, lead, nothing, words } from '../core/organize.js';
 import { dirOf, find, fold, join, nameOf, readJSON, stemOf, write } from '../core/disk.js';
 import { isBook } from '../core/folders.js';
 import { allLinks, followMoves, linkIndex } from '../core/links.js';
@@ -17,7 +17,6 @@ import { clean } from './naming.js';
 import { ofApp, tidy, tidyNotes } from './tidy.js';
 // The answers of the person: the suggestions that they do not want, and the files that are not duplicates.
 const FILE = '.chez-moi/organize.json', MANY = 60, PIECE = 8e6, EDGE = 64e3, STEP = 16;
-const words = path => path.split('/').join(' › ');
 const COPY = /(?: \(\d+\)|[ -]+copy(?: \d+)?)$/i;
 const change = edit => navigator.locks.request('chez-moi-organize', async () => {
   const data = { left: [], apart: [], ...await readJSON(home.handle, FILE) };
@@ -156,7 +155,6 @@ export function filePart({ win, toast, openFile, fresh = () => {}, before = () =
   }
 
   /* Duplicates */
-  const day = new Intl.DateTimeFormat([], { day: 'numeric', month: 'short', year: 'numeric' });
   async function twins(inScope, signal, tell) {
     await ready();
     const paths = [...home.files.filter(f => !inArchive(f.path) && !ofApp(f.path, home.dirs) && (f.part !== 'library' || isBook(f.name))).map(f => f.path), ...home.waiting.filter(f => !f.folder).map(f => f.path)], files = new Map();

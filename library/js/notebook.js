@@ -1,8 +1,9 @@
 // The notes of the person: plain Markdown files in the folder "04 Notes". Obsidian opens the same files.
 // The app never writes over a change from a different app, and it never deletes a note. A removed note goes to the Archive.
-import { dirAt, dirOf, fileAt, find, fold, free, join, move, nameOf, safeName, stemOf, taken, write } from '../../core/disk.js';
+import { dirAt, dirOf, fileAt, find, fold, free, join, move, nameOf, stemOf, taken, write } from '../../core/disk.js';
 import { both } from '../../core/daynote.js';
 import { homeFolder, locate, NOTES } from '../../core/folders.js';
+import { noteLock as lock, noteName as clean } from '../../core/notes.js';
 import { owner } from './notefile.js';
 import { correctLinks, linkIndex, linkText, walkFiles } from '../../core/links.js';
 import { brief, links } from './markdown.js';
@@ -13,9 +14,7 @@ const MD = /\.md$/i;
 // The photos of the meals. The list does not show this folder.
 const PHOTOS = 'Journal/Photos';
 export const titleOf = path => nameOf(path).replace(MD, '');
-// A name that Mac, Windows, and the links of Obsidian accept.
-export const clean = t => safeName(t, 120, '#^[\\]').trim();
-const lock = fn => navigator.locks.request('library-notes', fn);
+export { clean };
 
 export function initNotebook({ folder, changed }) {
   // home: the home folder. where: the paths of the main folders in it.

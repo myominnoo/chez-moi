@@ -18,6 +18,10 @@ export async function dirAt(root, path, create = false) {
   return d;
 }
 export const fileAt = async (root, path, create = false) => (await dirAt(root, dirOf(path), create)).getFileHandle(nameOf(path), { create });
+// Gives null for an item that is not there. All other errors go on.
+export const absent = e => { if (e.name === 'NotFoundError') return null; throw e; };
+// The text of a file, or null when it is not there.
+export const textAt = async (root, path) => { const h = await find(root, path); return h && (await h.getFile()).text(); };
 export async function find(root, path) {
   try { return await fileAt(root, path); } catch (e) {
     if (missing(e)) return null;

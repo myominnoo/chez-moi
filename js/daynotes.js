@@ -1,14 +1,13 @@
 // Notes of the time blocks. A note is a usual note in Notes, so Obsidian and the page Notes show it. The two links are plain text:
 // the note has “Day: [[2026-05-04]]”, and the Journal file of that day has a link to the note beside the time block.
-import { dirAt, find, fold, free, join, nameOf, safeName, write } from '../core/disk.js';
+import { dirAt, find, fold, free, join, nameOf, textAt, write } from '../core/disk.js';
 import { visit } from '../core/full.js';
+import { noteLock as lock, noteName as clean } from '../core/notes.js';
 import { links } from '../library/js/markdown.js';
 import { all, change, of } from './days.js';
 import { home } from './home.js';
 const MEET = /\b(meetings?|calls?|appointments?|interviews?)\b/i, MD = /\.md$/i, RECENT = 90;
 const top = () => home.dirs.notes || '';
-const lock = fn => navigator.locks.request('library-notes', fn);
-const clean = t => safeName(t, 120, '#^[\\]').trim();
 export const hasNotes = () => home.open && !!top();
 // The name that a person sees: the folders in Notes and the title.
 export const nameOfNote = path => (path.startsWith(`${top()}/`) ? path.slice(top().length + 1) : path).replace(MD, '');
@@ -26,7 +25,7 @@ export async function notes() {
   try { await walk(await dirAt(home.handle, top()), top()); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
   return out.sort((a, b) => nameOf(b).localeCompare(nameOf(a), undefined, { numeric: true }));
 }
-const textOf = async path => { const h = await find(home.handle, path); return h && (await h.getFile()).text(); };
+const textOf = path => textAt(home.handle, path);
 const hasDay = (text, k) => links(text).some(t => nameOf(t).replace(MD, '') === k);
 
 // Makes a note for a block and gives its path. name: “Folder/Title”, or nothing for the usual one.

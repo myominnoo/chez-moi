@@ -1,7 +1,7 @@
 // The Library folder as the code of the Library sees it. Two paths are not in the Library folder: "Archive/…" is "99 Archive/Library/…"
 // in the home folder, and "Inbox/…" is "00 Inbox/…" there. Thus the app has one archive and one Inbox, and the details, the history, and
 // Undo use one kind of path.
-import { dirAt, join, move, taken } from '../../core/disk.js';
+import { absent, dirAt, join, move, taken } from '../../core/disk.js';
 import { INBOX as FIRST, locate } from '../../core/folders.js';
 import { followMoves } from '../../core/links.js';
 import { bringNotes } from '../../core/notes.js';
@@ -17,7 +17,7 @@ export const placeOf = (path, dirs) => isStored(path) ? archiveAt(dirs) + path.s
 const DATA = '.chez-moi', OURS = `${DATA}/library`;
 // Moves the data that an older version kept in the Library folder. A file that is already in the new place stays, so nothing is lost.
 const bring = (home, shelf) => navigator.locks.request('library-data', async () => {
-  const from = join(shelf, DATA), absent = e => { if (e.name === 'NotFoundError') return null; throw e; };
+  const from = join(shelf, DATA);
   async function walk(dir, at) {
     for (const h of await Array.fromAsync(dir.values())) {
       const path = join(at, h.name);
@@ -40,7 +40,6 @@ export async function libraryRoot(home) {
   if (!dirs.library) return null;
   await bring(home, dirs.library);
   const real = await dirAt(home, dirs.library), archive = create => dirAt(home, archiveAt(dirs), create), inbox = dirs.inbox || FIRST.dir;
-  const quiet = e => { if (e.name === 'NotFoundError') return null; throw e; };
   return {
     kind: 'directory',
     name: real.name,
@@ -49,7 +48,7 @@ export async function libraryRoot(home) {
     // Corrects the links to books that moved, in all the notes. moves: [{ from, to }], as the Library sees them.
     follow: moves => followMoves(home, moves.map(m => ({ from: placeOf(m.from, dirs), to: placeOf(m.to, dirs) }))),
     // An archive or an Inbox from an older version, in the Library folder. mover.js empties it.
-    old: name => real.getDirectoryHandle(name).catch(quiet),
+    old: name => real.getDirectoryHandle(name).catch(absent),
     dropOld: name => real.removeEntry(name),
     archive: archiveAt(dirs),
     inbox,
@@ -60,7 +59,7 @@ export async function libraryRoot(home) {
     async *keys() { for await (const h of this.values()) yield h.name; },
     async *values() {
       for await (const h of real.values()) if (![ARCHIVE, INBOX, DATA].includes(h.name)) yield h;
-      for (const [name, dir] of [[ARCHIVE, await archive(false).catch(quiet)], [INBOX, await dirAt(home, inbox).catch(quiet)]]) if (dir) yield { kind: 'directory', name, values: () => dir.values() };
+      for (const [name, dir] of [[ARCHIVE, await archive(false).catch(absent)], [INBOX, await dirAt(home, inbox).catch(absent)]]) if (dir) yield { kind: 'directory', name, values: () => dir.values() };
     }
   };
 }

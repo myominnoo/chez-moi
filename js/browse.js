@@ -15,6 +15,7 @@ import { kindOf as written, label } from '../core/written.js';
 import { dirTools, dress, hasTools } from './dirtools.js';
 import { allPaths, backTo, bookPath, fixed, history, inHidden, home, inNotes, shelfPath, isProject, loose, OWN, TOP } from './home.js';
 import { openJob } from './careerpage.js';
+import { openNotes } from './desk.js';
 import { store as career } from './career.js';
 import { openRecipe } from './recipepage.js';
 import { recipes } from './recipes.js';
@@ -173,11 +174,10 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     if (!page.childNodes.length) page.append(el('p', 'soft', 'This note is empty.'));
     return page;
   }
-  const toNotes = path => { sessionStorage.libraryGo = JSON.stringify({ open: path.slice(home.dirs.notes.length + 1) }); visit('library/#notes'); };
   // The notes that link to this file. To find them, the app reads the notes, so the preview does not wait.
   async function back(path, row) {
     const list = await backTo(path);
-    if (row.isConnected && list.length) linkRow(row, path, count(list.length, 'note links here:', 'notes link here:'), list.map(p => ({ name: nameOf(p).replace(/\.(md|canvas)$/i, ''), title: p.split('/').join(' › '), open: () => inNotes(p) && /\.md$/i.test(p) ? toNotes(p) : show(p).catch(trouble) })));
+    if (row.isConnected && list.length) linkRow(row, path, count(list.length, 'note links here:', 'notes link here:'), list.map(p => ({ name: nameOf(p).replace(/\.(md|canvas)$/i, ''), title: p.split('/').join(' › '), open: () => inNotes(p) && /\.md$/i.test(p) ? openNotes(p) : show(p).catch(trouble) })));
   }
   // The label of a note that the app writes or reads, with the safe way to change it.
   async function about(path, text) {
@@ -247,7 +247,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     } else if (inNotes(path)) {
       if (/\.md$/i.test(name)) {
         const b = button('Open in Notes', 'square-pen', 'solid');
-        b.onclick = () => toNotes(path);
+        b.onclick = () => openNotes(path);
         acts.prepend(b);
         acts.querySelector('a.solid')?.classList.replace('solid', 'quiet');
       }

@@ -1,10 +1,13 @@
 // The place of Notes in the home folder. Before version 0.40.0, Notes was a folder in the Library. This moves it, with its links and its icons.
-import { dirAt, dirOf, fold, free, join, move, write } from './disk.js';
+import { absent, dirAt, dirOf, fold, free, join, move, safeName, write } from './disk.js';
 import { partAt } from './daynote.js';
 import { keepFaces } from './faces.js';
 import { isNote, locate, NOTES } from './folders.js';
 import { relink } from '../library/js/markdown.js';
-const absent = e => { if (e.name === 'NotFoundError') return null; throw e; };
+// The pages, the days, and the Library can write to the same notes, so all changes wait for each other.
+export const noteLock = fn => navigator.locks.request('library-notes', fn);
+// A name that Mac, Windows, and the links of Obsidian accept.
+export const noteName = t => safeName(t, 120, '#^[\\]').trim();
 const oldNotes = dirs => dirs.library ? join(dirs.library, 'Notes') : '';
 // The place of a file that an older version saved with its full path.
 export const newPlace = (path, dirs) => { const old = oldNotes(dirs); return old && fold(path).startsWith(`${fold(old)}/`) ? join(dirs.notes || NOTES.dir, path.slice(old.length + 1)) : path; };
@@ -27,7 +30,7 @@ async function correct(home, dirs) {
   await walk(home, '');
 }
 // Moves each file, and never replaces one. The old folders go last, so a move that stopped continues at the next start.
-export const bringNotes = home => navigator.locks.request('library-notes', async () => {
+export const bringNotes = home => noteLock(async () => {
   const dirs = await locate(home), from = oldNotes(dirs), old = from && await dirAt(home, from).catch(absent);
   if (!old) return false;
   const to = dirs.notes ||= NOTES.dir, subs = [];

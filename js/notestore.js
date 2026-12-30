@@ -1,13 +1,12 @@
 // A folder of notes with their own lines at the top, for example the recipes and the applications for a job. Obsidian and the page Notes
 // show the same files. The app reads and writes only its own lines at the top. All other text is from the person.
-import { dirAt, dirOf, find, free, join, move, nameOf, stemOf, write } from '../core/disk.js';
+import { dirAt, dirOf, free, join, move, nameOf, stemOf, textAt, write } from '../core/disk.js';
 import { correctLinks } from '../core/links.js';
+import { noteLock as lock } from '../core/notes.js';
 import { home } from './home.js';
 import { clean } from './naming.js';
 const MOST = 1000, MD = /\.md$/i, HEAD = /^---\r?\n([\s\S]*?)\r?\n?---(?:\r?\n|$)/;
-// The page Notes can write to the same files, so all changes wait for each other.
-const lock = fn => navigator.locks.request('library-notes', fn);
-const read = async path => { const h = await find(home.handle, path); return h ? (await h.getFile()).text() : null; };
+const read = path => textAt(home.handle, path);
 const fix = (from, to) => correctLinks(home.handle, [{ from, to }]).catch(e => { console.warn('Links', e); });
 export const web = text => { try { const u = new URL(text.trim()); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
 export const bare = v => String(v ?? '').trim().replace(/^(["'])(.*)\1$/, '$2');
