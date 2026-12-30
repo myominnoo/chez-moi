@@ -166,7 +166,7 @@
       await scan();
       check('Day notes from Areas move to Notes, and an empty old Journal goes', await read(`${J}/2020-01-02.md`) === 'Old day' && await read(`${J}/2020-01-03.md`) === 'Other old day' && !home.subs.areas.includes('20 Journal') && home.dirs.journal === J && await read('02 Areas/Diary/2026.md') != null);
       const { linesFor, readStandard, keyOf, PRESET } = await import('/js/standard.js'), { options } = await import('/core/catalog.js'), std = readStandard(`${PRESET}\n## Areas\n\n### 20 Journal\n- {Year}\n`), of = sub => linesFor(std, 'projects', sub).map(keyOf);
-      check('The purchase of a home has its own folders, and the Journal is not a subject', of('Home purchase').includes('Listings') && of('2026 home purchase').includes('Plan') && !of('Garden').includes('Listings') && of('Garden').includes('Evidence') && options(home.subs).some(o => o.part === 'projects' && o.key === 'Home purchase' && o.about.includes('listings')) && !std.catalog.some(c => c.dir.includes('Journal')) && !options(home.subs).some(o => o.name === 'Journal'));
+      check('The purchase of a home has its own folders, and the Journal is not a subject', of('Home purchase').includes('Listings') && of('2026 home purchase').includes('Plan') && !of('Garden').includes('Listings') && of('Garden').includes('Evidence') && of('Job search').includes('Applications') && linesFor(std, 'areas', '25 Work').map(keyOf).includes('Career plan') && options(home.subs).some(o => o.part === 'projects' && o.key === 'Home purchase' && o.about.includes('listings')) && !std.catalog.some(c => c.dir.includes('Journal')) && !options(home.subs).some(o => o.name === 'Journal'));
     }
     check('The Library and the Journal are in PARA folders', !!await (async () => { let d = await root.getDirectoryHandle('03 Resources'); d = await d.getDirectoryHandle('30 Library'); return (await d.getDirectoryHandle('Notes')).getDirectoryHandle('Journal'); })());
     $('#vault').value = ''; $('#vault').dispatchEvent(new Event('change'));
@@ -850,7 +850,7 @@
     check('The ? key shows the shortcuts', $('#settings').open && $('#keys-list').offsetHeight > 0);
     {
       const words = v => { $('#keys-find').value = v; $('#keys-find').dispatchEvent(new Event('input')); return [...document.querySelectorAll('#keys-list li')].filter(li => li.offsetHeight); };
-      check('The help has a search', words('full screen').length === 1 && words('zzz').length === 0 && !$('#keys-none').hidden && words('').length > 30 && $('#keys-none').hidden);
+      check('The help has a search', words('typewriter').length > 0 && !$('#guide-part').hidden && $('#guide details[open]').textContent.includes('typewriter') && document.querySelectorAll('#guide details').length > 9 && words('full screen').length === 1 && words('zzz').length === 0 && !$('#keys-none').hidden && words('').length > 30 && $('#keys-none').hidden);
     }
     const dull = [...document.querySelectorAll('.settings-nav [data-part]')].filter(b => { click(b); const shown = [...document.querySelectorAll('.settings-body>section')].filter(s => !s.hidden); return shown.length !== 1 || !shown[0].offsetHeight || shown[0].scrollWidth > shown[0].clientWidth + 12; }).map(b => b.dataset.part);
     check('Each part of the settings opens and fits', dull.length ? dull : document.querySelectorAll('.settings-nav [data-part]').length === 9);
@@ -862,6 +862,8 @@
 
     /* Columns */
     const entry = path => [...document.querySelectorAll('.entry')].find(b => b.dataset.path === path), cols = () => document.querySelectorAll('.column').length;
+    // A refresh of the columns can replace a click, so the click comes again after some time.
+    const goTop = async () => { let n = 0; await until('the top', () => { if (cols() === 1) return true; if (n++ % 15 === 0) click($('.crumb')); }); };
     click('[data-place=folders]');
     await until('the first column', () => entry('03 Resources'));
     check('The columns show all folders, and no hidden files', !!entry('Mine') && !entry('.hidden') && !entry('.chez-moi') && cols() === 1);
@@ -909,7 +911,7 @@
     check('A preview shows the note with its format, and a note opens in Obsidian', $('#file-read').textContent === 'See link_me.pdf' && !!$('#file-read .to-note') && $('.preview a').getAttribute('href') === 'obsidian://open?vault=Sample&file=02%20Areas%2FDiary%2F2026.md');
     {
       await put('Mine/Format.md', '# Big\n\n- [x] done\n- **bold**\n\n[[2026]] and [[Nothing here]]\n\n<img src=x onerror="window.bad=1">');
-      click($('.crumb')); await until('the top', () => cols() === 1);
+      await goTop();
       click('#show-hidden');
       check('The hidden files show in Folders', !!await until('the hidden file', () => entry('.hidden')) && entry('.hidden').classList.contains('dim') && $('#show-hidden').getAttribute('aria-pressed') === 'true');
       click(entry('.hidden')); await until('the hidden preview', () => $('.preview')?.dataset.path === '.hidden');
@@ -924,7 +926,7 @@
       await (await root.getDirectoryHandle('Mine')).removeEntry('Format.md');
     }
     {
-      const trip = '02 Areas/Diary/Trip', tool = name => $(`.dir-tools:not([hidden]) [aria-label="${name}"]`), at = async p => { click($('.crumb')); await until('the top', () => cols() === 1); let d = ''; for (const n of p.split('/')) { d = d ? `${d}/${n}` : n; click(await until(d, () => entry(d))); await until(`the column of ${d}`, () => [...document.querySelectorAll('.column')].some(c => c.dataset.path === d)); } };
+      const trip = '02 Areas/Diary/Trip', tool = name => $(`.dir-tools:not([hidden]) [aria-label="${name}"]`), at = async p => { await goTop(); let d = ''; for (const n of p.split('/')) { d = d ? `${d}/${n}` : n; click(await until(d, () => entry(d))); await until(`the column of ${d}`, () => [...document.querySelectorAll('.column')].some(c => c.dataset.path === d)); } };
       await put(`${trip}/a.txt`, 'trip');
       click('#rescan');
       await at('02 Areas/Diary');
@@ -950,10 +952,32 @@
       check('Undo moves the folder back', !!await until('the folder', () => read(`${trip} north/a.txt`)));
       await until('the end of the undo', () => $('.toast').textContent.includes('moved back'));
       await (await (await root.getDirectoryHandle('02 Areas')).getDirectoryHandle('Diary')).removeEntry('Trip north', { recursive: true });
+      // A project goes to the Archive only after a yes for this one move.
+      const work = '01 Projects/Boat', name = 'Move this project to the Archive', disk = await import('/js/home.js');
+      await put(`${work}/Plan/p.txt`, 'boat');
+      await disk.scan();
+      const no = async (path, to, sure) => (await disk.moveAll([{ path, to, sure }])).failed.length === 1;
+      check('A project does not move without a yes, and only to the Archive', await no(work, `99 Archive/${work}`) && await no(work, '02 Areas/Boat', true) && await no('02 Areas/Diary', '99 Archive/02 Areas/Diary', true) && await read(`${work}/Plan/p.txt`) === 'boat');
+      await at(work);
+      check('A project has only the Archive tool', $('.dir-tools:not([hidden])').querySelectorAll('button').length === 1);
+      click(tool(name));
+      await until('the question', () => $('dialog.ask')?.open && $('dialog.ask').textContent.includes('Boat'));
+      click([...document.querySelectorAll('dialog.ask button')].find(b => b.textContent === 'Cancel'));
+      await new Promise(r => setTimeout(r, 300));
+      check('Without a yes, the project stays', await read(`${work}/Plan/p.txt`) === 'boat');
+      click(await until('the tool', () => tool(name)));
+      await until('the question', () => $('dialog.ask')?.open);
+      click('dialog.ask .solid');
+      check('After a yes, the project goes to the Archive', !!await until('the archive', () => read(`99 Archive/${work}/Plan/p.txt`)));
+      await until('the message', () => $('.toast').textContent.includes('99 Archive') && labelled('Undo'));
+      click(labelled('Undo'));
+      check('Undo moves the project back', !!await until('the project', () => read(`${work}/Plan/p.txt`)));
+      await until('the end of the undo', () => $('.toast').textContent.includes('moved back'));
+      await (await root.getDirectoryHandle('01 Projects')).removeEntry('Boat', { recursive: true });
       click('#rescan');
     }
     await put('Mine/page.html', '<script>window.bad = 1</script><b>x</b>');
-    await (async () => { click($('.crumb')); await until('the top', () => cols() === 1); click(entry('Mine')); await until('Mine', () => entry('Mine/page.html')); click(entry('Mine/page.html')); await until('the page', () => $('.preview pre')?.textContent.startsWith('<script>')); })();
+    await (async () => { await goTop(); click(entry('Mine')); await until('Mine', () => entry('Mine/page.html')); click(entry('Mine/page.html')); await until('the page', () => $('.preview pre')?.textContent.startsWith('<script>')); })();
     check('A web page shows as text and does not run', !window.bad && !$('.preview iframe'));
     opened.length = 0;
     click('.preview [data-mac=show]');
@@ -978,7 +1002,7 @@
     check('A result opens its place in the columns', $('#find').value === '' && cols() === 4 && !$('#body .list'));
     /* Drag and drop, and the Edit window */
     {
-    const top = async () => { click($('.crumb')); await until('the top', () => cols() === 1); };
+    const top = async () => { await goTop(); };
     const drag = (from, to) => { const data = new DataTransfer(), ev = (type, on) => on.dispatchEvent(Object.assign(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }))); ev('dragstart', from); const refused = ev('dragover', to), marked = to.classList.contains('drop'); ev('drop', to); from.dispatchEvent(new DragEvent('dragend')); return !refused && marked; };
     await put('Mine/sub/deep.txt', 'deep');
     await put('Mine/drag me.txt', 'drag');
@@ -988,6 +1012,26 @@
     await until('the file', () => entry('Mine/drag me.txt') && entry('Mine/sub'));
     drag(entry('02 Areas'), entry('Mine'));
     check('A preset folder stays, and the app tells the reason', $('.toast')?.textContent.includes('stays in its place') && !$('.columns.moving'));
+    {
+      const { fixed, home, moveAll, scan } = await import('/js/home.js'), { GUIDE, GUIDE_FILE } = await import('/core/guide.js'), column = [...document.querySelectorAll('.column')][0];
+      drag(entry('Mine/drag me.txt'), column);
+      check('The top level takes no items, and a message names the Inbox', $('.toast').textContent.includes('Inbox') && await read('Mine/drag me.txt') === 'drag' && (await moveAll([{ path: 'Mine/drag me.txt', to: 'drag me.txt' }])).failed.length === 1);
+      check('The files of the app at the top level are locked', ['Folder standard.md', 'AGENTS.md', 'CLAUDE.md', GUIDE_FILE].every(f => fixed(f)) && !home.waiting.some(f => f.name === GUIDE_FILE));
+      check('The home folder has the guide', await read(GUIDE_FILE) === GUIDE);
+      await put(GUIDE_FILE, 'My guide');
+      await scan();
+      check('A guide that the person changed stays', await read(GUIDE_FILE) === 'My guide');
+      await root.removeEntry(GUIDE_FILE);
+      await scan();
+      await put('New thing/x.txt', 'x');
+      click('#rescan');
+      await until('the message', () => $('.toast').textContent.includes('“New thing” is at the top level') && labelled('Move to the Inbox'));
+      click(labelled('Move to the Inbox'));
+      check('A new folder at the top level can go to the Inbox', !!await until('the Inbox', () => read('00 Inbox/New thing/x.txt')));
+      await until('the message', () => $('.toast').textContent.includes('moved to the Inbox'));
+      await (await root.getDirectoryHandle('00 Inbox')).removeEntry('New thing', { recursive: true });
+      await scan();
+    }
     check('A folder does not take an item that it already has', !drag(entry('Mine/drag me.txt'), entry('Mine')));
     check('A drag marks the folder below the pointer', drag(entry('Mine/drag me.txt'), entry('02 Areas')));
     await until('the move', () => read('02 Areas/drag me.txt'));
@@ -1119,6 +1163,25 @@
       await until('the file after Undo', async () => await file('02 Areas/21 Money/scan 8.txt') !== null);
       await until('the end of Undo', () => last().textContent.includes('old places'));
       check('Undo puts the file back', await file('02 Areas/22 Health/Prescriptions/scan 8.txt') === null);
+      // A project: locked until the person writes about the Archive, and then only after the click.
+      await put('01 Projects/Boat/p.txt', 'boat');
+      click('#rescan');
+      await until('the project', () => home.tree.includes('01 Projects/Boat'));
+      const archive = asked => ({ do: 'move', moves: [{ item: +/^(\d+)\. \[folder\] 01 Projects\/Boat$/m.exec(asked.at(-1).content)?.[1] || 999, to: '99 Archive', name: '' }] });
+      let seen = '';
+      plans.push(asked => { seen = asked.at(-1).content; return { do: 'say', text: 'Nothing to do.' }; });
+      send('tidy the boat project');
+      await until('the answer', () => free() && last().textContent.includes('Nothing to do'));
+      plans.push(archive);
+      send('the boat project is complete, move it to the archive');
+      await until('the plan', () => free() && last().matches('.plan'));
+      check('Ask AI plans the archive of a project only when the person asks', !/\[folder\] 01 Projects\/Boat$/m.test(seen) && last().textContent.includes('99 Archive › 01 Projects') && await file('01 Projects/Boat/p.txt') === 'boat' || last().textContent);
+      click(last().querySelector('.solid'));
+      await until('the move', () => last().querySelector('.done'));
+      check('A click moves the project to the Archive', await file('99 Archive/01 Projects/Boat/p.txt') === 'boat' && await file('01 Projects/Boat/p.txt') === null);
+      click(last().querySelector('.done button'));
+      await until('the end of Undo', () => last().textContent.includes('old places'));
+      await (await root.getDirectoryHandle('01 Projects')).removeEntry('Boat', { recursive: true });
       click('#open-ask');
     }
     vault = false;
@@ -1136,7 +1199,7 @@
       check('The history has a search', some > 0 && some < all && none === 0 && $('#past').textContent === 'No change matches.' && await words('') === all, [some, all]);
     }
     // The newest change is from Ask AI, and it is undone.
-    const undos = () => [...document.querySelectorAll('.past>button')].slice(1, 15);
+    const undos = () => [...document.querySelectorAll('.past>button')].slice(1, 18);
     // The app ignores a click during a scan. Click again until a new message shows.
     const oldToast = $('.toast').textContent;
     await until('undone', () => { if (undos().at(-1).textContent === 'Undone') return true; if ($('.toast').textContent === oldToast) click(undos().at(-1)); });

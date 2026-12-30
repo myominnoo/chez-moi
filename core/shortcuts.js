@@ -4,6 +4,9 @@ import { theme } from '../lib/shared-ui/js/index.js';
 import { $, el } from './dom.js';
 import { covered, fullscreen } from './full.js';
 import * as side from './side.js';
+import { GUIDE } from './guide.js';
+import { render } from '../library/js/markdown.js';
+import { icon } from '../lib/shared-ui/js/index.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const LIST = [
   ['All pages', [['Home', '1'], ['Folders', '2'], ['Library', '3'], ['Notes', '4'], ['Recipes', '5'], ['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Day, Sepia, or Night', 'L'], ['Full screen', 'F'], ['Menu with only icons', 'S'], ['Hide or show the menu', 'Shift+S'], ['Open Obsidian', 'O'], ['Select an AI model', 'Mod+;'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?'], ['Show the shortcuts on the page: hold for 3 seconds', 'Mod']]],
@@ -96,7 +99,16 @@ $('#keys-list').append(...LIST.map(([name, rows]) => {
   part.append(el('h4', '', name), ul);
   return part;
 }));
-// The search in the list. All the words must be in the line, in its keys, or in the name of its group.
+// The guide: one panel for each part.
+$('#guide').append(...GUIDE.split(/^## /m).slice(1).map(text => {
+  const at = text.indexOf('\n'), part = el('details'), head = el('summary'), body = el('div');
+  part.name = 'guide';
+  head.append(el('span', '', text.slice(0, at)), icon('chevron-down'));
+  body.append(...render(text.slice(at + 1), {}));
+  part.append(head, body);
+  return part;
+}));
+// The search in the guide and in the list. All the words must be in the line, in its keys, or in the name of its group.
 $('#keys-find').oninput = e => {
   const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
   let n = 0;
@@ -105,5 +117,16 @@ $('#keys-find').oninput = e => {
     for (const li of part.lastChild.children) { const text = `${name} ${li.textContent} ${[...li.querySelectorAll('kbd')].map(k => ({ '⌘': 'command cmd', '⇧': 'shift' })[k.textContent] || '').join(' ')}`.toLowerCase(); li.hidden = !words.every(w => text.includes(w)); n += !li.hidden; }
     part.hidden = [...part.lastChild.children].every(li => li.hidden);
   }
-  $('#keys-none').hidden = n > 0;
+  $('#keys-title').hidden = !n;
+  let parts = 0, first = null;
+  for (const part of $('#guide').children) {
+    const lines = [...part.querySelectorAll('li')], title = part.firstChild.textContent.toLowerCase();
+    let m = 0;
+    for (const li of lines) { li.hidden = !words.every(w => `${title} ${li.textContent.toLowerCase()}`.includes(w)); m += !li.hidden; }
+    part.hidden = !m;
+    if (m) { parts++; first ||= part; }
+  }
+  $('#guide-part').hidden = !parts;
+  for (const part of $('#guide').children) part.open = !!words.length && part === first;
+  $('#keys-none').hidden = n > 0 || parts > 0;
 };

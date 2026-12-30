@@ -9,7 +9,8 @@ import { useCatalog } from '../core/catalog.js';
 import { ARCHIVE, archiveAt, isStored, libraryRoot } from '../library/js/root.js';
 import { BEFORE, FILE, MEMORY, PRESET, readStandard } from './standard.js';
 import { GUIDES, guideText } from './guides.js';
-const LOG = '.chez-moi/history.json', FACES = '.chez-moi/folders.json', KEEP = 300, LIMIT = 50000;
+import { GUIDE, GUIDE_FILE } from '../core/guide.js';
+const LOG = '.chez-moi/history.json', GUIDED = '.chez-moi/guide.json', FACES = '.chez-moi/folders.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
 export const hidden = name => SKIP.test(name);
@@ -130,12 +131,22 @@ async function guides(areas) {
   } catch (e) { console.warn(name, e); }
   return out;
 }
+// The guide for the person. The app writes a new one only over its own text, so a guide that the person changed stays.
+async function writeGuide(areas) {
+  if (!areas) return;
+  const h = await find(home.handle, GUIDE_FILE), text = h ? await (await h.getFile()).text() : '';
+  if (text === GUIDE || h && await print(text) !== (await readJSON(home.handle, GUIDED))?.print) return;
+  await write(home.handle, GUIDE_FILE, GUIDE);
+  await write(home.handle, GUIDED, JSON.stringify({ print: await print(GUIDE) }));
+}
 // Adds the text to the end of a file of the person. The app asks before it does this.
 export const addGuide = name => alone(async () => {
   const h = await find(home.handle, name), text = h ? await (await h.getFile()).text() : '';
   if (!text.includes(FILE)) await write(home.handle, name, `${text.trimEnd()}\n\n${guideText()}`);
   home.guides = home.guides.filter(n => n !== name);
 });
+// The files at the top that the app uses. All the other files there are loose, and they wait in the list To sort.
+export const OWN = [FILE, GUIDE_FILE, ...GUIDES];
 // The folders in one subject, as paths that start in it.
 export const inside = (part, sub) => { const at = `${join(home.dirs[part], sub)}/`; return home.tree.filter(p => p.startsWith(at)).map(p => p.slice(at.length)); };
 // The Journal was in Areas before version 0.32.0. Its day notes go to the Journal in Notes. All other files stay in their place.
@@ -156,13 +167,14 @@ export async function scan() {
   const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), faces: await readJSON(home.handle, FACES).catch(() => null) || {}, repos: 0, inboxDirs: 0, full: false, vault: null };
   await oldJournal(next.dirs).catch(e => console.warn('Journal', e));
   next.guides = await guides(next.dirs.areas);
+  await writeGuide(next.dirs.areas).catch(e => console.warn(GUIDE_FILE, e));
   next.vault = await vaultState(home.handle, next.dirs.inbox);
   const known = Object.values(next.dirs);
   next.others = names.filter(n => !known.includes(n));
   const wait = async (e, path) => {
     try { next.waiting.push(await look(e, path)); } catch (x) { if (x.name !== 'NotFoundError') console.warn(path, x); }
   };
-  for (const e of top) if (e.kind === 'file' && e.name !== FILE && !GUIDES.includes(e.name) && !SKIP.test(e.name)) await wait(e, e.name);
+  for (const e of top) if (e.kind === 'file' && !OWN.includes(e.name) && !SKIP.test(e.name)) await wait(e, e.name);
   if (next.dirs.inbox) for (const e of await list(await home.handle.getDirectoryHandle(next.dirs.inbox))) {
     if (SKIP.test(e.name)) continue;
     if (e.kind === 'file') await wait(e, join(next.dirs.inbox, e.name));
@@ -321,9 +333,25 @@ const seen = p => isStored(p) ? archiveAt(home.dirs) + p.slice(ARCHIVE.length) :
 // Tells why an item must stay in its place, or gives ''.
 // The folders of the second level, such as "21 Health", are also the structure. The Inbox and the Archive have no such level.
 const LEVEL2 = ['projects', 'areas', 'resources'];
+// A file of the person at the top level.
+export const loose = path => !path.includes('/') && home.waiting.some(f => f.path === path && !f.folder);
+// The files and the folders at the top that are not a part of the structure.
+export const atTop = () => [...home.others, ...home.waiting.filter(f => loose(f.path)).map(f => f.path)];
+// Moves items from the top level to the Inbox, where the app sorts them later.
+export async function toInbox(paths) {
+  const items = (await Promise.all(paths.map(itemAt))).filter(Boolean);
+  if (!items.length) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
+  return apply(items.map(item => ({ item, keep: true })));
+}
+// A completed project can go to the Archive, but only when the person asks for it. The caller then gives sure: true.
+export const TOP = 'New files and folders cannot go to the top level. Put them in the Inbox until you sort them.';
+export const isProject = path => { const [top, ...rest] = path.split('/'); return rest.length === 1 && home.dirs.projects === top && home.tree.includes(path); };
+export const projectEnd = path => join(home.dirs.archive || '99 Archive', path);
 export const fixed = (path, folder = home.tree.includes(path)) => {
   const [top, ...rest] = path.split('/');
-  if (rest.length === 1 && LEVEL2.some(id => home.dirs[id] === top) && folder) return 'The folders of the first two levels are the structure, so this folder stays in its place.';
+  if (!rest.length && OWN.includes(top)) return `The app uses “${top}”, so this file stays at the top level.`;
+  if (loose(path)) return 'The files at the top level are locked. Move this one to the Inbox, and then sort it.';
+  if (rest.length === 1 && LEVEL2.some(id => home.dirs[id] === top) && folder) return isProject(path) ? 'A project stays in its place. When it is complete, open it and select “Move this project to the Archive”.' : 'The folders of the first two levels are the structure, so this folder stays in its place.';
   const own = shelfPath(path);
   if (inHidden(path)) return 'The app does not move hidden files, because other apps can need them.';
   return Object.values(home.dirs).includes(path) ? 'This folder is a part of the structure, so it stays in its place.'
@@ -369,14 +397,14 @@ async function keepFaces(moved) {
   const next = moved.flatMap(({ path, at }) => Object.entries(home.faces).filter(([p]) => `${p}/`.startsWith(`${path}/`)).map(([p, face]) => [at + p.slice(path.length), face]));
   if (next.length) await saveFaces(all => Object.assign(all, Object.fromEntries(next)));
 }
-// Moves items to exact places. list: [{ path, to }]. The items outside the Library are one change in the history.
+// Moves items to exact places. list: [{ path, to, sure }]. sure: the person approved the move of this project to the Archive. The items outside the Library are one change in the history.
 // Gives { ids, books: the changes of the Library, moved: [{ path, at }], failed: [{ path, error }] }.
 export async function moveAll(list) {
   const out = { ids: [], books: [], moved: [], failed: [] }, rows = [];
-  for (const { path, to } of list) try {
-    const dir = dirOf(to);
-    if (fixed(path)) throw new Error(fixed(path));
-    if (!dir) throw new Error('Select a folder. A file does not stay at the top of the home folder.');
+  for (const { path, to, sure } of list) try {
+    const dir = dirOf(to), ends = sure === true && isProject(path) && to === projectEnd(path);
+    if (!ends && fixed(path)) throw new Error(fixed(path));
+    if (!dir) throw new Error(TOP);
     if (`${dir}/`.startsWith(`${path}/`)) throw new Error('A folder cannot go into itself.');
     if (home.dirs.library && shelfPath(path) !== null) {
       const r = await shelve(path, dir, nameOf(to));
@@ -387,7 +415,7 @@ export async function moveAll(list) {
     const item = await itemAt(path);
     if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
     if (inLibrary(dir) && !(item.folder ? item.books : isBook(item.name))) throw new Error('The Library is only for books.');
-    if (fixed(path, item.folder)) throw new Error(fixed(path, item.folder));
+    if (!ends && fixed(path, item.folder)) throw new Error(fixed(path, item.folder));
     rows.push({ item, to });
   } catch (e) { out.failed.push({ path, error: e.message }); }
   if (!rows.length) return out;
@@ -404,9 +432,9 @@ export async function moveAll(list) {
   return out;
 }
 // Moves one file or folder to a folder that the person selected. Gives { id, book, to }, or null when there is nothing to do.
-export async function relocate(path, dir, name = nameOf(path)) {
+export async function relocate(path, dir, name = nameOf(path), sure = false) {
   if (join(dir, name) === path) return null;
-  const { ids, books, moved, failed } = await moveAll([{ path, to: join(dir, name) }]);
+  const { ids, books, moved, failed } = await moveAll([{ path, to: join(dir, name), sure }]);
   if (!moved.length) throw new Error(failed[0]?.error || 'The item did not move.');
   if (failed.length) throw new Error(`${failed.length} of the files did not move. ${failed[0].error}`);
   return { id: ids[0] || books[0], book: !!books.length, to: moved[0].at };

@@ -1,12 +1,12 @@
 // The tools for one folder in the columns of Folders: a new name, an icon, a color, a different folder, and the archive.
-// The folders of the first two levels are the structure, so they have no tools.
-import { icon, place, toast } from '../lib/shared-ui/js/index.js';
-import { el } from '../core/dom.js';
+// The folders of the first two levels are the structure, so they have no tools. A project has only the archive.
+import { ask, icon, place, toast } from '../lib/shared-ui/js/index.js';
+import { count, el } from '../core/dom.js';
 import { dirOf, join, nameOf } from '../core/disk.js';
 import { trouble } from '../core/ui.js';
 import { pickFolder } from '../library/js/picker.js';
 import { folders } from './edit.js';
-import { fixed, home, inHidden, setFace } from './home.js';
+import { fixed, home, inHidden, isProject, projectEnd, setFace } from './home.js';
 import { clean } from './naming.js';
 const ICONS = [
   { icon: 'folder', name: 'Folder' }, { icon: 'briefcase', name: 'Work' }, { icon: 'house', name: 'House' }, { icon: 'users', name: 'People' }, { icon: 'heart-pulse', name: 'Health' }, { icon: 'dumbbell', name: 'Exercise' },
@@ -68,6 +68,14 @@ export function dirTools(path, { move, changed }) {
     b.onclick = () => run(b);
     return b;
   };
+  // A project moves only after a yes for this one move.
+  if (isProject(path)) {
+    bar.append(tool('archive', 'Move this project to the Archive', async () => {
+      const to = projectEnd(path), n = home.files.filter(f => f.path.startsWith(`${path}/`)).length;
+      if (await ask({ title: `Move “${nameOf(path)}” to the Archive?`, text: `The project and its ${count(n, 'file')} go to ${to.split('/').join(' › ')}. You can undo this in the history.`, yes: 'Move to the Archive', icon: 'archive' }) === true) move(path, dirOf(to), nameOf(path), true);
+    }));
+    return bar;
+  }
   const face = change => setFace(path, change).then(() => changed(path)).catch(trouble);
   function rename() {
     const form = el('form', 'naming'), box = el('input'), old = [...bar.childNodes], save = el('button', 'solid');

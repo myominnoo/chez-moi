@@ -32,7 +32,7 @@ import { button, once, trouble } from '../core/ui.js';
 // Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
 let query = '', asking = null;
 const ready = () => home.open && !disk.lacking().length;
-const sort = await sorter({ settings: options, rescan: found => rescan(found) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, placed: () => asking?.place(), move: (...a) => shiftTo(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
+const sort = await sorter({ settings: options, rescan: found => rescan(found) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, placed: () => asking?.place(), move: (...a) => shiftTo(...a), inbox: (...a) => toInbox(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
 const box = adder({
   ready() {
     if (ready()) return true;
@@ -173,6 +173,7 @@ async function rescan(found) {
     throw e.name === 'NotFoundError' ? new Error('The folder is not there now. Select it again.') : e;
   }
   found?.();
+  newAtTop();
   sort.sync();
   draw();
   checkVault(home.handle).catch(trouble);
@@ -182,6 +183,19 @@ async function rescan(found) {
   parcel();
   follow();
 }
+// Something new at the top level, for example from Finder. The app cannot stop Finder, so it tells the person where new items go.
+let top = null;
+function newAtTop() {
+  const list = disk.atTop(), fresh = top?.handle === home.handle ? list.filter(p => !top.list.includes(p)) : [];
+  top = { handle: home.handle, list };
+  if (fresh.length) toast(`${fresh.length === 1 ? `“${fresh[0]}” is` : `${fresh.length} new items are`} at the top level. New files and folders go to the Inbox until you sort them.`, { label: 'Move to the Inbox', run: () => toInbox(fresh) });
+}
+const toInbox = once(async paths => {
+  const { id, moved, failed } = await disk.toInbox(paths);
+  await rescan();
+  if (!moved) throw new Error(failed[0]?.error || 'The item did not move.');
+  toast(`${count(moved, 'item')} moved to the Inbox.`, { label: 'Undo', run: () => sort.undo([id]) });
+});
 let linked;
 // Items that the + dialog of the Library sent to this page.
 async function parcel() {
@@ -209,8 +223,8 @@ const preset = once(async () => { await disk.create(); await rescan(); toast('Th
 $('#rescan').onclick = once(() => rescan());
 $('#open-past').onclick = () => openPast(sort.undo).catch(trouble);
 // Moves or renames one item for the columns and the Edit window.
-const shiftTo = once(async (path, dir, name) => {
-  const r = await disk.relocate(path, dir, name);
+const shiftTo = once(async (path, dir, name, sure) => {
+  const r = await disk.relocate(path, dir, name, sure);
   if (!r) return;
   browse.moved(path, r.to);
   await rescan();

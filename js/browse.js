@@ -9,7 +9,7 @@ import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
 import { dirTools, dress, hasTools } from './dirtools.js';
-import { fixed, hidden, history, inHidden, home, isBundle, shelfPath } from './home.js';
+import { fixed, hidden, history, inHidden, home, isBundle, shelfPath, isProject, loose, OWN, TOP } from './home.js';
 import { isStored } from '../library/js/root.js';
 import { isPicture, render } from '../library/js/markdown.js';
 import { options } from '../core/options.js';
@@ -24,8 +24,8 @@ const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} K
 
 const TYPE = 'text/x-chez-moi', WAIT = 800, WIDE = 250, LEAST = 140, WIDEST = 720, STEP = 20;
 
-// tools: { noteLink(path): a link to Obsidian, or '', move(path, dir), edit(path, now), undo(ids) }
-export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
+// tools: { noteLink(path): a link to Obsidian, or '', move(path, dir), edit(path, now), undo(ids), inbox(paths) }
+export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }) {
   const box = el('div'), crumbs = el('nav', 'crumbs'), strip = el('div', 'columns');
   box.id = 'browse';
   crumbs.setAttribute('aria-label', 'Path');
@@ -102,7 +102,7 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
       b.onclick = () => (e.folder ? open(e.path) : show(e.path, e.bundle)).catch(trouble);
       col.append(b);
     }
-    if (hasTools(path)) col.prepend(dirTools(path, { move, changed: repaint }));
+    if (hasTools(path) || isProject(path)) col.prepend(dirTools(path, { move, changed: repaint }));
     if (!list.length) col.append(el('p', 'note', 'This folder is empty.'));
     if (list.length > MOST) col.append(el('p', 'note', `The page shows the first ${MOST.toLocaleString('en')} items. Use the search to find the others.`));
     return col;
@@ -242,6 +242,11 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
         b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ edit: own }); visit('library/'); };
         acts.append(b);
       }
+    } else if (OWN.includes(path)) view.append(el('p', 'note', fixed(path)));
+    else if (loose(path)) {
+      const b = button('Move to the Inbox', 'inbox');
+      b.onclick = () => inbox([path]);
+      acts.append(b);
     } else if (f && !inHidden(path)) {
       const change = button('Edit', 'pencil'), ask = button('Suggest with AI', 'sparkles');
       change.dataset.edit = '';
@@ -325,7 +330,7 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
     if (!b) return;
     // An item that must stay tells the reason.
     const why = fixed(b.dataset.path, !!b.dataset.folder);
-    if (why) { e.preventDefault(); return toast(why); }
+    if (why) { e.preventDefault(); const path = b.dataset.path; return toast(why, loose(path) ? { label: 'Move to the Inbox', run: () => inbox([path]) } : undefined); }
     held = b.dataset.path;
     e.dataTransfer.setData(TYPE, held);
     e.dataTransfer.effectAllowed = 'move';
@@ -339,6 +344,8 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
   strip.ondragenter = strip.ondragover = e => {
     if (!held || !e.dataTransfer.types.includes(TYPE)) return;
     let to = spot(e);
+    // The top level takes the drop only to tell the reason.
+    if (to && !to.dataset.path && dirOf(held)) { aim(null); return e.preventDefault(); }
     // A folder that cannot take the item is not a place for it, but it can open.
     aim(fits(to) || to?.dataset.folder ? to : null);
     if (!fits(to)) return;
@@ -348,6 +355,7 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
   strip.ondragleave = e => { if (!strip.contains(e.relatedTarget)) aim(null); };
   strip.ondrop = e => {
     const to = spot(e), path = held;
+    if (path && to && !to.dataset.path && dirOf(path)) { e.preventDefault(); end(); return toast(TOP); }
     if (!path || !fits(to)) return;
     e.preventDefault();
     const dir = to.dataset.path;

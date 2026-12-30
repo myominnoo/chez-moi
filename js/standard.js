@@ -9,7 +9,7 @@ export const FILE = 'Folder standard.md';
 // The most levels, with "02 Areas" as the first one.
 export const LEVELS = 6;
 // The fingerprints of the texts that earlier versions wrote. The app replaces the file only if the person did not change it.
-export const BEFORE = ['223999c5e8de904bdd55e47e44c0eb53e75fd7d1cf2ac4a53afdf600e3f9cd36', 'c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237', '886ece2843872412a78643ca365500a255acbb10c24148d1c7f4036a8c999d0b'];
+export const BEFORE = ['7c5cd2f8641cba9f2c70ae092429b337c0f0d2980d4a313962157256dd289426', '223999c5e8de904bdd55e47e44c0eb53e75fd7d1cf2ac4a53afdf600e3f9cd36', 'c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237', '886ece2843872412a78643ca365500a255acbb10c24148d1c7f4036a8c999d0b'];
 // How each AI selects a folder. A file without the part "Sorting" gets these rules. last: the folders that are only for files without a specific subject.
 const SORTING = {
   rules: [
@@ -102,6 +102,10 @@ A project with a name below has its own folders. When it ends, move the document
 - Mortgage application / {Bank}
 - Closing / {Address}
 
+### Job search
+- Plan
+- Applications / {Company}
+
 ## Areas
 
 ### 21 Health
@@ -124,9 +128,7 @@ A project with a name below has its own folders. When it ends, move the document
 
 ### 23 Home
 - Lease / {Address} / {Year}
-- Purchase / {Address}
-- Mortgage / {Bank} / {Year}
-- Property tax / {Year}
+- Owned home / {Address} / {Year}
 - Repairs / {Year}
 - Furniture and devices / {Item}
 - Car / {Year}
@@ -138,7 +140,8 @@ A project with a name below has its own folders. When it ends, move the document
 
 ### 25 Work
 - CV and letters / {Year}
-- Applications / {Company}
+- Career plan / {Year}
+- References / {Person}
 - Employment / {Company} / {Year}
 - Business / {Business} / {Year}
 

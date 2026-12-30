@@ -3,13 +3,14 @@
 import { PARTS, plain } from './folders.js';
 // This is the usual catalog. The person can change it in the folder standard (js/standard.js).
 export const USUAL = [
-  // A project has no number.
+  // A project has no number. These projects have their own folders in the standard.
   { code: 'Home purchase', part: 'projects', name: 'Home purchase', dir: 'Home purchase', about: 'the search for a home to buy: listings, visits, offers, inspections, mortgage application, closing' },
+  { code: 'Job search', part: 'projects', name: 'Job search', dir: 'Job search', about: 'the search for a new job: job posts, applications, interviews, job offers' },
   { code: '21', part: 'areas', name: 'Health', about: 'your medical records, test results, exercise, diet, sleep', words: /\b(medical|prescription|vaccin\w*|dentist|doctor|hospital|blood test|workout|x-?ray)\b/i },
   { code: '22', part: 'areas', name: 'Money', about: 'bank statements, tax, bills, receipts, invoices, insurance', words: /\b(invoice|receipt|bank|tax|bill|payslip|salary|budget|insurance)\b/i },
   { code: '23', part: 'areas', name: 'Home', about: 'rent, lease, documents of a home that you own, repairs, furniture, appliances, car', words: /\b(lease|rent|rental|apartment|landlord|mortgage)\b/i },
   { code: '24', part: 'areas', name: 'People', about: 'family, friends, letters, birthdays, pets', words: /\b(birthday|wedding|family)\b/i },
-  { code: '25', part: 'areas', name: 'Work', about: 'employment, CV, job contract, meeting notes', words: /\b(cv|resume|cover letter|employment|job)\b/i },
+  { code: '25', part: 'areas', name: 'Work', about: 'your present and past jobs, CV, career plan, job contract, meeting notes', words: /\b(cv|resume|cover letter|employment|job)\b/i },
   { code: '26', part: 'areas', name: 'Learning', about: 'courses, class notes, homework, exams', words: /\b(course|homework|lecture|exam|syllabus|lesson)\b/i },
   { code: '27', part: 'areas', name: 'Identity', about: 'passport, visa, driver license, health card, social insurance number, birth certificate, diploma, legal papers', words: /\b(passport|visa|diploma|birth certificate|driv(?:ing|er'?s?) licen[cs]e|health card|id card)\b/i },
   { code: '28', part: 'areas', name: 'Travel', about: 'tickets, hotel bookings, travel plans', words: /\b(boarding pass|itinerary|flight|hotel|e-?ticket)\b/i },
