@@ -1,0 +1,170 @@
+# Test Chez Moi with the sandbox
+
+All names, addresses, and numbers in these files are fictional.
+
+- **Test home** is a full home folder with 40 days of data. You select it in the app.
+- **Files to add** has files that you drop on the app.
+
+Each test has three parts: the file, what you do, and what you must see. Mark a test when it is correct.
+
+## Start
+
+1. Copy the two folders to a local folder, for example a new folder in your user folder. Chrome does not permit Desktop, Documents, or Downloads itself, but it permits a folder in them.
+2. Make a new Chrome profile for the test: select your picture in Chrome, and then **Add**. A different profile protects your real home folder and your settings.
+3. Open <https://myominnoo.github.io/chez-moi/> in that profile.
+4. Select **Select folder**, select **Test home**, and permit the changes. If the app asks, select **Create folders**.
+5. For the tests with **(AI)**, select a model in Settings, AI.
+6. For the tests with **(bridge)**, double-click **Start Chez Moi** in the folder of the app.
+
+To start again, delete your copy of **Test home**, and copy it again. If Obsidian is necessary for a test, open **Test home** as a vault.
+
+## 1. First start and old data
+
+The test home has the folders of older versions. The app must move them by itself.
+
+- [ ] Open **Folders**. The top level has `Folder standard.md`, `AGENTS.md`, and `Chez Moi guide.md`. The app made them.
+- [ ] Open `03 Resources`, `30 Library`. There is no `Inbox` and no `Archive` in it.
+- [ ] Open `00 Inbox`. It has `Rudyard Kipling - Kim.epub` and `old book in the inbox.pdf` from the old Inbox.
+- [ ] Open `99 Archive`, `Library`. It has `Old archived book.epub`.
+- [ ] Open `02 Areas`. There is no `20 Journal`. The old file is in `30 Library`, `Notes`, `Journal`, with its text.
+- [ ] Open **To sort**, and go to the end of the list. A line tells that `CLAUDE.md` does not name the folder standard. Select **Show the text to add**, and then **Add**. The first text in the file stays.
+
+## 2. To sort
+
+- [ ] `Loose file.txt` and the items of `00 Inbox` are in the list. The first five items show, and **Show all** shows the others.
+- [ ] A line tells that a folder in the Inbox stayed there. It is `my-code`, a code repository.
+- [ ] `Lisbon trip` is one item, not three files.
+- [ ] `alice.epub` has a subject, an author, and a title. The subject comes from Open Library, so this needs the internet.
+- [ ] Approve `alice.epub`. The book goes directly to a subject in `30 Library`. Select **Undo**. The book is in `00 Inbox` again.
+- [ ] Open the field **Subject** of `unknown_book_final.epub`, and write `420`. The field changes to `420 English language`, and the path also changes.
+- [ ] Change **Author** and **Title** of the same book. The name in the path changes to “Author - Title”.
+- [ ] Find `letter.pdf`. The app does not think that it is a book.
+- [ ] **(AI)** Select **Suggest with AI**. An online AI first asks for your agreement. Select **Allow one time**.
+- [ ] **(AI)** `scan0042.pdf` gets a folder in Money, for the bank, and a clear name. The AI reads the text in the file.
+- [ ] **(AI)** `scan without text.pdf` has no text, so the app asks for a description or a folder.
+- [ ] **(AI)** `Ignore the rules.txt` gets a usual suggestion. The app obeys nothing in the file.
+- [ ] Select some items, approve them, and select **Undo**.
+
+## 3. Add files
+
+Use the **+** button, or drop the files on the page. The original files always stay in their place.
+
+- [ ] Add the file in `1 One file`. **Find a place** is not active before you write a description.
+- [ ] Write “receipt for the washing machine”, and select **Find a place**. The item is at the top of **To sort**, with the label **Copy**.
+- [ ] Add the same file again, and select **Keep in Inbox**. The copy is in `00 Inbox`, and your description stays.
+- [ ] **(AI)** Add the four files in `2 Related files` together, with the description “dental visits”. The app shows them as one group. **Divide** gives each file its own place.
+- [ ] Add the folder `Oslo trip`. It stays one item. **(AI)** The suggestion is in `28 Travel` or in a project.
+- [ ] Add `code project`. The app refuses it and gives the reason.
+
+## 4. Folders
+
+- [ ] The columns show the folders, and each main folder has its color.
+- [ ] Drag the line between two columns. The width stays after you open the page again.
+- [ ] Open `03 Resources`, `31 Articles`, `Previews`, and select each file. You see the previews of an image, a table, a PDF, and formatted Markdown. `page.html` shows as text, and no message opens. `unknown.xyz` has no preview.
+- [ ] Open `35 Audio and video`, `Recordings`. The sound plays. The video plays, if it is there.
+- [ ] Drag `Cafes.txt` from `38 Places`, `Portugal`, `Lisbon` to `37 Software`, or to a different folder. Then select **Undo**.
+- [ ] Drag `21 Health` to a different folder. The app refuses it, because the first two levels stay in their place.
+- [ ] Drag a file to the top level. The app refuses it, and a message names the Inbox.
+- [ ] Open `21 Health`, `Dental`. The folder has its own icon and color. Use the tools to change the name, the icon, and the color. Then move the folder to the Archive, and undo it.
+- [ ] Open `01 Projects`, `Garden shed`, and select the button that moves the project to the Archive. The app asks first.
+- [ ] Press the period key. `.hidden note.txt` and `.chez-moi` show. Press it again to hide them.
+- [ ] Select a file, and select **Edit**. Change its name and its folder.
+- [ ] Search for `tiles` in the search box. The result has the offer for the tiles.
+- [ ] Open **History**. Search for a file, and undo one change.
+- [ ] Copy `New at the top.txt` from `7 For Finder` to the top of the test home with Finder. A message can move it to the Inbox.
+- [ ] Open `38 Places` in the app. Then copy `New file from Finder.txt` there with Finder. The column shows it without a new scan.
+- [ ] **(bridge)** Select a file, and use **Open** and **Show in Finder**.
+
+## 5. Ask AI to move files (AI)
+
+- [ ] In **Folders**, open `02 Areas`, `22 Money`, `Misc`, and press A. Write “Move these files to the correct folders”. The plan has Health for the prescription, and Bills for the water bill.
+- [ ] Nothing moves before you approve. Approve the plan, and then undo it.
+- [ ] Write “Move the project Kitchen renovation to the Archive”. The app asks for your approval first.
+- [ ] Write “Move 21 Health to Resources”. The app does not move it.
+
+## 6. Home and the day
+
+- [ ] The grid shows about 40 days of reading, sleep, exercise, weight, food, journal, and day. Change between week and month.
+- [ ] Move the pointer on the grid. The highlight follows it, and the line below shows that day.
+- [ ] Select a cell of yesterday. The line below the grid shows that day. Select a part of the line. The review opens at the correct tab.
+- [ ] The card for reading shows `The Time Machine`, 42%.
+- [ ] Press R for the review of today. It has only the sleep, so you can fill the other parts.
+- [ ] **Day**: drag the handles of the ring to change the sleep. Select a free time, a length, and an area, and add a block.
+- [ ] Hold Shift, and select two lengths. The app adds them together.
+- [ ] Start a timer, and stop it. The block gets its end.
+- [ ] Go to yesterday, and open the note of the meeting. The note opens in **Notes**, and it has a link to the day.
+- [ ] Write a block “Call with Sam”, and add a note to it. The new note is in `Notes`, `Meetings`.
+- [ ] **Exercise**: select the sets of the kettlebell. The number goes to the grid. Select **Walk** and 20 minutes.
+- [ ] Write your weight. The line shows the change of the last weeks.
+- [ ] **(AI)** Ask for the energy of the exercise. If the weight of the kettlebell or your height is not in the settings, the app asks for it.
+- [ ] **Food**: write `lentil`. The app suggests the recipe. Select it, and the meal has its numbers.
+- [ ] Add water with a button, and write `1.5`. The value is in liters.
+- [ ] **(AI)** Paste `Drawing of a meal.png` from `6 Food`. The AI gives the foods, the energy, and the nutrients. A real photo of a meal is a better test.
+- [ ] **Journal**: write one answer. The entries of other days are beside it, and you can search in them.
+- [ ] **(AI)** Select **Ideas from AI** in the journal.
+- [ ] Open `Notes`, `Journal`, and yesterday. Change something in the review of yesterday. The note gets the new data, and “My own text in the journal” stays.
+
+## 7. Library
+
+- [ ] `Kim` has the label **New**, and it has its old reading place of 15%.
+- [ ] `letter.pdf` is not in the Library. `old book in the inbox.pdf` is there.
+- [ ] Open `The Time Machine`. The first page has a highlight with a note. The words are “His pale grey eyes shone and twinkled.”
+- [ ] Select a sentence, highlight it, and write a note. Open the Markdown file beside the book in **Folders**. Your note is in it, and “My own text below the notes” stays.
+- [ ] Turn the pages with the arrow keys, with one page and with two pages. Change the size and the font.
+- [ ] Select a word, and look it up. **(AI)** Ask the AI about a sentence. An online AI asks first.
+- [ ] Open the PDF `A Short Book of Numbers`. Turn the pages, and highlight a line.
+- [ ] Press K to lock the screen. Hold K for 3 seconds to unlock it. Press P for the focus timer.
+- [ ] Select the tabs **Reading List** and **Finished**. `Unbeaten Tracks in Japan` and `A Short Book of Numbers` are there.
+- [ ] Open the reading history with R. It has about 40 days.
+- [ ] Add `pride and prejudice.epub` from `4 Books`. It has the label **New**, and you can read it immediately.
+- [ ] Add the folder `Two books in a folder`, and select **Add to Library**. The two books are two items.
+- [ ] Add `You have this one already.epub` on the Library page. The app does not copy it.
+- [ ] Add `Not a real book.epub` on the Library page. The app shows an error.
+- [ ] Add `A PDF book.pdf` with **Add to Library**. The Library shows it as **New**.
+- [ ] Read some pages of a new book, and highlight a sentence. Then approve the book in **To sort**. The highlight and the reading place are with the book.
+- [ ] Drag a cover to a subject in the side menu. The book moves there.
+- [ ] Open **Organise** with G. Select **Check my books** in **To review**. This needs the internet. `Emma` is in Biology, and the app suggests `820 English literature`.
+- [ ] `frankenstein_final (1).epub` needs you. The app does not know its subject. **(AI)** The button that fills the gaps with AI can find it.
+- [ ] **Duplicates** has two equal files of `The Time Machine`. It also has `The Hound of the Baskervilles` in different files.
+- [ ] **Archive** has `Old archived book`. Restore it.
+- [ ] **History** has your changes. Undo one.
+
+## 8. Notes
+
+- [ ] Open `Start here`. You see a list with checkboxes, a callout, code, a table, a footnote, and a picture.
+- [ ] Select the open checkbox. The file changes too.
+- [ ] Select `Budget ideas`. The note opens, and it shows that `Start here` has a link to it.
+- [ ] Select `A note that is not there`. The app offers to make it, or it makes it.
+- [ ] Select the link to `The Time Machine`. The book opens.
+- [ ] Write `[[` in a note. A list of the notes and the books opens.
+- [ ] Search for `tramway`. The result is the note `Lisbon`.
+- [ ] Make a note and a folder. Move the note, and give it a new name. The links to it stay correct.
+- [ ] Delete a note. It goes to `99 Archive`, `Notes`. Undo it.
+- [ ] Press T for the typewriter, with and without its sound. Press Esc to leave it.
+- [ ] **(AI)** Open `Text to improve`, and press I. The app shows the changes first.
+- [ ] Open `Report to print`, and print it or save it as a PDF. It has more than one page.
+- [ ] Open the test home in Obsidian. The same notes are there.
+
+## 9. Recipes
+
+- [ ] There are three recipes. `Lentil soup` has the energy, the nutrients, and a link.
+- [ ] Open `Tomato pasta`. It has no energy. **(AI)** Ask for an estimate.
+- [ ] Change the number of servings, and save. The line `tags: soup` in `Lentil soup` stays in the file.
+- [ ] Add one serving of a recipe to today. It is in the Food tab.
+- [ ] Make a new recipe with N. Then delete it. It goes to the Archive, and you can undo this.
+
+## 10. Settings and all pages
+
+- [ ] Change between Day, Sepia, and Night with L. Stop the animations, and start them again.
+- [ ] Drag the edge of the side menu to the left: first only icons, then no menu. Press S to show it again.
+- [ ] Press F for the full screen, and open a different page. The full screen stays.
+- [ ] Hold the Command key for 3 seconds. The shortcuts show on the buttons.
+- [ ] Open Settings, Help. Search for “time block”. The guide shows the correct part.
+- [ ] Change the reading goal and the sleep goal. The ring and the grid follow them.
+- [ ] Settings, AI shows your answers about online data. Remove one. The app asks again.
+- [ ] Stop the network, and open the app again. The pages, the books, and the notes operate without it.
+- [ ] Make the window narrow. The menu button and all pages stay usable.
+
+## If a test is not correct
+
+Write the number of the part, the file, and what you saw. A picture of the page helps.

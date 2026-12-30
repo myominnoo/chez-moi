@@ -287,6 +287,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | `lib/` | `shared-ui` and the PDF viewer |
 | `tools/bridge.py` | The local server: the app, the AI, and MCP for AI tools |
 | `tests/` | Tests for the pages and the bridge |
+| `tools/sandbox.py` | Makes the folder `sandbox/`: a full test home, files to add, and instructions for a test by hand. Git ignores the folder. The instructions are in `tools/sandbox.md` |
 
 ## Limits of the browser
 

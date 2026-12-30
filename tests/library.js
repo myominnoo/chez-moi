@@ -208,8 +208,10 @@ async function library() {
   });
   await check('Archive moves a book to the root archive, and Restore puts it back', async () => {
     go('all');
-    // An earlier test gave this book a different name.
-    const at = (await paths()).find(p => p.endsWith('Notes on Care.epub'));
+    // An earlier test gave this book a different name. The old file can be there for a short time after the new one.
+    const mine = async () => (await paths()).filter(p => p.endsWith('Notes on Care.epub'));
+    await until(async () => (await mine()).length === 1, 'only one file of the book');
+    const [at] = await mine();
     await until(() => $('[aria-label^="Archive Notes on Care"]'), 'the Archive button');
     $('[aria-label^="Archive Notes on Care"]').click();
     await until(() => $('dialog.ask[open]'), 'the question');
@@ -355,7 +357,7 @@ async function ownNotes() {
     input(area, `${area.value}\n[[quiet`);
     await until(() => $('#note-links:popover-open')?.textContent.includes('The Quiet Lamp'), 'the book');
     $('#note-links button').click();
-    await until(async () => (await body('Plan.md')).endsWith('\n[[The Quiet Lamp.epub|The Quiet Lamp]]'), 'the link to the book');
+    await until(async () => (await body('Plan.md'))?.endsWith('\n[[The Quiet Lamp.epub|The Quiet Lamp]]'), 'the link to the book');
   });
   await check('Enter continues a list, and the tools change the text', async () => {
     input(area, '- [x] One');
