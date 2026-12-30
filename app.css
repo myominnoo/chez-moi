@@ -25,7 +25,7 @@ h1 { font: 600 28px/1.2 var(--serif); }
   .top .crumbs { order: 1; flex-basis: calc(100% + var(--pre) + var(--post)); margin: 0 calc(-1*var(--post)) 0 calc(-1*var(--pre) - 10px); }
 }
 /* On a narrow window, the History button is a usual quiet button. */
-@media (max-width: 999px) { :is(#open-past,#open-ask,#show-hidden) { min-height: 44px; border-radius: var(--r-button); background: none; box-shadow: inset 0 0 0 1px var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (max-width: 999px) { :is(#open-past,#open-ask,#show-hidden) { min-height: 44px; border-radius: var(--r-button); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 #hello-now { color: var(--soft); font-variant-numeric: tabular-nums; }
 /* The activities: buttons that start something now. */
 #doing { margin-top: 22px; container-type: inline-size; }
@@ -182,6 +182,8 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .faces .dot::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: oklch(var(--tone) var(--c,.15) var(--h)); }
 .entry.dim { color: var(--soft); }
 #show-hidden { min-width: 44px; padding: 0; }
+/* Glass has a line at its edge. These buttons do not need it. */
+:is(#open-past,#open-ask,#show-hidden) { box-shadow: none; }
 #show-hidden[aria-pressed=true] { color: var(--accent); }
 .entry span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry svg { flex: none; width: 17px; height: 17px; color: var(--soft); }

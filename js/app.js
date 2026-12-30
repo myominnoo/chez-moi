@@ -1,6 +1,7 @@
 import { flip, glide, loadIcons, icon, steppers, toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
-import { ALL, onHome, partFolder, partOf } from '../core/folders.js';
+import { ALL, onHome, partOf } from '../core/folders.js';
+import { libraryRoot } from '../library/js/root.js';
 import { enter, tools } from '../core/frame.js';
 import { startLook } from '../core/look.js';
 import { visit } from '../core/full.js';
@@ -103,8 +104,8 @@ addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to
 // The current book and the reading time, from the files of the Library.
 async function current() {
   if (!home.open || !home.dirs.library) return drawBook(null);
-  const folder = await partFolder(home.handle, 'library');
-  // The settings of the reader are in the Library folder.
+  const folder = await libraryRoot(home.handle);
+  // The settings of the reader are with the data of the Library.
   prefs.load(folder).catch(console.warn);
   const { book, seconds, next } = await reading(folder);
   drawTrackers(seconds);

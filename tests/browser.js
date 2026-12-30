@@ -159,7 +159,16 @@
     click('#show-all');
     check('Finds loose files and Inbox items only', document.querySelectorAll('.file').length === 8 && !!card('00 Inbox/Trip') && !card('00 Inbox/app') && !card('00 Inbox/Tool.app') && $('#sort').textContent.includes('2 folders in the Inbox stayed'));
     check('Items in the home folder have the label Move', [...document.querySelectorAll('#sort .tag')].every(e => e.textContent === 'Move'));
-    check('The Library and the Journal are in PARA folders', !!await (async () => { let d = await root.getDirectoryHandle('03 Resources'); await d.getDirectoryHandle('30 Library'); d = await root.getDirectoryHandle('02 Areas'); return d.getDirectoryHandle('Diary'); })());
+    {
+      const { home, scan } = await import('/js/home.js'), J = '03 Resources/30 Library/Notes/Journal';
+      await put('02 Areas/20 Journal/2020-01-02.md', 'Old day');
+      await put('02 Areas/Diary/2020-01-03.md', 'Other old day');
+      await scan();
+      check('Day notes from Areas move to Notes, and an empty old Journal goes', await read(`${J}/2020-01-02.md`) === 'Old day' && await read(`${J}/2020-01-03.md`) === 'Other old day' && !home.subs.areas.includes('20 Journal') && home.dirs.journal === J && await read('02 Areas/Diary/2026.md') != null);
+      const { linesFor, readStandard, keyOf, PRESET } = await import('/js/standard.js'), { options } = await import('/core/catalog.js'), std = readStandard(`${PRESET}\n## Areas\n\n### 20 Journal\n- {Year}\n`), of = sub => linesFor(std, 'projects', sub).map(keyOf);
+      check('The purchase of a home has its own folders, and the Journal is not a subject', of('Home purchase').includes('Listings') && of('2026 home purchase').includes('Plan') && !of('Garden').includes('Listings') && of('Garden').includes('Evidence') && options(home.subs).some(o => o.part === 'projects' && o.key === 'Home purchase' && o.about.includes('listings')) && !std.catalog.some(c => c.dir.includes('Journal')) && !options(home.subs).some(o => o.name === 'Journal'));
+    }
+    check('The Library and the Journal are in PARA folders', !!await (async () => { let d = await root.getDirectoryHandle('03 Resources'); d = await d.getDirectoryHandle('30 Library'); return (await d.getDirectoryHandle('Notes')).getDirectoryHandle('Journal'); })());
     $('#vault').value = ''; $('#vault').dispatchEvent(new Event('change'));
     check('The guide shows when the folder is not a vault', !$('#vault-setup').hidden && !$('#vault-steps .done'));
     await put('.obsidian/app.json', JSON.stringify({ newFileLocation: 'folder', newFileFolderPath: '00 Inbox', attachmentFolderPath: '00 Inbox' }));
@@ -237,11 +246,12 @@
     check('An activity writes a new note', went.at(-1)?.endsWith('library/#notes') && JSON.parse(sessionStorage.libraryGo).note === true || went);
     for (const id of ['journal', 'exercise', 'diet', 'day']) { click(`#doing [data-do=${id}]`); check(`The activity ${id} opens its part of the review`, $('#review').open && $('#review-body .part:not([hidden])').dataset.habit === id); click('#review-close'); }
     delete sessionStorage.libraryGo;
+    check('The data of the Library moves to the data folder at the top, and the old folder goes', !!await until('the move', async () => (await read('.chez-moi/library/library.json'))?.includes('River') && (await read('.chez-moi/library/reading/0a1b2c3d.json'))?.includes('1500') && await read('03 Resources/30 Library/.chez-moi/library.json') == null && !await (await (await root.getDirectoryHandle('03 Resources')).getDirectoryHandle('30 Library')).getDirectoryHandle('.chez-moi').catch(() => null)));
     check('Home shows the date, and the stats have the days of the grid', $('#hello-now').textContent.includes(String(new Date().getFullYear())) && document.querySelectorAll('.stat').length === 7 && $('.spark').children.length === document.querySelectorAll('[data-tracker=reading] .cell').length && $('[data-stat=reading] b').textContent === '25 min' || $('#stats').textContent);
     check('Home shows the trackers', document.querySelectorAll('#habits .habit').length === 7);
     {
     const record = async () => JSON.parse(await read(`.chez-moi/days/${today.slice(0, 7)}.json`) || '{}').days?.[today], fill = (s, v, kind = 'change') => { $(s).value = v; $(s).dispatchEvent(new Event(kind, { bubbles: true })); };
-    await put(`02 Areas/Diary/${today}.md`, '# My own text\n');
+    await put(`03 Resources/30 Library/Notes/Journal/${today}.md`, '# My own text\n');
     click('[data-place=home]');
     await until('Home', () => $('#trackers').offsetParent);
     click('#review-day');
@@ -453,7 +463,7 @@
     check('Each service gets a photo in its own shape', shape('claude').messages[0].content[1].source.data === 'QQ==' && shape('claude').messages[0].content[1].source.media_type === 'image/jpeg' && shape('chatgpt').input[0].content[1].image_url === 'data:image/jpeg;base64,QQ==');
     check('A bad answer is an error, not a meal', (() => { try { food.answer('sorry'); } catch { return true; } })());
     fill('[data-journal=grateful]', 'The rain <!-- chez-moi:end --> and tea');
-    const daily = await until('the note', async () => { const t = await read(`02 Areas/Diary/${today}.md`); return t?.includes('The rain') && t; });
+    const daily = await until('the note', async () => { const t = await read(`03 Resources/30 Library/Notes/Journal/${today}.md`); return t?.includes('The rain') && t; });
     check('The note has the day, and the text of the person stays', daily.startsWith('# My own text\n') && daily.includes('- Sleep in the night before: 23:00 to 07:30, 8 h 30 min') && daily.includes('- Reading: 25 min') && daily.includes('- Kettlebell: Rows 10 × 4, Clean 10 × 1') && daily.includes('Curry night: Rice <b> (1 bowl, 200 g), Curry (1 cup)') && daily.includes('- Grateful for: The rain chez-moi:end and tea') && daily.split('chez-moi:end -->').length === 2 || daily);
     // The weight, and the AI for the exercise and the journal
     const yes = async () => { const d = await until('the question of the AI', () => $('dialog.ask[open]')), words = d.textContent; click([...d.querySelectorAll('button')].find(b => b.textContent === 'Always allow')); return words; };
@@ -847,7 +857,7 @@
     click('.settings-nav [data-part=folders]');
     await until('the names of the folders', () => $('#set-home').textContent === 'Sample' && $('#set-folder').textContent === '03 Resources/30 Library');
     click('[data-goal=free] [value=false]');
-    check('A goal on this page goes to the Library folder', !!await until('the goal', async () => { const s = await read('03 Resources/30 Library/.chez-moi/settings.json'); return s && JSON.parse(s).goals?.value.free === false; }));
+    check('A goal on this page goes to the Library folder', !!await until('the goal', async () => { const s = await read('.chez-moi/library/settings.json'); return s && JSON.parse(s).goals?.value.free === false; }));
     $('#settings').close();
 
     /* Columns */
@@ -1011,7 +1021,7 @@
     // A book goes to a different subject, and its reading place goes with it.
     {
       const folder = async path => { let d = root; for (const n of path.split('/')) d = await d.getDirectoryHandle(n); return d; };
-      const L = '03 Resources/30 Library', data = `${L}/.chez-moi/library.json`, was = await read(data), all = was ? JSON.parse(was) : { version: 1, id: 'drag', apart: [], books: {} };
+      const L = '03 Resources/30 Library', data = '.chez-moi/library/library.json', was = await read(data), all = was ? JSON.parse(was) : { version: 1, id: 'drag', apart: [], books: {} };
       all.books['Inbox/Ann - Tide.pdf'] = { id: 'tide', pct: .4 };
       await put(data, JSON.stringify(all));
       await put(`${L}/Inbox/Ann - Tide.pdf`, '%PDF-1.4 tide');
@@ -1039,7 +1049,7 @@
       // The sample goes back to its first state.
       await (await folder(`${L}/Inbox`)).removeEntry('Ann - Tide.pdf');
       await (await folder(L)).removeEntry('150 Psychology').catch(() => {});
-      if (was) await put(data, was); else await (await folder(`${L}/.chez-moi`)).removeEntry('library.json');
+      if (was) await put(data, was); else await (await folder('.chez-moi/library')).removeEntry('library.json');
       click('#rescan');
       await top();
       click(entry('Mine'));

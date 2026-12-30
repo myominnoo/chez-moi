@@ -1,7 +1,7 @@
 // The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
 // file moves. Thus the history is correct also when the window closes during the work.
 import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
-import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome } from '../core/folders.js';
+import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome, plain } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
 import { clean, deep, rename, useNames } from './naming.js';
@@ -138,10 +138,23 @@ export const addGuide = name => alone(async () => {
 });
 // The folders in one subject, as paths that start in it.
 export const inside = (part, sub) => { const at = `${join(home.dirs[part], sub)}/`; return home.tree.filter(p => p.startsWith(at)).map(p => p.slice(at.length)); };
+// The Journal was in Areas before version 0.32.0. Its day notes go to the Journal in Notes. All other files stay in their place.
+const oldJournal = dirs => navigator.locks.request('chez-moi-note', async () => {
+  if (!dirs.areas || !dirs.journal) return;
+  const areas = await dirAt(home.handle, dirs.areas);
+  for (const dir of await list(areas)) if (dir.kind === 'directory' && ['journal', 'diary', 'daily notes'].includes(plain(dir.name))) {
+    const all = await list(dir), days = all.filter(e => e.kind === 'file' && /^\d{4}-\d\d-\d\d\.md$/.test(e.name));
+    for (const e of days) await move(home.handle, join(dirs.areas, dir.name, e.name), await free(home.handle, join(dirs.journal, e.name)));
+    if (!all.every(e => days.includes(e) || e.name === '.DS_Store')) continue;
+    await dir.removeEntry('.DS_Store').catch(() => {});
+    await areas.removeEntry(dir.name).catch(() => {});
+  }
+});
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
 export async function scan() {
   const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
   const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), faces: await readJSON(home.handle, FACES).catch(() => null) || {}, repos: 0, inboxDirs: 0, full: false, vault: null };
+  await oldJournal(next.dirs).catch(e => console.warn('Journal', e));
   next.guides = await guides(next.dirs.areas);
   next.vault = await vaultState(home.handle, next.dirs.inbox);
   const known = Object.values(next.dirs);

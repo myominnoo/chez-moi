@@ -1,12 +1,13 @@
 // The catalog of PARA folders. Each folder has a number, as the subjects in the Library have. An AI model selects a
-// name from this list, and the app adds the number and makes the path. Thus a model cannot make up a folder. Areas are 20 to 29, and Resources are 30 to 39.
+// name from this list, and the app adds the number and makes the path. Thus a model cannot make up a folder. Areas are 21 to 29, and Resources are 30 to 39.
 import { PARTS, plain } from './folders.js';
 // This is the usual catalog. The person can change it in the folder standard (js/standard.js).
 export const USUAL = [
-  { code: '20', part: 'areas', name: 'Journal', about: 'diary entries and daily notes', words: /\b(diary|journal)\b/i },
+  // A project has no number.
+  { code: 'Home purchase', part: 'projects', name: 'Home purchase', dir: 'Home purchase', about: 'the search for a home to buy: listings, visits, offers, inspections, mortgage application, closing' },
   { code: '21', part: 'areas', name: 'Health', about: 'your medical records, test results, exercise, diet, sleep', words: /\b(medical|prescription|vaccin\w*|dentist|doctor|hospital|blood test|workout|x-?ray)\b/i },
-  { code: '22', part: 'areas', name: 'Money', about: 'bank statements, tax, bills, receipts, invoices, insurance', words: /\b(invoice|receipt|bank|tax|bill|payslip|salary|budget|insurance|mortgage)\b/i },
-  { code: '23', part: 'areas', name: 'Home', about: 'rent, lease, repairs, furniture, appliances, car', words: /\b(lease|rent|rental|apartment|landlord)\b/i },
+  { code: '22', part: 'areas', name: 'Money', about: 'bank statements, tax, bills, receipts, invoices, insurance', words: /\b(invoice|receipt|bank|tax|bill|payslip|salary|budget|insurance)\b/i },
+  { code: '23', part: 'areas', name: 'Home', about: 'rent, lease, documents of a home that you own, repairs, furniture, appliances, car', words: /\b(lease|rent|rental|apartment|landlord|mortgage)\b/i },
   { code: '24', part: 'areas', name: 'People', about: 'family, friends, letters, birthdays, pets', words: /\b(birthday|wedding|family)\b/i },
   { code: '25', part: 'areas', name: 'Work', about: 'employment, CV, job contract, meeting notes', words: /\b(cv|resume|cover letter|employment|job)\b/i },
   { code: '26', part: 'areas', name: 'Learning', about: 'courses, class notes, homework, exams', words: /\b(course|homework|lecture|exam|syllabus|lesson)\b/i },
@@ -31,6 +32,10 @@ export let CATALOG = USUAL;
 // A part without subjects gets the usual ones. The Library is always there, and each number is used one time.
 function build(own) {
   const out = [], used = new Set([LIBRARY.code]), seen = new Set([LIBRARY.name.toLowerCase()]);
+  for (const { part, dir, about } of own) if (part === 'projects' && !seen.has(`${part}/${dir.toLowerCase()}`)) {
+    seen.add(`${part}/${dir.toLowerCase()}`);
+    out.push(USUAL.find(c => c.part === part && c.dir === dir && c.about === about) || { code: dir, part, name: dir, dir, about, own: true });
+  }
   for (const part of ['areas', 'resources']) {
     const mine = own.filter(o => o.part === part);
     if (part === 'resources') out.push(LIBRARY);

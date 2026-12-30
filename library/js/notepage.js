@@ -28,6 +28,8 @@ const TOOLS = [
   ['link', 'Link to a note or a book', 'Mod+K', a => around(a, '[[', ']]')], ['globe', 'Link to a web page', '', web], ['superscript', 'Footnote', '', footnote], ['table', 'Table', '', a => block(a, '| Name | Value |\n| --- | --- |\n|  |  |', 2, 6)], ['separator-horizontal', 'Line between two parts', '', a => block(a, '---')],
 ];
 const DAY = /^\d{4}-\d\d-\d\d$/;
+// The name of a day is its file in the Journal. The review of Home shows it.
+const isDay = (target, got) => !!target && DAY.test(nameOf(target)) && (!got || got.note?.dir === 'Journal');
 const LEVELS = [['1', 'Heading 1'], ['2', 'Heading 2'], ['3', 'Heading 3'], ['', 'Usual text']].map(([value, name]) => ({ value, name }));
 // With Shift, the character of a key is different on each keyboard, so the app looks at the place of the key.
 const wayOf = e => `Mod+${e.shiftKey ? 'Shift+' : ''}${(e.shiftKey ? { Digit1: '1', Digit7: '7', Digit8: '8', Digit9: '9', Period: '.' }[e.code] : '') || named(e).toUpperCase()}`;
@@ -198,11 +200,10 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   // Follows a link of a note: to a note, to a book, or to the choices for a name that is not there.
   function follow(target, part, at) {
     const got = target ? book.resolve(target, cur.path) : { note: { path: cur.path } };
+    if (isDay(target, got)) { sessionStorage.homeDay = nameOf(target); return void flush().then(() => visit('../')); }
     if (got?.book) return openBook(got.book.path);
     if (got) return open(got.note.path).then(() => part && jump(part.slice(1))).catch(trouble);
     const name = nameOf(target);
-    // The name of a day is its file in the Journal. The review of Home shows it.
-    if (DAY.test(name)) { sessionStorage.homeDay = name; return void flush().then(() => visit('../')); }
     menu(at, { label: target, options: [{ value: 'new', icon: 'file-plus', name: 'Create this note', hint: `“${clean(name)}”` }, { value: 'open', icon: 'external-link', name: 'Look in Obsidian', hint: 'It can be in a different folder' }], onPick: v => v === 'new' ? add(name).catch(trouble) : obsidian(target) });
   }
   // Each view releases its own pictures.
@@ -219,7 +220,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   const how = {
     link(target, part) {
       const a = el('button', 'to-note'), got = target ? book.resolve(target, cur.path) : { note: cur };
-      if (!got && DAY.test(nameOf(target))) { a.prepend(sign('clock')); a.title = 'Open this day'; }
+      if (isDay(target, got)) { a.prepend(sign('clock')); a.title = 'Open this day'; }
       else if (!got) { a.classList.add('missing'); a.title = 'This note is not in the Library'; }
       if (got?.book) a.prepend(sign('book-text'));
       a.onclick = () => follow(target, part, a);

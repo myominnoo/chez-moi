@@ -1,4 +1,4 @@
-// The preferences for reading and AI. They live in the Library folder (.chez-moi/settings.json) so they follow it to another computer.
+// The preferences for reading and AI. They live in the home folder (.chez-moi/library/settings.json) so they follow it to another computer.
 // This browser keeps a copy, because the page needs them before it may read the folder. API keys are never written here.
 import { readJSON, write } from './disk.js';
 const FILE = '.chez-moi/settings.json',
@@ -38,7 +38,7 @@ export async function push() {
     console.warn(e);
   }
 }
-// Called with the Library folder when it opens. The newer of the two copies wins.
+// Called with the view of the Library folder (library/js/root.js) when it opens. The newer of the two copies wins.
 export async function load(handle) {
   dir = handle;
   if (!dir) return;

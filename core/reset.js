@@ -3,7 +3,8 @@
 import { ask } from '../lib/shared-ui/js/index.js';
 import { count } from './dom.js';
 import { find, write } from './disk.js';
-import { allow, homeFolder, partFolder } from './folders.js';
+import { allow, homeFolder } from './folders.js';
+import { libraryRoot } from '../library/js/root.js';
 import * as prefs from './prefs.js';
 const FILE = '.chez-moi/settings.json';
 
@@ -20,7 +21,7 @@ export async function reset() {
   })) return;
   if (home) {
     if (!await allow(home)) throw new Error('The app needs permission for the home folder to save your last changes. Nothing was removed.');
-    const dir = await partFolder(home, 'library').catch(e => { if (e.name === 'NotFoundError') return null; throw e; });
+    const dir = await libraryRoot(home);
     if (dir) {
       // The last reading place and the last minutes can be only in the browser.
       const [vault, time] = await Promise.all([import('../library/js/vault.js'), import('../library/js/time.js')]);

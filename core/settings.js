@@ -28,7 +28,7 @@ export function initSettings({ library, change, ai, before }) {
     $('#set-dir').hidden = how === 'unsupported' || !!name && how !== 'prompt';
     $('#set-dir span').textContent = how === 'prompt' ? 'Allow' : 'Set up folders';
     $('#set-saved').textContent = {
-      granted: 'The app saves highlights and notes as a Markdown file beside each book. Reading places and settings are in the .chez-moi folder there.',
+      granted: 'The app saves highlights and notes as a Markdown file beside each book. Reading places and settings are in the .chez-moi folder of your home folder.',
       prompt: 'The app saves notes beside each book. The browser asks you to allow the folder again before the app can save.',
       none: 'Create the folders to write notes. Each book gets its own Markdown file.',
       unsupported: 'This browser cannot save files in a folder. Use Chrome or Edge on a computer to keep notes.',

@@ -40,7 +40,11 @@ def read(text):
             head, name = plain(h[2]), ''
             part = head if head in TOPS else None
             if part: out.setdefault(part, {})
-        elif h: name = clean(h[2]) if part else ''; part and part != 'projects' and out[part].setdefault(name, [])
+        elif h:
+            name = clean(h[2]) if part else ''
+            # The Journal was a subject before version 0.32.0. Now it is in Notes.
+            if part == 'areas' and plain(name) == 'journal': name = ''
+            if name: out[part].setdefault(name, [])
         elif item and head == 'remembered folders' and '=' in item[1]:
             k, _, v = item[1].rpartition('='); known.append((k.strip(), '/'.join(filter(None, map(clean, v.split('/'))))))
         elif item and part and (name or part == 'projects') and parts(item[1]): out[part].setdefault(name, []).append(parts(item[1]))
@@ -96,15 +100,15 @@ def place(root, files):
         name, subject, said = str(f.get('name') or ''), str(f.get('subject') or ''), str(f.get('type') or '')
         about = [str(f.get('about') or ''), *map(str, f.get('names') or [])]
         told = next((v for k, v in reversed(known) if any(fold(k) == fold(a) for a in about if a)), None)
-        find = lambda want: next(((p, s) for p in ('areas', 'resources') for s in standard.get(p, {}) if same(s, want)), None) or next((('projects', d.split('/')[1]) for d in have if d.startswith(tops['projects'] + '/') and d.count('/') == 1 and same(d.split('/')[1], want)), None)
+        find = lambda want: next(((p, s) for p in ('projects', 'areas', 'resources') for s in standard.get(p, {}) if s and same(s, want)), None) or next((('projects', d.split('/')[1]) for d in have if d.startswith(tops['projects'] + '/') and d.count('/') == 1 and same(d.split('/')[1], want)), None)
         if told and find(told.split('/')[0]):
             part, sub = find(told.split('/')[0]); out.append({'name': name, 'folder': '/'.join([tops[part], sub, *told.split('/')[1:]]), 'why': 'The person selected this folder before.'}); continue
         hit = find(subject)
-        if not hit: out.append({'name': name, 'ask': 'Which subject is correct?', 'choices': [s for p in ('areas', 'resources') for s in standard.get(p, {})]}); continue
+        if not hit: out.append({'name': name, 'ask': 'Which subject is correct?', 'choices': [s for p in ('projects', 'areas', 'resources') for s in standard.get(p, {}) if s]}); continue
         part, sub = hit
         sub = next((d.split('/')[1] for d in have if d.startswith(tops[part] + '/') and d.count('/') == 1 and same(d.split('/')[1], sub)), sub)
         at = f'{tops[part]}/{sub}/'
-        inside, lines = [d[len(at):] for d in have if d.startswith(at)], standard[part].get('' if part == 'projects' else hit[1], [])
+        inside, lines = [d[len(at):] for d in have if d.startswith(at)], standard[part].get(hit[1]) or (standard[part].get('', []) if part == 'projects' else [])
         line = next((l for l in lines if fold(key(l)) == fold(said) or l[0][0] == 'text' and same(l[0][1], said)), None)
         related = [d for d in have if d.count('/') > 1 and any(len(words(a)) > 1 and fold(d.split('/')[-1]) == fold(a) for a in about)]
         if not line: out.append({'name': name, 'ask': f'Which type in {sub} is correct?', 'choices': [key(l) for l in lines], **({'related': related} if related else {})}); continue

@@ -1,5 +1,5 @@
 // How long each book was read, by day. Seconds count only while a book is in front and the reader is doing something.
-// It is kept in the books folder, in .chez-moi/reading. Each computer writes only its own file there, so two of them sharing the
+// It is kept in the home folder, in .chez-moi/library/reading. Each computer writes only its own file there, so two of them sharing the
 // folder cannot overwrite each other. Without a folder it stays in this browser until there is one.
 import * as store from './store.js';
 import { vault, read, edit, names } from './vault.js';

@@ -29,12 +29,13 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - There is one archive: `99 Archive`. Books go to `99 Archive/Library`, and notes to `99 Archive/Notes`. The code of the Library sees the first one as `Archive/…` (`library/js/root.js`). An old `Archive` folder in the Library moves there by itself, file by file, and the app removes only empty folders.
 - Only the Library sorts books. Other parts put books in `03 Resources/30 Library/Inbox`.
 - The home folder is also the Obsidian vault. Notes stay beside the files of the same subject. The user has Obsidian only on a Mac, so sync to a phone is not a problem.
-- The Library and Obsidian are not PARA parts. The Library is a folder in Resources. The Journal, `02 Areas/20 Journal`, has one note for each day.
+- The Library and Obsidian are not PARA parts. The Library is a folder in Resources. The Journal, `03 Resources/30 Library/Notes/Journal`, has one note for each day. Version 0.32.0 moves the day notes from the old folder in Areas.
+- A project in the standard can have its own folders, for example `01 Projects/Home purchase`. After the purchase, the documents to keep go to `02 Areas/23 Home`.
 - An online AI model is used only after the person selects it. The model and the keys are the same in all parts.
 - The app does not use the PARA folders in Google Drive. The user selects one home folder.
 - AI is a local model, Claude Code or Codex through the bridge (`localhost:8330`), or Claude or ChatGPT with an API key.
 - The app never deletes a file and never replaces a file. The user approves each move and can undo it.
-- Data about the folder stays in `.chez-moi/` in the home folder. Data about books stays in `.chez-moi/` in the Library folder.
+- Data about the folder stays in `.chez-moi/` in the home folder. Data about books stays in `.chez-moi/library/`. Version 0.32.0 moves it from the old folder in the Library (`library/js/root.js`).
 - The app can read notes and reading data that Quire wrote. It copies the data from `.quire/` the first time, and the old folder stays.
 
 ## Home, Folders, and the + button
@@ -167,7 +168,7 @@ A web page cannot open a Mac app, so the bridge does it. Browse has the buttons 
 
 ## Settings
 
-All pages have the same Settings window. `core/window.js` has its HTML, and `core/settings.js` opens it. The preferences for reading and AI are in `.chez-moi/settings.json` in the Library folder. The newer copy is used.
+All pages have the same Settings window. `core/window.js` has its HTML, and `core/settings.js` opens it. The preferences for reading and AI are in `.chez-moi/library/settings.json` in the home folder. The newer copy is used.
 
 The usual text size is 20, the usual line height is 1.6, and the usual writing style is Plain English. The AI part shows the state of each connection.
 
@@ -324,7 +325,8 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] Reading: the time of today, the goal, the streak, and the week, on Home
 - [x] One thing I am grateful for, one meaningful moment, one lesson learned
 - [x] Streaks, and a view of each month
-- [x] Write each day to an Obsidian note in `02 Areas/20 Journal`
+- [x] Write each day to an Obsidian note in the Journal
+- [x] Keep all data of the app in one folder, put the Journal in Notes, and add the purchase of a home to the standard
 
 ## Part 3: Day manager
 

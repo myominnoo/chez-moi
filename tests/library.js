@@ -46,7 +46,9 @@ async function paths(dir = books, at = '') {
   return out.sort();
 }
 const read = async path => {
-  let at = books;
+  // The data of the Library is in the data folder at the top of the home folder.
+  let at = path.startsWith('.chez-moi/') ? home : books;
+  path = path.replace(/^\.chez-moi\//, '.chez-moi/library/');
   for (const p of path.split('/').slice(0, -1)) at = await at.getDirectoryHandle(p);
   return (await (await at.getFileHandle(path.split('/').pop())).getFile()).text();
 };
@@ -969,13 +971,13 @@ if (!sessionStorage.ready) {
       await check('a different home folder gives a different library', async () => {
         const id = JSON.parse(await read('.chez-moi/library.json')).id, frame = document.createElement('iframe');
         localStorage[`libraryWaiting-${id}`] = JSON.stringify({ '550 Earth/River.pdf': { pct: .9 } });
-        const other = await dirAt(await homeAt('Other'), '03 Resources/30 Library', true);
+        await dirAt(await homeAt('Other'), '03 Resources/30 Library', true);
         await setHome(await homeAt('Other'));
         frame.src = './';
         frame.style.cssText = 'width:1200px;height:800px';
         document.body.append(frame);
         await until(() => /^0 books/.test(frame.contentDocument?.querySelector('#folder-info')?.textContent), 'the other library', 15000);
-        const data = await (await (await (await other.getDirectoryHandle('.chez-moi')).getFileHandle('library.json')).getFile()).text();
+        const data = await (await (await (await dirAt(await homeAt('Other'), '.chez-moi/library')).getFileHandle('library.json')).getFile()).text();
         return !data.includes('River') && JSON.parse(data).id !== id && !!localStorage[`libraryWaiting-${id}`];
       });
     }

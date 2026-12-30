@@ -8,8 +8,8 @@ import { clean, DATES, USUAL as NAMES } from './naming.js';
 export const FILE = 'Folder standard.md';
 // The most levels, with "02 Areas" as the first one.
 export const LEVELS = 6;
-// The fingerprints of the texts that versions 0.21.0 and 0.22.0 wrote. The app replaces the file only if the person did not change it.
-export const BEFORE = ['c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237', '886ece2843872412a78643ca365500a255acbb10c24148d1c7f4036a8c999d0b'];
+// The fingerprints of the texts that earlier versions wrote. The app replaces the file only if the person did not change it.
+export const BEFORE = ['223999c5e8de904bdd55e47e44c0eb53e75fd7d1cf2ac4a53afdf600e3f9cd36', 'c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237', '886ece2843872412a78643ca365500a255acbb10c24148d1c7f4036a8c999d0b'];
 // How each AI selects a folder. A file without the part "Sorting" gets these rules. last: the folders that are only for files without a specific subject.
 const SORTING = {
   rules: [
@@ -36,6 +36,7 @@ How to write a subject:
 - The line below it tells the AI what goes there.
 - You can add a subject, or remove one. Use each number one time. The number 30 is for the Library.
 - If you remove a subject here, its folder and its files stay.
+- The Journal is not a subject. The app writes one note for each day in Notes / Journal, in the Library.
 
 How to write a line:
 
@@ -82,16 +83,26 @@ You can change the values and the rules:
 
 ## Projects
 
+A project has a goal and an end. Each project can have these folders:
+
 - Plan
 - Forms
 - Evidence
 - Letters / {Organization}
 - Final
 
-## Areas
+A project with a name below has its own folders. When it ends, move the documents that you keep to an area. Then move the project to the Archive.
 
-### 20 Journal
-- {Year}
+### Home purchase
+- Plan
+- Listings / {Address}
+- Visits / {Address}
+- Offers / {Address}
+- Inspections / {Address}
+- Mortgage application / {Bank}
+- Closing / {Address}
+
+## Areas
 
 ### 21 Health
 - Doctors / {Clinic} / {Year}
@@ -113,6 +124,9 @@ You can change the values and the rules:
 
 ### 23 Home
 - Lease / {Address} / {Year}
+- Purchase / {Address}
+- Mortgage / {Bank} / {Year}
+- Property tax / {Year}
 - Repairs / {Year}
 - Furniture and devices / {Item}
 - Car / {Year}
@@ -183,7 +197,7 @@ You can change the values and the rules:
 ## ${MEMORY}
 
 When you change a suggestion, the app writes the name and your folder here. It uses that folder for the next related file. You can change or remove a line.
-`.replace(/^### (\d\d) .+$/gm, (line, code) => `${line}\n${USUAL.find(c => c.code === code).about}\n`);
+`.replace(/^### (.+)$/gm, (line, name) => `${line}\n${USUAL.find(c => dirName(c) === name).about}\n`);
 
 // "22 Money" and "Money" are equal, but "2025" and "2026" are not.
 export const same = (a, b) => fold(a) === fold(b) || !!plain(fold(a)) && plain(fold(a)) === plain(fold(b));
@@ -212,8 +226,10 @@ export function readStandard(text) {
       if (part) out[part] = { ...out[part] };
     } else if (h) {
       name = part ? clean(h[2], 60) : '';
+      // The Journal was a subject before version 0.32.0. Now it is in Notes.
+      if (part === 'areas' && plain(name) === 'journal') name = '';
       now = null;
-      if (name && part !== 'projects') { out.catalog.push(now = { part, dir: name, about: '' }); out[part][name] ??= []; }
+      if (name) { out.catalog.push(now = { part, dir: name, about: '' }); out[part][name] ??= []; }
     } else if (item && files) {
       const v = /^([\p{L} ]+):\s*(.+)$/u.exec(item[2]), key = !item[1] && VALUES[v?.[1].trim().toLowerCase()];
       if (key) out.names[key] = v[2].replace(/`/g, '').trim();
@@ -245,7 +261,7 @@ export const isLast = (standard, sub, line) => (standard?.sorting?.last || SORTI
 // The lines for one folder of the second level. A folder that the file does not have gets the folders that are in it now.
 export function linesFor(standard, part, sub, inside = []) {
   if (part === 'library' || !sub) return [];
-  if (part === 'projects') return standard.projects?.[''] || [];
+  if (part === 'projects') { const all = standard.projects || {}, hit = Object.keys(all).find(n => n && same(n, sub)); return hit && all[hit].length ? all[hit] : all[''] || []; }
   const all = standard[part] || {}, code = /^\d+(?=\s)/.exec(sub)?.[0], hit = Object.keys(all).find(n => code && n.startsWith(`${code} `)) || Object.keys(all).find(n => same(n, sub));
   return hit && all[hit].length ? all[hit] : inside.filter(p => !/(^|\/)(19|20)\d\d(\/|$)/.test(p)).slice(0, 40).map(p => p.split('/').slice(0, LEVELS - 2).map(text => ({ text })));
 }

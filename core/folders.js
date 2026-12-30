@@ -2,7 +2,8 @@
 import { database, values } from './db.js';
 import { dirAt, join } from './disk.js';
 export const INBOX = { id: 'inbox', name: 'Inbox', dir: '00 Inbox', icon: 'inbox', hue: 250, about: 'New files that wait for a folder', also: [] };
-const JOURNAL = { id: 'journal', in: 'areas', name: 'Journal', dir: '20 Journal', icon: 'notebook-pen', about: 'One note for each day', also: ['daily notes', 'diary'] };
+// The Journal is a folder of the notes. The app knows its place, so a scan does not look for its name.
+const JOURNAL = { id: 'journal', in: 'library', name: 'Journal', dir: 'Notes/Journal', set: true, icon: 'notebook-pen', about: 'One note for each day', also: [] };
 // The Library is a folder in Resources. It is a part of its own, because only the Library sorts books.
 export const PARTS = [
   { id: 'projects', name: 'Projects', dir: '01 Projects', icon: 'target', hue: 35, about: 'Work with a goal and an end date', also: ['project'] },
@@ -11,7 +12,7 @@ export const PARTS = [
   { id: 'library', in: 'resources', name: 'Library', dir: '30 Library', icon: 'library', about: 'All books', also: ['books', 'book library'] },
   { id: 'archive', name: 'Archive', dir: '99 Archive', icon: 'archive', hue: 300, gray: true, about: 'Completed or inactive items', also: ['archives'] },
 ];
-export const ALL = [INBOX, ...PARTS.slice(0, 2), JOURNAL, ...PARTS.slice(2)];
+export const ALL = [INBOX, ...PARTS.slice(0, 4), JOURNAL, ...PARTS.slice(4)];
 // Each PARA folder has a color, and the folders in it have the same color. The Archive is gray, because its items are not active.
 export const partOf = id => ALL.find(p => p.id === id);
 
@@ -24,6 +25,7 @@ export async function locate(handle) {
   for (const p of ALL) {
     if (p.in && !out[p.in]) continue;
     const at = p.in ? out[p.in] : '';
+    if (p.set) { out[p.id] = join(at, p.dir); continue; }
     if (!lists[at]) {
       lists[at] = [];
       for await (const e of (await dirAt(handle, at)).values()) if (e.kind === 'directory') lists[at].push(e.name);
@@ -35,7 +37,7 @@ export async function locate(handle) {
 }
 export async function createAll(handle) {
   const have = await locate(handle);
-  for (const p of ALL) if (!have[p.id]) await dirAt(handle, have[p.id] = join(p.in ? have[p.in] : '', p.dir), true);
+  for (const p of ALL) if (!have[p.id] || p.set) await dirAt(handle, have[p.id] = join(p.in ? have[p.in] : '', p.dir), true);
 }
 
 // The Library has an Inbox of its own. It gives each book a name and a subject, so other parts only put books there.
@@ -69,8 +71,3 @@ export const onHome = fn => news?.addEventListener('message', e => { if (e.data 
 // Permission for the home folder is also permission for the folders in it. Call allow() from a click.
 export const allowed = async h => !!h && await h.queryPermission(RW) === 'granted';
 export const allow = async h => await allowed(h) || !!h && await h.requestPermission(RW) === 'granted';
-// The preset folder in the home folder, or null when it is not there.
-export async function partFolder(handle, id) {
-  const path = (await locate(handle))[id];
-  return path ? dirAt(handle, path) : null;
-}

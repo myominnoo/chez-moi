@@ -18,7 +18,8 @@ export async function notes() {
   async function walk(dir, at) {
     for await (const h of dir.values()) {
       if (h.name.startsWith('.')) continue;
-      if (h.kind === 'directory') await walk(h, join(at, h.name));
+      // The files of the days are not notes of a block.
+      if (h.kind === 'directory') { if (join(at, h.name) !== home.dirs.journal) await walk(h, join(at, h.name)); }
       else if (MD.test(h.name)) out.push(join(at, h.name));
     }
   }

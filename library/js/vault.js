@@ -1,4 +1,4 @@
-// What Chez Moi knows about the books in the reader's folder, kept in that folder as plain files under ".chez-moi":
+// What Chez Moi knows about the books, kept as plain files in the home folder, in ".chez-moi/library" (root.js gives this place):
 //   library.json   details, reading place and progress of each book, by path
 //   history.json   every rename and move, so it can be undone
 //   reading/       how long each book was read, one file for each computer (time.js)
