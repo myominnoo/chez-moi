@@ -1,8 +1,8 @@
 // The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
 // file moves. Thus the history is correct also when the window closes during the work.
 import { count } from '../core/dom.js';
-import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, stemOf, taken, write } from '../core/disk.js';
-import { able, ALL, allow as permit, allowed, createAll, forgetBooks, hidden, homeFolder, INBOX, isBook, isBundle, locate, markBooks, markedBooks, MOST, PARTS, pickHome, plain } from '../core/folders.js';
+import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
+import { able, ALL, allow as permit, allowed, createAll, forgetBooks, hidden, homeFolder, INBOX, isBook, isBundle, locate, markBooks, markedBooks, PARTS, pickHome, plain } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
 import { clean, deep, rename, useNames } from './naming.js';
@@ -13,13 +13,14 @@ import * as faces from '../core/faces.js';
 import { kindOf, RECIPES } from '../core/written.js';
 import { BEFORE, faults, FILE, MEMORY, PRESET, readStandard } from './standard.js';
 import { GUIDES, guideText, oldGuide } from './guides.js';
+import { list, look, newItems, OWN, whole } from './waiting.js';
 import { writeGuide } from '../core/guidebook.js';
 import { bringNotes } from '../core/notes.js';
 import { allLinks, followMoves, linksTo } from '../core/links.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 // True for a hidden item, and for all items in a hidden folder.
 export const inHidden = path => path.split('/').some(hidden);
-export { hidden, isBundle };
+export { hidden, isBundle, OWN };
 const alone = fn => navigator.locks.request('chez-moi-files', fn);
 
 export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, tree: [], shelves: [], marked: new Set(), standard: {}, faces: {}, guides: [], repos: 0, inboxDirs: 0, full: false, vault: null };
@@ -43,15 +44,6 @@ export async function choose() {
 export const lacking = () => ALL.filter(p => !home.dirs[p.id]);
 export const create = () => alone(() => createAll(home.handle));
 
-async function list(dir) {
-  const out = [];
-  for await (const e of dir.values()) out.push(e);
-  return out.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
-}
-const look = async (h, path) => {
-  const f = await h.getFile();
-  return { path, name: h.name, size: f.size, changed: f.lastModified };
-};
 // The paths of all the files that the scan found.
 export const allPaths = () => [...home.files.map(f => f.path), ...home.waiting.flatMap(f => f.folder ? f.paths.map(p => join(f.path, p)) : [f.path]), ...OWN];
 // The names of the files that notes link to. The AI does not change these names.
@@ -60,36 +52,6 @@ export async function linked() {
 }
 // The notes that link to a file.
 export const backTo = path => linksTo(home.handle, allPaths(), home.dirs, path);
-// The files with the highlights of a book are beside the book, and they move with it. Thus they are not items to sort.
-async function bookNotes(dir, paths) {
-  const stems = new Set(paths.filter(isBook).map(p => fold(join(dirOf(p), stemOf(nameOf(p)))))), out = new Set();
-  for (const p of paths) if (/\.md$/i.test(p) && stems.has(fold(p.replace(/( \((Library|Quire) notes( \d)?\))?\.md$/i, '')))) {
-    const h = await find(dir, p);
-    if (h && /^\ufeff?<!-- (library|quire)-notes /.test(await (await h.getFile()).slice(0, 40).text())) out.add(p);
-  }
-  return out;
-}
-// A folder in the Inbox is one item, and it stays complete. Gives null for a folder that the app must not move.
-// With `empty`, a folder without files is also an item.
-async function whole(dir, path, empty = false) {
-  const files = [], bare = [];
-  async function walk(d, at) {
-    const all = await list(d);
-    if (!all.length) bare.push(at);
-    for (const e of all) {
-      if (e.name === '.git' || files.length > MOST) return false;
-      const p = join(at, e.name);
-      if (e.kind === 'file') files.push(p);
-      else if (isBundle(e.name) || !await walk(e, p)) return false;
-    }
-    return true;
-  }
-  if (isBundle(dir.name) || !await walk(dir, '')) return null;
-  const seen = files.filter(f => !hidden(nameOf(f))), notes = await bookNotes(dir, seen), real = seen.filter(f => !notes.has(f));
-  if (!real.length && !empty) return null;
-  const { size, changed } = real.length ? await look(await find(dir, real[0]), path) : { size: 0, changed: 0 };
-  return { path, name: dir.name, folder: true, size, changed, paths: files, bare, total: real.length, inside: real.slice(0, 15), books: !!real.length && real.every(isBook) };
-}
 // True if the text is from an earlier version, and the person did not change it. The remembered folders are not a change.
 const print = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const usual = async text => BEFORE.includes(await print(text)) || BEFORE.includes(await print(`${split(text)[0].trimEnd()}\n`));
@@ -144,8 +106,6 @@ export const addGuide = name => alone(async () => {
   if (!text.includes(FILE)) await write(home.handle, name, `${text.trimEnd()}\n\n${guideText()}`);
   home.guides = home.guides.filter(n => n !== name);
 });
-// The files at the top that the app uses. All the other files there are loose, and they wait in the list To sort.
-export const OWN = [FILE, ...GUIDES];
 // The folders in one subject, as paths that start in it.
 export const inside = (part, sub) => { const at = `${join(home.dirs[part], sub)}/`; return home.tree.filter(p => p.startsWith(at)).map(p => p.slice(at.length)); };
 // The Journal was in Areas before version 0.32.0. Its day notes go to the Journal in Notes. All other files stay in their place.
@@ -189,23 +149,11 @@ export async function scan(all = true) {
   next.vault = await vaultState(home.handle, next.dirs.inbox);
   const known = Object.values(next.dirs);
   next.others = names.filter(n => !known.includes(n));
-  const wait = async (e, path) => {
-    try { next.waiting.push(await look(e, path)); } catch (x) { if (x.name !== 'NotFoundError') console.warn(path, x); }
-  };
-  for (const e of top) if (e.kind === 'file' && !OWN.includes(e.name) && !hidden(e.name)) await wait(e, e.name);
   if (next.dirs.inbox) {
     await forgetBooks(async p => !await taken(home.handle, p)).catch(console.warn);
     next.marked = await markedBooks();
-    const dir = await home.handle.getDirectoryHandle(next.dirs.inbox), all = await list(dir), notes = await bookNotes(dir, all.filter(e => e.kind === 'file').map(e => e.name));
-    for (const e of all) {
-      if (hidden(e.name) || notes.has(e.name)) continue;
-      const path = join(next.dirs.inbox, e.name);
-      if (e.kind === 'file') { await wait(e, path); continue; }
-      const item = await whole(e, path);
-      if (item) next.waiting.push(item);
-      else next.inboxDirs++;
-    }
   }
+  Object.assign(next, await newItems(home.handle, top, next.dirs.inbox));
   async function walk(dir, path, part) {
     const all = await list(dir);
     if (all.some(e => e.name === '.git')) return void next.repos++;

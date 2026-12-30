@@ -28,7 +28,8 @@ import { initFocus } from './focus.js';
 import * as time from './time.js';
 import { day, span } from '../../core/streak.js';
 import { adder, hand } from '../../core/add.js';
-import { homeFolder, pickHome } from '../../core/folders.js';
+import { allowed, homeFolder, locate, pickHome } from '../../core/folders.js';
+import { waits } from '../../core/side.js';
 import { initCorners } from './corners.js';
 import { initBridge, sharePage, sync } from './bridge.js';
 
@@ -572,7 +573,20 @@ const route = () => {
 addEventListener('hashchange', route);
 
 /* Highlights, notes and AI */
-let chosen = null, pt;
+let chosen = null, pt, recounting = 0;
+// The number of To sort. The scan of the folder and a return to this window can change it.
+function recount() {
+  clearTimeout(recounting);
+  recounting = setTimeout(async () => {
+    try {
+      const root = await homeFolder();
+      if (!await allowed(root) || document.hidden) return;
+      const { list, newItems } = await import('../../js/waiting.js');
+      waits((await newItems(root, await list(root), (await locate(root)).inbox)).waiting.length);
+    } catch (e) { console.warn('To sort', e); }
+  }, 400);
+}
+addEventListener('focus', recount);
 const chapterName = () => $('#chapter').textContent;
 const folder = initFolder({
   toast,
@@ -581,6 +595,7 @@ const folder = initFolder({
   listed: () => {
     setup.refresh();
     library.refresh().catch(fail);
+    recount();
   },
   changed: async () => {
     await moveNotes();

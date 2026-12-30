@@ -268,7 +268,6 @@ function follow() {
 /* Drawing */
 function draw() {
   const on = ready();
-  if (!on) $('#nav-sort').hidden = true;
   $('#folder-info').textContent = home.open ? count(home.files.length + home.waiting.length, 'file') : home.name;
   $('#folder-info').title = home.name;
   $('#rescan').hidden = !home.open;

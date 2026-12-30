@@ -1167,6 +1167,19 @@ if (!sessionStorage.ready) {
         $('#organize').close();
         return same([text.startsWith('1 new book in the Inbox'), rows], [true, false]);
       });
+      await check('the menu always has the line To sort, with the number of the items that wait', async () => {
+        const box = await dirAt(home, '00 Inbox', true), line = $('#nav-sort'), n = () => $('#badge').hidden ? 0 : +$('#badge').textContent;
+        await until(() => n() > 0, 'the number');
+        const was = n(), out = await (await box.getFileHandle('letter.txt', { create: true })).createWritable();
+        await out.write('A letter');
+        await out.close();
+        dispatchEvent(new Event('focus'));
+        await until(() => n() === was + 1, 'one more item');
+        await box.removeEntry('letter.txt');
+        dispatchEvent(new Event('focus'));
+        await until(() => n() === was, 'the first number');
+        return same([line.checkVisibility(), line.getAttribute('href'), +localStorage.chezMoiWaits], [!narrow || line.checkVisibility(), '../#sort', was]);
+      });
       await check('a PDF in the Inbox is a book only when a person adds it as a book', async () => {
         const { markBooks } = await import('../core/folders.js'), box = await dirAt(home, '00 Inbox', true);
         for (const n of ['Letter to the bank.pdf', 'River walks.pdf']) { const w = await (await box.getFileHandle(n, { create: true })).createWritable(); await w.write(await (await fetch('/test/river.pdf')).blob()); await w.close(); }

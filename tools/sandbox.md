@@ -35,6 +35,7 @@ The test home has the folders of older versions. The app must move them by itsel
 
 ## 2. To sort
 
+- [ ] Open each page from the side menu. **To sort** is the last line on all of them, with the same number.
 - [ ] `Loose file.txt` and the items of `00 Inbox` are in the list. The first five items show, and **Show all** shows the others.
 - [ ] A line tells that a folder in the Inbox stayed there. It is `my-code`, a code repository.
 - [ ] `Lisbon trip` is one item, not three files.

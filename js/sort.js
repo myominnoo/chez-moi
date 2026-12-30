@@ -20,6 +20,7 @@ import { clean, deep, rename } from './naming.js';
 import { guess } from './para.js';
 import { button, once, queued, trouble, vacant } from '../core/ui.js';
 import { visit } from '../core/full.js';
+import { waits } from '../core/side.js';
 import { guideText } from './guides.js';
 import { FILE } from './standard.js';
 import { bunch, lesson, reply } from './place.js';
@@ -378,11 +379,7 @@ export async function sorter({ settings, rescan, showFile }) {
   }
   function draw() {
     const box = $('#sort'), list = items();
-    // The line in the menu shows only when there is work, or when its page is open.
-    $('#nav-sort').hidden = !list.length && location.hash !== '#sort';
-    $('#nav-sort').title = `${count(list.length, 'item')} without a place`;
-    $('#badge').textContent = list.length;
-    $('#badge').hidden = !list.length;
+    waits(list.length, home.waiting.length);
     // A new drawing keeps the field that the person uses, with its text.
     const now = box.contains(document.activeElement) && document.activeElement.closest('.file') && document.activeElement, path = now && now.closest('.file').dataset.path, index = now ? [...now.closest('.file').querySelectorAll('input,select')].indexOf(now) : -1, text = now?.value;
     if (!list.length) return void box.replaceChildren(vacant('All files are in a folder', 'Select + to add files.'), ...notes());

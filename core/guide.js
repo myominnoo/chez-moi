@@ -7,7 +7,7 @@ export const GUIDE = [
     name: 'Start',
     note: '00 Start here',
     text: `- Select one home folder in Chrome or Edge on a computer. The app makes the main folders in it.
-- The side menu has Home, Folders, Library, Notes, Recipes, and Career. The keys 1 to 6 open them.
+- The side menu has Home, Folders, Library, Notes, Recipes, Career, and To sort. The keys 1 to 6 open the first six.
 - The **+** button is on all pages. You can also drop files on any page.
 - Hold the Command key for 3 seconds (Ctrl on Windows) to see the shortcuts of the page.
 - Your files stay on your computer. The app never deletes a file and never replaces one. Removed items go to **99 Archive**.
@@ -57,7 +57,7 @@ export const GUIDE = [
 - **Find a place** gives each item a folder and a name. Nothing moves before you approve.
 - **Keep in Inbox** copies the items to 00 Inbox, and you sort them later.
 - **Add to Library** is for books. They go to 00 Inbox, and you can read them immediately.
-- **To sort** in the side menu has all the items that wait. If a fact is missing, the app asks you.
+- **To sort** is the last line of the side menu on all pages. It has all the items that wait, and it shows their number. If a fact is missing, the app asks you.
 - For a book, **To sort** shows the author, the title, and the subject. After your approval, the book goes directly to its subject.
 - The app sends the title of a new book to Open Library to find its subject. You can stop this in **Organize**, with the scope Library.
 - If you change a suggestion, the app remembers your folder for related files.`,

@@ -1,7 +1,7 @@
 // The three sizes of the side menu: full, icons only, and hidden. The size is the same on all pages, and it stays after a new load.
 // core/early.js sets it before the page is drawn. A narrow window does not use it, because the menu opens above the content there.
 import { calm, GLIDE, shift } from '../lib/shared-ui/js/index.js';
-import { $, $$ } from './dom.js';
+import { $, $$, count } from './dom.js';
 const KEY = 'chezMoiSide', root = document.documentElement, roomy = matchMedia('(min-width:900px)');
 const SIZES = ['off', 'icons', ''], grip = $('#side-grip'), nav = $('#side-nav');
 const now = () => root.dataset.side || '';
@@ -59,6 +59,16 @@ grip.onkeydown = e => {
 };
 // In a large window, the menu button shows the hidden menu. In a narrow window, the page opens the menu.
 $('#b-menu').addEventListener('click', e => { if (now() !== 'off' || !roomy.matches) return; e.stopImmediatePropagation(); hide(); grip.focus({ focusVisible: false }); }, true);
+// The number of the items that wait in To sort. The browser keeps it, so a new page shows it immediately.
+// kept: the number for the other pages. They do not have the items that the person did not copy yet.
+export function waits(n, kept = n) {
+  localStorage.chezMoiWaits = kept;
+  const b = $('#badge');
+  b.textContent = n;
+  b.title = `${count(n, 'item')} without a place`;
+  b.hidden = !n;
+}
+waits(+localStorage.chezMoiWaits || 0);
 // During full screen, a different page can change the size.
-addEventListener('pageshow', e => { if (e.persisted) { root.dataset.side = localStorage[KEY] || ''; draw(); } });
+addEventListener('pageshow', e => { if (e.persisted) { root.dataset.side = localStorage[KEY] || ''; draw(); waits(+localStorage.chezMoiWaits || 0); } });
 draw();
