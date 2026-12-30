@@ -15,6 +15,7 @@ import { reset } from './reset.js';
 import './shortcuts.js';
 import './hints.js';
 import { once, trouble } from './ui.js';
+import { drawAnswers } from './consent.js';
 
 // library: { access(), name(), count() } tells about the Library folder. change() selects a different home folder. ai() looks for AI again.
 export function initSettings({ library, change, ai, before }) {
@@ -41,7 +42,7 @@ export function initSettings({ library, change, ai, before }) {
   }
   // The person can change the catalog in the folder standard, so the list is new each time.
   const numbers = () => $('#numbers').replaceChildren(...CATALOG.flatMap(c => [el('dt', '', dirName(c)), el('dd', '', c.about)]));
-  const show = { ai, folders: () => { numbers(); return folders(); }, about: version, apps: async () => checkVault(await homeFolder()) };
+  const show = { ai: () => { drawAnswers($('#answers')); return ai(); }, folders: () => { numbers(); return folders(); }, about: version, apps: async () => checkVault(await homeFolder()) };
   const setup = settings($('#settings'), { before, onPart: name => Promise.resolve(show[name]?.()).catch(trouble) });
   onSteps(() => setup.open('apps'));
   setup.refresh = () => { if (setup.isOpen && setup.part === 'folders') folders().catch(trouble); };

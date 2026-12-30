@@ -121,7 +121,7 @@ export function asker({ now, move, settings, onOpen }) {
   const box = el('aside'), log = el('div'), form = el('form'), field = Object.assign(el('textarea'), { rows: 1, placeholder: 'What do you want to move?' }), send = button('', 'arrow-up', 'solid'), here = el('p', 'here'), bar = el('div', 'bar'), title = el('h2', '', 'Ask AI');
   const small = (sign, text, run) => { const b = button('', sign, ''); b.title = text; b.setAttribute('aria-label', text); b.onclick = run; return b; };
   // The items have the same numbers during the conversation. talk: the messages. plan: the plan that waits for a click.
-  let items = [], talk = [], job = null, plan = null;
+  let items = [], talk = [], job = null, plan = null, once = '';
   const id = path => { let i = items.indexOf(path); if (i < 0) i = items.push(path) - 1; return i + 1; };
   box.id = 'ask';
   box.hidden = true;
@@ -133,7 +133,7 @@ export function asker({ now, move, settings, onOpen }) {
   log.setAttribute('aria-label', 'Conversation');
   field.setAttribute('aria-label', 'Your request');
   send.type = 'submit';
-  bar.append(title, small('square-pen', 'New conversation', () => { stop(); items = []; talk = []; plan = null; log.replaceChildren(); start(); field.focus(); }), small('settings', 'AI settings', settings), small('x', 'Close panel', () => turn(false)));
+  bar.append(title, small('square-pen', 'New conversation', () => { stop(); items = []; talk = []; plan = null; once = ''; log.replaceChildren(); start(); field.focus(); }), small('settings', 'AI settings', settings), small('x', 'Close panel', () => turn(false)));
   form.append(field, send);
   box.append(bar, log, here, form);
 
@@ -203,7 +203,10 @@ export function asker({ now, move, settings, onOpen }) {
   async function answer(text) {
     const m = ai.model;
     if (!m) { say('No AI is connected. Connect one in the AI settings above.', 'ai bad'); return; }
-    if (!await permit(m, 'agreedMove', 'your request', `your request and the names of the files and folders that can fit it.${options.contents ? ' It can also ask for the start of the text of a file.' : ''}`)) return;
+    // A yes for one time is for this conversation, one company, and the same kind of data.
+    const kind = `${owner(m)} ${options.contents}`;
+    if (once !== kind && !await permit(m, 'agreedMove', 'your request', `your request and the names of the files and folders that can fit it.${options.contents ? ' It can also ask for the start of the text of a file.' : ''}`, { more: options.contents, once: 'this conversation' })) return;
+    once = kind;
     const mine = job = new AbortController(), wait = say(`${label(m)} looks for the files…`, 'ai wait'), local = isLocal(m), keys = keysOf(text);
     face();
     talk.push({ role: 'user', content: `${text}\n\n${lists(keys, local, true)}` });

@@ -192,7 +192,7 @@
     click('#ask-ai');
     await until('question', () => $('dialog.ask[open]'));
     check('No data goes out before the answer', sent === '');
-    click('dialog.ask .solid');
+    click('dialog.ask .other');
     await until('answers', () => $('#ask-ai')?.textContent !== 'Stop' && card('00 Inbox/evil.txt').querySelector('select').value === 'areas');
     check('The contents are not sent', !sent.includes('Ignore your rules') && sent.includes('evil.txt'));
     check('A row with an unknown folder is ignored', card('same.txt').querySelector('select').value === '');
@@ -324,12 +324,27 @@
     fill('#water', '1,5');
     await until('the water of the person', async () => (await record())?.diet.liters === 1.5);
     check('Quick clicks do not lose a value, and a part of a goal is not the goal', $('.water label').textContent === 'of 2 L' && $('#water').value === '1.5' && $(`[data-tracker=diet] [data-day="${today}"]`).dataset.level === '1' && (await record()).exercise[0].min === 20);
+    // The two answers for an online AI
+    {
+      const { agreed, drawAnswers, permit } = await import('/core/consent.js'), { options, saveOptions } = await import('/core/options.js');
+      const one = { cloud: 'claude', base: 'https://api.anthropic.com/v1', id: 'a' }, two = { ...one, id: 'b' }, other = { cloud: 'chatgpt', base: 'https://api.openai.com/v1', id: 'c' };
+      const reply = async (m, words, more) => { const got = permit(m, 'agreedNotes', 'a note', 'the note.', { more }), d = await until('the question', () => $('dialog.ask[open]')); click([...d.querySelectorAll('button')].find(b => b.textContent === words)); return got; };
+      check('“Allow one time” saves nothing, and Cancel sends nothing', await reply(one, 'Allow one time') === true && !agreed(one, 'agreedNotes') && await reply(one, 'Cancel') === false && !agreed(one, 'agreedNotes'));
+      check('“Always allow” is for one kind of data and one company', await reply(one, 'Always allow', false) === true && agreed(two, 'agreedNotes') && !agreed(other, 'agreedNotes') && !agreed(one, 'agreedJournal') && !agreed(one, 'agreedNotes', true));
+      await saveOptions({ agreedBody: `${one.base} a` });
+      check('An answer from an earlier version is for its model only', agreed(one, 'agreedBody') && !agreed(two, 'agreedBody'));
+      const list = document.createElement('div');
+      drawAnswers(list);
+      check('The settings show each answer', [...list.querySelectorAll('li span')].map(l => l.textContent).join() === 'Files to sortAnthropic,ExerciseAnthropic, only the model a,NotesAnthropic' || list.textContent);
+      for (const n of [2, 1]) { click([...list.querySelectorAll('button')].at(-1)); await until(`${n} answers`, () => list.querySelectorAll('li').length === n); }
+      check('Remove makes the app ask again', !agreed(one, 'agreedNotes') && !agreed(one, 'agreedBody') && !options.always.agreedNotes.length);
+    }
     // Food
     const eat = text => { $('#eat-what').value = text; click('.eat .solid'); };
     eat('rice, curry');
     const first1 = await until('the question about food', () => $('dialog.ask[open]'));
     check('An online AI gets food only after a yes', ate === null && first1.textContent.includes('does not get your photos'));
-    click([...first1.querySelectorAll('button')].find(b => b.textContent === 'Send'));
+    click([...first1.querySelectorAll('button')].find(b => b.textContent === 'Always allow'));
     await until('the estimate', async () => (await record())?.meals?.[0]?.by);
     const dish = (await record())?.meals[0].items;
     check('The app examines the numbers of the AI', dish[0].low === 200 && dish[0].high === 260 && dish[1].high === null && $('.meal .what').value === 'Rice <b>' && $('.meal').textContent.includes('Fried or boiled?') && $('.meal .bar small').textContent === 'about 240 kcal, and 1 without a number' && dish[0].best === 240 && $('.item .kcal').value === '240' && $('.amount small').textContent === '200 to 260' || dish);
@@ -441,7 +456,7 @@
     const daily = await until('the note', async () => { const t = await read(`02 Areas/Diary/${today}.md`); return t?.includes('The rain') && t; });
     check('The note has the day, and the text of the person stays', daily.startsWith('# My own text\n') && daily.includes('- Sleep in the night before: 23:00 to 07:30, 8 h 30 min') && daily.includes('- Reading: 25 min') && daily.includes('- Kettlebell: Rows 10 × 4, Clean 10 × 1') && daily.includes('Curry night: Rice <b> (1 bowl, 200 g), Curry (1 cup)') && daily.includes('- Grateful for: The rain chez-moi:end and tea') && daily.split('chez-moi:end -->').length === 2 || daily);
     // The weight, and the AI for the exercise and the journal
-    const yes = async () => { const d = await until('the question of the AI', () => $('dialog.ask[open]')), words = d.textContent; click([...d.querySelectorAll('button')].find(b => b.textContent === 'Send')); return words; };
+    const yes = async () => { const d = await until('the question of the AI', () => $('dialog.ask[open]')), words = d.textContent; click([...d.querySelectorAll('button')].find(b => b.textContent === 'Always allow')); return words; };
     {
       const body = s => `[data-body=${s}]`, words = () => $('#weight').textContent, was = prior;
       await days.change(was, r => { r.weight = 73; });
@@ -1080,7 +1095,7 @@
       send('move the picture to the prescription folder under health');
       const yes = await until('the agreement', () => $('dialog.ask[open]'));
       check('An online AI gets the names only after a yes', yes.textContent.includes('the names of the files and folders'));
-      click([...yes.querySelectorAll('button')].find(b => b.textContent === 'Send'));
+      click([...yes.querySelectorAll('button')].find(b => b.textContent === 'Allow one time'));
       await until('the question of the AI', () => free() && last().textContent.includes('Which scan'));
       check('The AI can look for files, and it can ask', first.includes('02 Areas/21 Money/scan 8.txt') && !first.includes('Town map') && last().querySelectorAll('button').length === 2 || first);
       plans.push(() => ({ do: 'move', moves: [{ item: 999, to: '22 Health', name: '' }] }), asked => ({ do: 'move', moves: [{ item: numberOf(asked.slice(0, -2), '02 Areas/21 Money/scan 8.txt'), to: 'Health/prescription', name: '' }] }));

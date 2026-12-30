@@ -40,7 +40,7 @@ export function answer(said) {
     return { name: short(r?.name, 80), portion: short(r?.portion, 80), low: good ? ten(low) : null, high: good ? ten(high) : null, ...good && best >= low && best <= high && { best: ten(best) }, ask: short(r?.question, 160), ...n && { n } };
   }).filter(r => r.name);
 }
-export const permitFood = (m, photos) => permit(m, 'agreedFood', 'your food', `the words that you write about your food and your recipes.${photos ? ' It also gets a small copy of each photo, without the place and the time.' : ' It does not get your photos.'} It gets no other data about your day.`);
+export const permitFood = (m, photos) => permit(m, 'agreedFood', 'your food', `the words that you write about your food and your recipes.${photos ? ' It also gets a small copy of each photo, without the place and the time.' : ' It does not get your photos.'} It gets no other data about your day.`, { more: photos });
 export async function analyse(m, content, signal) {
   const items = answer(await complete(m, [{ role: 'system', content: SYSTEM }, { role: 'user', content }], { signal, schema: SCHEMA }));
   signal.throwIfAborted();

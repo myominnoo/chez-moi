@@ -72,7 +72,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - The app examines each move: the item must be in the list, and the folder must be there or be a new folder in one that is there. If two folders fit, the app asks. If the plan has a problem, the AI gets it back.
 - The AI asks a question with short answers when a request is not clear. A click on an answer continues.
 - Nothing moves before the person approves the plan. All the moves are one change in the history, with Undo. A book in the Library moves through the Library, so its notes and its reading place stay correct.
-- An online AI gets the request and the names only after a yes.
+- An online AI gets the request and the names only after a yes. “Allow one time” is for one conversation.
 - Test (2026-12-29), five requests with 12 sample files: Qwen4 35B gave 5 correct answers. LFM3 Omni 2B is correct for a simple request, but not for requests with more steps.
 
 ## Trackers and the day manager
@@ -148,7 +148,8 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 4. While the person types, the app suggests recipes, meals, and single foods of the last year (`js/suggest.js`). A selected suggestion needs no AI.
 
 - A local model gets a photo only if the server says that the model accepts photos. Claude and ChatGPT with an API key also get photos. Claude Code gets photos through the bridge (`tools/bridge.py`), as JSON on its input, and its answer comes as a stream. Its tools stay off. Codex gets only the words.
-- An online AI gets food data only after a yes, and the app asks again when the model changes. The exercise and the journal have their own questions.
+- An online AI gets data only after a yes (`core/consent.js`). “Allow one time” is for one request, and “Always allow” is for one kind of data and one company. Settings, AI shows the saved answers. More data, such as photos or the text of files, starts the question again. An estimate that starts itself needs “Always allow”. An answer from version 0.30.0 or earlier is for its model only.
+- Food is one kind of data. The exercise and the journal have their own questions.
 - Each food has macronutrients, fiber, and six micronutrients. The app shows where the energy comes from, the amount of sodium below its limit, and the amounts to reach. They are the FDA Daily Values for adults (`js/nutrition.js`). A food without a value is not zero, and the app says so.
 - A meal can have a name and a recipe. Each recipe is one note in `03 Resources/33 Recipes`, with its links, servings, and nutrients at the top. The app changes only its own lines there. It cannot read a web page or a video, so it keeps only the link.
 - **Recipes** is a page of its own (`#recipes`, key 5). It has a card for each recipe, a search, and buttons to add one serving to today, to edit, and to delete. A deleted recipe goes to `99 Archive/Recipes`, with Undo.

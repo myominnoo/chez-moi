@@ -31,7 +31,7 @@ import { button, once, trouble } from '../core/ui.js';
 // Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
 let query = '', asking = null;
 const ready = () => home.open && !disk.lacking().length;
-const sort = await sorter({ settings: options, save: saveOptions, rescan: found => rescan(found) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, placed: () => asking?.place(), move: (...a) => shiftTo(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
+const sort = await sorter({ settings: options, rescan: found => rescan(found) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, placed: () => asking?.place(), move: (...a) => shiftTo(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
 const box = adder({
   ready() {
     if (ready()) return true;

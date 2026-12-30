@@ -2,7 +2,8 @@
 // AI suggests a place, and the person approves it. New items are copied, and items that are already in the home folder are moved.
 import { ask, icon, toast } from '../lib/shared-ui/js/index.js';
 import { $, count, el } from '../core/dom.js';
-import { label, owner } from '../core/ai.js';
+import { label } from '../core/ai.js';
+import { permit as allow } from '../core/consent.js';
 import * as store from '../core/folders.js';
 import { isBook, PARTS } from '../core/folders.js';
 import { described } from '../core/add.js';
@@ -19,8 +20,8 @@ import { guideText } from './guides.js';
 import { bunch, lesson, reply } from './place.js';
 const FEW = 5, MANY = 200;
 
-// tools: { settings, save, rescan }
-export async function sorter({ settings, save, rescan }) {
+// tools: { settings, rescan }
+export async function sorter({ settings, rescan }) {
   // By path. A plan is { part, sub, name, why, by, sure, pick }.
   let plans = new Map((await store.get('plans').catch(() => null) || []).filter(([, p]) => !p.part || PARTS.some(x => x.id === p.part)));
   // Why the AI gave no place, by path.
@@ -57,19 +58,12 @@ export async function sorter({ settings, save, rescan }) {
   }
 
   /* AI */
-  // An online AI gets data only after a yes. The app asks again when the model or the kind of data changes.
-  async function permit(m, n) {
-    const to = owner(m), agreed = `${m.base} ${m.id} ${settings.contents}`;
-    if (!to || settings.agreedAll === agreed) return true;
-    const text = `${label(m)} gets the name, size, and date of ${count(n, 'item')}, your descriptions, and the names of your subfolders. For a folder, it also gets the names of some files.${settings.contents ? ' It also gets text from the first pages of PDFs, EPUBs, and text files, up to 1,200 characters each.' : ' It does not get the contents.'}`;
-    if (await ask({ title: `Send data to ${to}?`, text, yes: 'Send' }) !== true) return false;
-    await save({ agreedAll: agreed });
-    return true;
-  }
+  // An online AI gets data only after a yes.
+  const permit = (m, n) => allow(m, 'agreedAll', 'data', `the name, size, and date of ${count(n, 'item')}, your descriptions, and the names of your subfolders. For a folder, it also gets the names of some files.${settings.contents ? ' It also gets text from the first pages of PDFs, EPUBs, and text files, up to 1,200 characters each.' : ' It does not get the contents.'}`, { more: settings.contents });
   // A second request waits for the first one.
-  const run = (list, again) => queue = queue.then(() => work(list, again)).catch(trouble);
-  async function work(list, again) {
-    const m = ai.model;
+  // The model stays the same, because the yes of the person is for its company.
+  const run = (list, again, m = ai.model) => queue = queue.then(() => work(list, again, m)).catch(trouble);
+  async function work(list, again, m) {
     list = list.filter(i => items().includes(i));
     if (!m || !list.length) return;
     const stop = working = new AbortController();
@@ -124,7 +118,8 @@ export async function sorter({ settings, save, rescan }) {
   async function askAI() {
     // Items that have an answer from AI or from the person are not sent again, unless all of them have one.
     const open = items().filter(i => !settled(i)), list = open.length ? open : items();
-    if (await permit(ai.model, list.length)) run(list, !open.length);
+    const m = ai.model;
+    if (await permit(m, list.length)) run(list, !open.length, m);
   }
 
   /* New items */

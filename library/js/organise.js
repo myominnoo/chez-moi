@@ -7,6 +7,7 @@ import * as prefs from '../../core/prefs.js';
 import { mod } from '../../core/shortcuts.js';
 import { changeList, searchField } from '../../core/changes.js';
 import { closable } from '../../core/ui.js';
+import { permit } from '../../core/consent.js';
 import { nameOf, dirOf, stemOf, join, fold } from '../../core/disk.js';
 import { GENERAL, isDewey, explain, folderFor } from './dewey.js';
 import { pickFolder } from './picker.js';
@@ -161,15 +162,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     );
     return { ...got, dir: got.ddc ? folderFor(got.ddc, folder.dirs().map(d => d.split('/')[0])) : '' };
   }
-  const consent = n =>
-    ask(
-      {
-        title: `Send ${count(n, 'book')} to ${chat.owner(model)}?`,
-        text: 'The file name and up to 3,500 characters from the first pages of each book are sent. This may count towards your plan or cost money. A model on this computer keeps them here.',
-        yes: 'Send',
-        icon: 'sparkles'
-      }
-    );
+  const consent = n => permit(model, 'agreedBooks', count(n, 'book'), 'the file name and up to 3,500 characters from the first pages of each book. This may count towards your plan or cost money.');
   // Which AI would be used, in words; empty when there is none.
   async function helperName() {
     if (!model) await find();
