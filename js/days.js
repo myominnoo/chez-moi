@@ -7,7 +7,8 @@ import { doneOf, fullOf, MOVES, planOf, setsOf } from './exercise.js';
 import { home } from './home.js';
 import { MACROS, nutrients, shares } from './nutrition.js';
 const DIR = '.chez-moi/days', START = '<!-- chez-moi:start', END = '<!-- chez-moi:end -->';
-let months = new Map(), reading = {}, timers = new Map(), changed = () => {}, failed = console.error;
+let months = new Map(), reading = {}, changed = () => {}, failed = console.error;
+const timers = new Map();
 
 export const onDays = (fn, bad) => { changed = fn; failed = bad; };
 export const setReading = seconds => { reading = seconds; };
@@ -107,8 +108,8 @@ const night = k => of(step(k, 1));
 const asleep = r => slept(r) ? `${span(slept(r) * 60)}, ${r.sleep.from} to ${r.sleep.to}` : '';
 // part: 1 or more is the goal. say: the day in some words.
 export const TRACKERS = {
-  reading: { name: 'Reading', sign: 'book-open', part: (r, k) => met(goals, k, readingOf(k)) ? 1 : Math.min(.99, share(readingOf(k), rule(goals, k).minutes * 60)), say: (r, k) => readingOf(k) ? span(readingOf(k)) : '' },
-  sleep: { name: 'Sleep', sign: 'moon', part: (r, k) => share(slept(night(k)), goal(night(k), 'sleep') * 60), say: (r, k) => asleep(night(k)) },
+  reading: { name: 'Reading', sign: 'book-open', part: (_, k) => met(goals, k, readingOf(k)) ? 1 : Math.min(.99, share(readingOf(k), rule(goals, k).minutes * 60)), say: (_, k) => readingOf(k) ? span(readingOf(k)) : '' },
+  sleep: { name: 'Sleep', sign: 'moon', part: (_, k) => share(slept(night(k)), goal(night(k), 'sleep') * 60), say: (_, k) => asleep(night(k)) },
   exercise: { name: 'Exercise', sign: 'dumbbell', part: r => Math.max(share(moved(r), goal(r, 'move')), setsOf(r) / fullOf(r)), say: r => [setsOf(r) && `Kettlebell, ${setsOf(r)} of ${fullOf(r)} sets`, moved(r) && `${[...new Set(r.exercise.map(e => e.type))].join(', ')}, ${moved(r)} min`].filter(Boolean).join('. ') },
   // Any entry fills the cell. The app gives no goal for the weight.
   weight: { name: 'Weight', sign: 'weight', part: r => r.weight > 0 ? 1 : 0, say: r => r.weight ? kilos(r.weight) : '' },

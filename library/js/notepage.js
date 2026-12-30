@@ -81,7 +81,8 @@ const BOOKS = '//books', natural = (a, b) => a.localeCompare(b, undefined, { num
 // openBook(path) opens a book of the Library. steps() shows how to make the home folder a vault. show() goes to this page. marks() gives the highlights of all books, and openMark(book, id) opens one.
 export function initNotePage({ folder, toast, openBook, steps, show: reveal, refine, marks, openMark }) {
   const page = $('#notes-page'), area = $('#note-area'), view = $('#note-read'), title = $('#note-title');
-  let cur = null, q = '', timer, saving = Promise.resolve(), mode = localStorage[MODE] === 'read' ? 'read' : 'edit', marked = [], from = null, urls = [], shown = [], drawn = '';
+  let cur = null, q = '', timer, saving = Promise.resolve(), mode = localStorage[MODE] === 'read' ? 'read' : 'edit', marked = [], from = null, urls = [], drawn = '';
+  const shown = [];
   // The folders that are closed in the list.
   const shut = new Set((() => { try { return JSON.parse(localStorage[SHUT] || '[]'); } catch { return []; } })());
   const on = () => !page.hidden;

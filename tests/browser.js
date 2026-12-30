@@ -722,7 +722,7 @@
     }
     // The + dialog. The entries are fake, but the files and the home folder are not.
     const fileEntry = (name, text) => ({ isFile: true, name, file: yes => yes(new File([text], name)) });
-    const dirEntry = (name, list) => ({ isDirectory: true, name, createReader: () => { let left = [list, []]; return { readEntries: yes => yes(left.shift()) }; } });
+    const dirEntry = (name, list) => ({ isDirectory: true, name, createReader: () => { const left = [list, []]; return { readEntries: yes => yes(left.shift()) }; } });
     const throwIn = list => dispatchEvent(Object.assign(new Event('drop', { cancelable: true }), { dataTransfer: { types: ['Files'], items: list.map(e => ({ kind: 'file', webkitGetAsEntry: () => e, getAsFile: () => { let f = null; e.file?.(x => { f = x; }); return f; } })) } }));
     click('[data-place=home]');
     await until('Home', () => !$('#home').hidden);

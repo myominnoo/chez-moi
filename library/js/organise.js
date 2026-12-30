@@ -37,11 +37,10 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     usual = { online: true, every: true, version: 2 },
     known = prefs.get('organise', {}),
     opt = { ...usual, ...known.version && known };
+  const edits = new Map(), chosen = new Map();
   let tab = 'review',
     rows = [],
-    edits = new Map(),
     groups = null,
-    chosen = new Map(),
     job = null,
     model = null,
     seen = 0,

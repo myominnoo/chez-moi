@@ -999,7 +999,7 @@ if (!sessionStorage.ready) {
         return same([text.startsWith('1 new book in the Inbox'), rows], [true, false]);
       });
       await check('a PDF in the Inbox is a book only when a person adds it as a book', async () => {
-        const { markBooks } = await import('../core/folders.js'), box = await dirAt(home, '00 Inbox', true), names = () => $$('#shelf li .open').map(b => b.title).join();
+        const { markBooks } = await import('../core/folders.js'), box = await dirAt(home, '00 Inbox', true);
         for (const n of ['Letter to the bank.pdf', 'River walks.pdf']) { const w = await (await box.getFileHandle(n, { create: true })).createWritable(); await w.write(await (await fetch('/test/river.pdf')).blob()); await w.close(); }
         await markBooks(['00 Inbox/River walks.pdf']);
         go('all');

@@ -344,7 +344,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
   // Chrome can send only one of these two events for the last folder. If no event accepts the item, there is no drop.
   strip.ondragenter = strip.ondragover = e => {
     if (!held || !e.dataTransfer.types.includes(TYPE)) return;
-    let to = spot(e);
+    const to = spot(e);
     // The top level takes the drop only to tell the reason.
     if (to && !to.dataset.path && dirOf(held)) { aim(null); return e.preventDefault(); }
     // A folder that cannot take the item is not a place for it, but it can open.

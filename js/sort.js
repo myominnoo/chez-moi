@@ -273,7 +273,7 @@ export async function sorter({ settings, rescan }) {
     name.append(el('small', '', `${count(list.length, 'related file')}, ${group.split('/').slice(1, -1).join(' › ')}`));
     split.title = 'Give each file its own place again';
     split.onclick = () => {
-      for (const i of list) { const { alone, joined, group, ...p } = plans.get(i.path); plans.set(i.path, { ...p, ...alone, single: true, ...alone && { why: p.why.replace(/ It goes with the other files for .*?\./, ''), sure: false, pick: false } }); }
+      for (const i of list) { const { alone, joined: _, group: _group, ...p } = plans.get(i.path); plans.set(i.path, { ...p, ...alone, single: true, ...alone && { why: p.why.replace(/ It goes with the other files for .*?\./, ''), sure: false, pick: false } }); }
       keep();
       draw();
     };

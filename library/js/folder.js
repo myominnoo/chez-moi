@@ -435,7 +435,7 @@ export function initFolder({ renamed, toast, changed, listed, openId, arrived })
   }
   const bookName = t => safeName(t.replace(BOOK, ''), 120) || 'Book';
   // The book's own path in the folder, or its file name at the top level when it is kept in the browser.
-  const path = async (id, rec, book) =>
+  const path = async (rec, book) =>
     rec?.path || bookName(rec?.name || book.title) + (book.fixed ? '.pdf' : '.epub');
   // Before a page opens by its address alone, the browser may want a click.
   async function wake() {

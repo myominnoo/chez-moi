@@ -18,7 +18,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - Start: double-click `Start Chez Moi.command`, or run `python3 tools/bridge.py --open`. Then open <http://localhost:8330/> in Chrome.
 - Web: <https://myominnoo.github.io/chez-moi/>. GitHub Pages supplies the `main` branch, so each push changes the web app. For Claude Code, Codex, and local models, start the app on the computer also, because the bridge connects them.
 - The web app and the app at `localhost` have different settings and keys. Files, notes, and history are in the home folder, so they are the same.
-- Test: `python3 tests/browser.py` for Chez Moi, `python3 tests/library.py` for the Library, and `python3 tests/bridge.py` for the bridge. `python3 tests/sorting.py MODEL` measures how a real AI sorts invented files. The tests use sample files and a fake AI.
+- Test: `python3 tests/browser.py` for Chez Moi, `python3 tests/library.py` for the Library, `python3 tests/bridge.py` for the bridge, and `python3 tests/code.py` for the code itself. `python3 tests/sorting.py MODEL` measures how a real AI sorts invented files. The tests use sample files and a fake AI.
 - When you add a file to the app, add it to the list in `sw.js`. When you release a change, increase the number in `core/version.js`.
 
 ## Decisions
@@ -287,7 +287,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | `art/` | Exercise pictures from Open Exercise Art (CC BY-SA 4.0) |
 | `lib/` | `shared-ui` and the PDF viewer |
 | `tools/bridge.py` | The local server: the app, the AI, and MCP for AI tools |
-| `tests/` | Tests for the pages and the bridge |
+| `tests/` | Tests for the pages, the bridge, and the code. `code.py` uses Deno to find names that are not defined, imports that are not there, and names that nothing uses. The app does not use Deno. The settings are in `deno.json` |
 | `tools/pictures.py` | Makes the pictures of the guide in `guide/`, and their fingerprints in `core/pictures.js`. It uses no model and no network |
 | `tools/sandbox.py` | Makes the folder `sandbox/`: a full test home, files to add, and instructions for a test by hand. Git ignores the folder. The instructions are in `tools/sandbox.md` |
 

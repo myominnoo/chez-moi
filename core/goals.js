@@ -6,7 +6,7 @@ import * as prefs from './prefs.js';
 import { date, day, logged, step } from './streak.js';
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 // An older version had a goal for glasses of water, and one for fruit and vegetables. One glass is a quarter of a liter.
-const current = ({ plants, water, ...v }) => ({ ...water != null && { liters: water / 4 }, ...v });
+const current = ({ plants: _, water, ...v }) => ({ ...water != null && { liters: water / 4 }, ...v });
 export const goals = { on: true, minutes: 20, days: [0, 1, 2, 3, 4, 5, 6], free: true, sleep: 8, move: 30, liters: 2, focus: 25, rest: 5, lock: false, log: [], ...current(prefs.get('goals', {})) };
 let changed = () => {};
 export const onGoals = fn => { changed = fn; };

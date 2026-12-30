@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": false,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "noImplicitOverride": false,
+    "lib": ["dom", "dom.iterable", "dom.asynciterable", "esnext"]
+  },
+  "lint": {
+    "rules": { "exclude": ["no-empty", "no-window", "no-window-prefix", "require-await"] }
+  },
+  "lock": false
+}

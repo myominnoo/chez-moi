@@ -81,7 +81,7 @@ function water(k) {
   field.id = 'water';
   value.append(field, rest);
   head.append(el('h4', '', 'Water'), value);
-  const set = v => change(k, r => { const { water, ...diet } = r.diet || {}; r.diet = { ...diet, liters: Math.round(Math.max(0, Math.min(20, v(litersOf(r)))) * 100) / 100 }; }).catch(trouble);
+  const set = v => change(k, r => { const { water: _, ...diet } = r.diet || {}; r.diet = { ...diet, liters: Math.round(Math.max(0, Math.min(20, v(litersOf(r)))) * 100) / 100 }; }).catch(trouble);
   field.onchange = () => { const v = parseFloat(field.value.replace(',', '.')); if (v >= 0) set(() => v); else draw(true); };
   field.onfocus = () => field.select();
   field.onkeydown = e => { if (e.key === 'Enter') field.blur(); };

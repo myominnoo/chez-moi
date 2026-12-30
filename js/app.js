@@ -199,7 +199,7 @@ const toInbox = once(async paths => {
   if (!moved) throw new Error(failed[0]?.error || 'The item did not move.');
   toast(`${count(moved, 'item')} moved to the Inbox.`, { label: 'Undo', run: () => sort.undo([id]) });
 });
-let linked;
+let linked = null;
 // Items that the + dialog of the Library sent to this page.
 async function parcel() {
   if (!ready()) return;

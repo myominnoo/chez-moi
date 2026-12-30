@@ -20,7 +20,7 @@ function parse(text, book) {
       );
   if (cut < 0) throw bad();
   const main = text.slice(0, cut), notes = [], ids = new Set();
-  const spare = main.replace(/<!-- (library|quire) (\{.*\}) -->\n([\s\S]*?)<!-- \/\1 -->/g, (_, kind, json, body) => {
+  const spare = main.replace(/<!-- (library|quire) (\{.*\}) -->\n([\s\S]*?)<!-- \/\1 -->/g, (_, _kind, json, body) => {
     let d;
     try { d = JSON.parse(json); } catch { throw bad(); }
     const lines = body.split('\n'), quote = [];
@@ -73,7 +73,7 @@ export function noteFiles(folder) {
   }
   // The notes file for a book. A file of that name which is not Chez Moi's is never touched; another name is used.
   async function target(id, book) {
-    const rec = await shelf.get(id), stem = (await folder.path(id, rec, book)).replace(BOOK, '');
+    const rec = await shelf.get(id), stem = (await folder.path(rec, book)).replace(BOOK, '');
     const names = [stem + '.md', `${stem} (Library notes).md`, ...[2, 3, 4, 5].map(n => `${stem} (Library notes ${n}).md`)];
     const old = ['', ' 2', ' 3', ' 4', ' 5'].map(n => `${stem} (Quire notes${n}).md`);
     for (const path of new Set([rec?.notesFile, ...old, ...names].filter(Boolean))) {
