@@ -20,6 +20,7 @@
     if (u.endsWith('/api/ai/servers')) return json({ servers: [] });
     if (u.endsWith('/models')) return json({ data: [{ id: 'sonnet', name: 'Test model' }] });
     const asked = JSON.parse(init.body).messages;
+    if (asked[0].content === 'A cut answer') return new Response(asked[1].content);
     const said = d => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(d) } }] })}\n\ndata: [DONE]\n\n`);
     if (asked[0].content.includes('catalogue books')) return said({ title: 'OECD Style Guide', author: 'OECD' });
     if (asked[0].content.includes('organize the files and folders')) return said({ moves: [], look: [], text: '', choices: [], ...plans.shift()(asked) });
@@ -587,6 +588,12 @@
       // The AI
       click('[data-task=compare]');
       await until('the question', () => $('dialog.ask[open]'));
+      {
+        const { complete } = await import('/core/ai.js'), M = { id: 'sonnet', base: (await import('/js/ai.js')).ai.model.base }, part = (content, why) => `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason: why }] })}\n\n`;
+        const get = body => complete(M, [{ role: 'system', content: 'A cut answer' }, { role: 'user', content: body }], { signal: new AbortController().signal }).catch(e => e.message);
+        const all = [await get(part('Dear') + part(' team', 'stop')), await get(`${part('Dear')}data: [DONE]`), await get(part('Dear') + part(' te', 'length') + 'data: [DONE]\n\n'), await get(part('Dear')), await get(`${part('Dear')}data: {"choi`)];
+        check('The app does not use an answer of the AI without its end', all[0] === 'Dear team' && all[1] === 'Dear' && /too long/.test(all[2]) && all.slice(3).every(t => /stopped before the end/.test(t)) || all);
+      }
       check('An online AI gets the career data only after a yes', $('dialog.ask').textContent.includes('Referees') && !hired);
       click('dialog.ask .solid');
       await until('the draft', () => $('#job-draft .md'));

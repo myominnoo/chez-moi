@@ -2,7 +2,7 @@
 // A person asks a question, or selects a task that suggests a clearer text. The person sees each changed word, and the note changes only after a click.
 import { $, el } from '../../core/dom.js';
 import { button, face } from '../../core/ui.js';
-import { isLocal, label, owner, talk, visible } from '../../core/ai.js';
+import { isLocal, label, owner, talk, fullText } from '../../core/ai.js';
 import { conversation } from './conversation.js';
 import { permit } from '../../core/consent.js';
 import * as writing from '../../core/plain.js';
@@ -88,7 +88,7 @@ export function initRefine({ model, lost, toast }) {
   let read = null, history = [], once = '', asking = false, round = 0;
   async function answer(to, messages, signal) {
     const extra = isLocal(to) ? { temperature: .2, chat_template_kwargs: { enable_thinking: false } } : {};
-    const run = more => talk(to, messages, signal, () => {}, more).then(r => { if (r.cut) throw new Error('The answer of the AI was too long. Select a shorter part of the note.'); return bare(visible(r.full)); });
+    const run = more => talk(to, messages, signal, () => {}, more).then(r => { if (r.cut) throw new Error('The answer of the AI was too long. Select a shorter part of the note.'); return bare(fullText(r)); });
     // An older server does not know the extra settings.
     try { return await run(extra); } catch (e) { if (e.status === 400 && isLocal(to)) return run({}); throw e; }
   }

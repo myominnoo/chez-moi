@@ -98,9 +98,9 @@ export function choose(m) {
 }
 
 export const visible = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart();
-// Sends messages to a model and reports the answer as it grows.
+// Sends messages to a model and reports the answer as it grows. ended: the server told that the answer is complete. cut: the answer reached the maximum length.
 export async function talk(to, messages, signal, onText, extra = {}) {
-  let full = '', ended = !to.cloud, cut = false;
+  let full = '', ended = false, cut = false;
   const r = to.cloud ? await cloud.ask(to, messages, signal) : await fetch(to.base + '/chat/completions', {
     method: 'POST',
     signal,
@@ -116,31 +116,49 @@ export async function talk(to, messages, signal, onText, extra = {}) {
   }
   const rd = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = '';
-  for (;;) {
-    const { value, done } = await rd.read();
-    const lines = (rest + (value || '') + (done ? '\n' : '')).split('\n');
-    rest = lines.pop();
-    for (const l of lines) {
-      if (!l.startsWith('data:') || l.slice(5).trim() === '[DONE]') continue;
-      const d = JSON.parse(l.slice(5));
-      to.ready = true;
-      if (to.cloud) {
-        const v = cloud.SERVICES[to.cloud].event(d);
-        if (v.error) {
-          onText('');
-          throw new Error(v.error);
+  try {
+    for (;;) {
+      const { value, done } = await rd.read();
+      const lines = (rest + (value || '') + (done ? '\n' : '')).split('\n');
+      rest = lines.pop();
+      for (const [i, l] of lines.entries()) {
+        if (!l.startsWith('data:')) continue;
+        const said = l.slice(5).trim();
+        if (said === '[DONE]') { ended = true; continue; }
+        let d;
+        // If the connection closes too early, the last line is not complete.
+        try { d = JSON.parse(said); } catch (e) { if (done && i === lines.length - 1) continue; throw e; }
+        to.ready = true;
+        if (to.cloud) {
+          const v = cloud.SERVICES[to.cloud].event(d);
+          if (v.error) {
+            onText('');
+            throw new Error(v.error);
+          }
+          full += v.text || '';
+          ended ||= !!v.end;
+          cut ||= !!v.cut;
+          continue;
         }
-        full += v.text || '';
-        ended ||= !!v.end;
-        cut ||= !!v.cut;
-        continue;
+        if (d.error) throw new Error(d.error.message || d.error);
+        const part = d.choices?.[0];
+        full += part?.delta?.content || '';
+        ended ||= !!part?.finish_reason;
+        cut ||= part?.finish_reason === 'length';
       }
-      if (d.error) throw new Error(d.error.message || d.error);
-      full += d.choices?.[0]?.delta?.content || '';
+      onText(full);
+      if (done) return { full, ended, cut };
     }
-    onText(full);
-    if (done) return { full, ended, cut };
+  } finally {
+    // After an error, the server must not continue to write.
+    rd.cancel().catch(() => {});
   }
+}
+// The text of an answer from talk(). An answer without its end is an error, so the app does not use a part as the full answer.
+export function fullText({ full, ended, cut }) {
+  if (cut) throw new Error('The answer of the AI was too long, and its end is missing. Use a shorter text, or select a different model.');
+  if (!ended) throw new Error('The AI stopped before the end of its answer. Try again.');
+  return visible(full);
 }
 // One question, with the whole answer at the end. Local servers are told the shape of the answer.
 export async function complete(to, messages, { signal, schema }) {
@@ -149,11 +167,11 @@ export async function complete(to, messages, { signal, schema }) {
     response_format: { type: 'json_schema', json_schema: { name: 'answer', schema } },
     chat_template_kwargs: { enable_thinking: false }
   } : {};
-  try { return visible((await talk(to, messages, signal, () => {}, shape)).full); } catch (e) {
+  try { return fullText(await talk(to, messages, signal, () => {}, shape)); } catch (e) {
     if (e.name === 'AbortError') throw e;
     if (
       e.status === 400 && schema && !to.cloud && !to.agent
-    ) return visible((await talk(to, messages, signal, () => {})).full);
+    ) return fullText(await talk(to, messages, signal, () => {}));
     if (e instanceof TypeError) throw Object.assign(new Error('The AI stopped responding.'), { stop: true });
     throw e;
   }

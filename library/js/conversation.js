@@ -69,7 +69,7 @@ export function conversation(box, { send, lost }) {
       try {
         let next = '';
         const r = await talk(to, [...messages(), { role: 'assistant', content: first }, { role: 'user', content: plain.fix(bad) }], signal, t => { next = visible(t).trim(); });
-        if (!r.cut && next.length > first.length * .4 && plain.faults(next).length < bad.length) draw(next);
+        if (r.ended && !r.cut && next.length > first.length * .4 && plain.faults(next).length < bad.length) draw(next);
       } catch (e) { if (e.name !== 'AbortError') console.warn(e); } finally { hint.remove(); }
     }
     if (!first) throw new Error('The AI sent an empty answer.');
