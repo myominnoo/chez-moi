@@ -15,6 +15,7 @@ export { answer } from './nutrition.js';
 const PHOTOS = '.chez-moi/photos', KEEP = 1280, SEND = 768, MOST = 3, urls = new Map(), jobs = new Map();
 
 /* Photos */
+const isPhoto = f => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name);
 // A smaller JPEG copy. The new file has no data about the place or the camera.
 async function smaller(blob, most) {
   let b;
@@ -58,25 +59,41 @@ async function estimate(k, id, redraw) {
   } catch (e) { trouble(e); } finally { jobs.delete(id); redraw(); }
 }
 
+// Images in the clipboard: a copied image, a screenshot, or files from Finder. A cell of a spreadsheet has text and a picture of
+// the text, so a text field gets the text. A file from Finder has only its name as text.
+let onPaste = () => {};
+document.addEventListener('paste', e => {
+  const data = e.clipboardData, files = [...data?.files || []].filter(isPhoto), text = data?.getData('text/plain').trim();
+  if (!files.length || text && e.target.closest?.('input,textarea') && !files.some(f => text.includes(f.name))) return;
+  onPaste(e, files);
+});
+
 /* The view */
 // Gives a function that draws the part again.
 export function food(box, k) {
-  const form = el('form', 'eat'), input = Object.assign(el('input'), { id: 'eat-what', placeholder: 'What did you eat? 2 eggs, toast', maxLength: 500, autocomplete: 'off' }), pickFile = Object.assign(el('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true }), shot = button('', 'camera'), go = button('Add', 'plus', 'solid'), tray = el('div', 'tray'), list = el('ul', 'meals'), total = el('p', 'total'), again = el('div', 'chips'), counts = el('div'), note = el('p', 'soft');
+  const form = el('form', 'eat'), input = Object.assign(el('input'), { id: 'eat-what', placeholder: 'What did you eat? Write, or paste a photo', maxLength: 500, autocomplete: 'off' }), pickFile = Object.assign(el('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true }), shot = button('', 'camera'), go = button('Add', 'plus', 'solid'), tray = el('div', 'tray'), list = el('ul', 'meals'), total = el('p', 'total'), again = el('div', 'chips'), counts = el('div'), note = el('p', 'soft');
   let fresh = [], was = '';
   input.setAttribute('aria-label', 'What did you eat?');
   shot.setAttribute('aria-label', 'Add photos');
-  shot.title = 'Add photos, or drop them here';
+  shot.title = 'Add photos. You can also paste them, or drop them here';
   shot.id = 'eat-photo';
   go.type = 'submit';
   const drawTray = () => tray.replaceChildren(...fresh.map((p, i) => { const b = el('button', 'snap'), img = el('img'); img.src = p.url; img.alt = ''; b.append(img); b.title = 'Remove this photo'; b.setAttribute('aria-label', 'Remove this photo'); b.onclick = () => { URL.revokeObjectURL(p.url); fresh.splice(i, 1); drawTray(); }; return b; }));
   async function take(files) {
-    const some = files.filter(f => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name));
+    const some = files.filter(isPhoto);
     if (some.length + fresh.length > MOST) toast(`One meal can have ${MOST} photos.`);
-    for (const f of some.slice(0, MOST - fresh.length)) { const blob = await smaller(f, KEEP); fresh.push({ blob, url: URL.createObjectURL(blob) }); }
+    for (const f of some.slice(0, MOST - fresh.length)) { const blob = await smaller(f, KEEP); if (fresh.length < MOST) fresh.push({ blob, url: URL.createObjectURL(blob) }); }
     drawTray();
   }
   shot.onclick = () => pickFile.click();
   pickFile.onchange = () => { const files = [...pickFile.files]; pickFile.value = ''; take(files).catch(trouble); };
+  // Paste operates in all of the Food tab, but not when a different window is above it.
+  onPaste = (e, files) => {
+    const win = box.closest('dialog'), on = e.target.closest?.('dialog');
+    if (!win?.open || box.hidden || on && on !== win || !on && [...document.querySelectorAll('dialog[open]')].some(d => d !== win)) return;
+    e.preventDefault();
+    take(files).then(() => { if (!e.target.closest?.('input,textarea')) input.focus(); }).catch(trouble);
+  };
   box.ondragover = e => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); box.classList.add('drop'); } };
   box.ondragleave = e => { if (!box.contains(e.relatedTarget)) box.classList.remove('drop'); };
   box.ondrop = e => { box.classList.remove('drop'); const files = [...e.dataTransfer?.files || []]; if (files.length) { e.preventDefault(); take(files).catch(trouble); } };

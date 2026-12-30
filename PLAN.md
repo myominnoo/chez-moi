@@ -137,7 +137,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 
 ## Food and AI
 
-1. The person adds photos or words. The app keeps a smaller JPEG copy in `.chez-moi/photos/`, without the place and the camera data. The original photo does not change.
+1. The person writes words, or adds photos: with the camera button, with paste, or with a drop. Paste operates in all of the Food tab. The app keeps a smaller JPEG copy in `.chez-moi/photos/`, without the place and the camera data. The original photo does not change.
 2. The AI lists each food with a portion and a range in kcal. It can ask one short question for each item. A photo does not show the size, the oil, or the sauce well, so one exact number would be false.
 3. The person corrects the list. After a new name or portion, the app offers a new estimate, and the AI uses the corrected list and not the photo.
 4. The last meals are buttons, so the person can add them again without AI.

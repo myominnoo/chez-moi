@@ -323,6 +323,19 @@
     const canvas = Object.assign(document.createElement('canvas'), { width: 2000, height: 1000 });
     canvas.getContext('2d').fillRect(0, 0, 9, 9);
     const pic = new File([await new Promise(r => canvas.toBlob(r))], 'lunch.png', { type: 'image/png' }), carry = new DataTransfer();
+    {
+      click('#tab-diet');
+      const paste = (on, text, ...files) => { const d = new DataTransfer(); for (const f of files) d.items.add(f); if (text) d.setData('text/plain', text); return !on.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, snaps = () => document.querySelectorAll('.tray .snap'), input = $('#eat-what');
+      const cell = paste(input, 'Rice\t200', pic), other = paste(input, '', new File(['x'], 'a.txt', { type: 'text/plain' })), none = snaps().length;
+      const image = paste(document.body, '', pic); if (!image) throw new Error('No paste: ' + [$('.part[data-habit=diet]').hidden, [...document.querySelectorAll('dialog[open]')].map(d => d.id)]); const file = await until('the pasted photo', () => snaps().length === 1) && document.activeElement === input && paste(input, 'lunch.png', pic);
+      await until('the second photo', () => snaps().length === 2);
+      check('Paste adds an image or a file, and text stays text', !cell && !other && !none && image && file || [cell, other, none, image, file]);
+      while (snaps().length) click(snaps()[0]);
+      click('#tab-journal');
+      const away = paste(document.body, '', pic);
+      click('#tab-diet');
+      check('Paste adds a photo only in the Food tab', !away && !snaps().length);
+    }
     carry.items.add(pic);
     $('.part[data-habit=diet]').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: carry }));
     await until('the photo', () => $('.tray img'));
