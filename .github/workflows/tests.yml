@@ -1,0 +1,32 @@
+# Runs all the tests after each push to main, and for each pull request. The runner is a Mac, as the app and the bridge expect.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+# A new push stops the run of the push before it.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: ${{ matrix.test }}
+    runs-on: macos-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [code, browser, library, bridge]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - uses: denoland/setup-deno@v2
+        if: matrix.test == 'code'
+        with:
+          deno-version: v2.x
+      - run: python3 tests/${{ matrix.test }}.py
