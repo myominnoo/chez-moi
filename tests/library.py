@@ -23,10 +23,10 @@ CHROME = os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacO
 # The seconds for one window. A slow computer needs more: LIMIT=240
 LIMIT = int(os.environ.get('LIMIT', 80))
 RUNS = {
-    'desktop': ('Large window', '--window-size=1440,900'),
-    'phone': ('Narrow window', '--window-size=500,850'),
+    'desktop': ('Large window', '--window-size=1440,900', '--force-prefers-no-reduced-motion'),
+    'phone': ('Narrow window', '--window-size=500,850', '--force-prefers-no-reduced-motion'),
     'calm': ('Reduce Motion', '--window-size=1100,800', '--force-prefers-reduced-motion'),
-    'offline': ('Offline start', '--window-size=1440,900'),
+    'offline': ('Offline start', '--window-size=1440,900', '--force-prefers-no-reduced-motion'),
 }
 
 

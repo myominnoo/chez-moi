@@ -31,8 +31,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def run(port, name):
+    # The computer can have “Reduce Motion” on, as the ones of GitHub have. These tests need the animations.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
-        chrome = subprocess.Popen([CHROME, '--headless=new', f'--user-data-dir={profile}', '--no-first-run', '--no-default-browser-check', f'--window-size={RUNS[name]}', f'http://127.0.0.1:{port}/?run={name}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        chrome = subprocess.Popen([CHROME, '--headless=new', f'--user-data-dir={profile}', '--force-prefers-no-reduced-motion', '--no-first-run', '--no-default-browser-check', f'--window-size={RUNS[name]}', f'http://127.0.0.1:{port}/?run={name}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try: out = results[name].get(timeout=LIMIT)
         except queue.Empty: out = [[f'The page gave a result in {LIMIT} seconds', f'no result. The last check: {last.get(name)}']]
         finally: chrome.terminate(); chrome.wait()
