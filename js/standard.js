@@ -256,6 +256,35 @@ export function readStandard(text) {
   out.sorting.last ??= SORTING.last;
   return out;
 }
+// The lines that the app cannot use: [{ n: the number of the line, text, why }].
+const HEADS = new Set([...PRESET.matchAll(/^## (.+)$/gm)].map(m => plain(m[1])));
+export function faults(text) {
+  const out = [], L = String(text).split(/\r?\n/), seen = new Set();
+  let head = '', name = '', code = 0;
+  const add = (i, why) => out.push({ n: i + 1, text: L[i].trim(), why });
+  for (const [i, line] of L.entries()) {
+    if (/^\s*```/.test(line)) code = code ? 0 : i + 1;
+    if (code || /^\s*```/.test(line)) continue;
+    const h = /^(#{1,3})\s+(.+?)\s*$/.exec(line), item = /^\s*[-*+]\s+(.+?)\s*$/.exec(line)?.[1], part = ['projects', 'areas', 'resources'].includes(head);
+    if (h) {
+      if (h[1] === '###') { name = h[2]; continue; }
+      head = plain(h[2]);
+      name = '';
+      seen.add(head);
+      if (h[1] === '##' && !HEADS.has(head)) add(i, 'The app does not know this part, so it does not use it.');
+    } else if (item && part) {
+      if (!name && head !== 'projects') add(i, 'This line has no subject above it. A subject starts with ###.');
+      else if (item.split('/').some(t => /[{}]/.test(t) && !/^\s*\{[^{}]*[^{}\s][^{}]*\}\s*$/.test(t))) add(i, 'A level in braces starts with { and ends with }, with no other text in that level.');
+      else if (item.split('/').filter(t => t.trim()).length > LEVELS - 2) add(i, `The app uses only the first ${LEVELS - 2} levels of this line.`);
+    } else if (item && head === MEMORY.toLowerCase()) {
+      const at = item.lastIndexOf('=');
+      if (at < 1 || item.slice(at + 1).split('/').filter(t => t.trim()).length < 2) add(i, 'Write a name, =, and a folder with two levels or more.');
+    }
+  }
+  if (code) add(code - 1, 'This code block has no end, so the app does not read the lines below it.');
+  for (const p of ['areas', 'resources']) if (!seen.has(p) && !code) out.push({ n: 0, text: `## ${p[0].toUpperCase()}${p.slice(1)}`, why: 'This part is not in the file, so the app uses its usual folders.' });
+  return out;
+}
 // The rules for the AI.
 export const sorting = standard => (standard?.sorting?.rules || SORTING.rules).map(r => `- ${r}`).join('\n');
 // True for a line that is only for files without a specific subject.

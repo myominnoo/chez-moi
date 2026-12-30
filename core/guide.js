@@ -39,7 +39,7 @@ export const GUIDE = [
 - **03 Resources**: material for later, for example Articles, Guides, and Recipes. The Library is here too.
 - **99 Archive**: completed and removed items.
 - The top level is locked. Its files and the folders of the first two levels stay in their place.
-- The file **Folder standard.md** has the subjects, the folders in them, and the rules for names. You can change it in a text editor.
+- The file **Folder standard.md** has the subjects, the folders in them, and the rules for names. You can change it in a text editor. In Folders, its preview shows the lines that the app cannot use.
 - The hidden folder **.chez-moi** has the data of the app. Do not change it.`,
     pictures: [
       ['top', 'The main folders in Folders', [
@@ -221,7 +221,8 @@ export const GUIDE = [
 - **Ask AI** (key I) answers a question about the note, or about the part that you selected. You can add the answer to the note.
 - The three buttons above the question field suggest a clearer text. You see the changes first.
 - You can print a note, or save it as a PDF.
-- The folder **Journal** in Notes has one note for each day. The app writes its part, and your own text in the note stays.`,
+- The folder **Journal** in Notes has one note for each day. The app writes the part with a background, and your own text in the note stays.
+- A label at the top of a note tells that the app writes it or reads it, and what a change does.`,
     pictures: [
       ['notes', 'Read a note', [
         'The folders and the notes. Select one to open it.',

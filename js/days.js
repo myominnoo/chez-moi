@@ -2,11 +2,12 @@
 // The app also writes each day to a note in the Journal, so Obsidian shows it.
 import { dirAt, find, join, readJSON, webPath, write } from '../core/disk.js';
 import { goals } from '../core/goals.js';
+import { END, START } from '../core/written.js';
 import { day, met, rule, span, step, streak } from '../core/streak.js';
 import { doneOf, fullOf, MOVES, planOf, setsOf } from './exercise.js';
 import { home } from './home.js';
 import { MACROS, nutrients, shares } from './nutrition.js';
-const DIR = '.chez-moi/days', START = '<!-- chez-moi:start', END = '<!-- chez-moi:end -->';
+const DIR = '.chez-moi/days';
 let months = new Map(), reading = {}, changed = () => {}, failed = console.error;
 const timers = new Map();
 

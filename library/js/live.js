@@ -4,6 +4,7 @@
 // The element operates like a text field: value, selectionStart, selectionEnd, setSelectionRange, and the event "input".
 import { el } from '../../core/dom.js';
 import { fromHtml, toHtml } from './rich.js';
+import { END, START } from '../../core/written.js';
 import { DASHES, FENCE, FRONT, HEAD, INLINE, isPicture, ITEM, plain, QUOTE, RULE, split } from './markdown.js';
 const KEEP = 300, PAUSE = 1000;
 
@@ -72,12 +73,16 @@ function sort(L, text) {
     else if (ITEM.test(t)) o.kind = 'item';
     i++;
   }
+  // The part of the app in a note of the Journal has a background. Its two marks show only when the cursor is in them.
+  const a = L.findIndex(t => t.startsWith(START)), z = a < 0 ? -1 : L.indexOf(END, a);
+  for (let n = a; z > 0 && n <= z; n++) out[n].own = n === a ? ' own seam from' : n === z ? ' own seam to' : ' own';
   return out;
 }
-const same = (a, b) => a.t === b.t && a.kind === b.kind && a.more === b.more;
-function build({ t, kind, more }, picture) {
-  const line = el('div', `line ${kind}`), first = kind.split(' ')[0];
+const same = (a, b) => a.t === b.t && a.kind === b.kind && a.more === b.more && a.own === b.own;
+function build({ t, kind, more, own = '' }, picture) {
+  const line = el('div', `line ${kind}${own}`), first = kind.split(' ')[0];
   if (!t) line.append(el('br'));
+  else if (own.includes('seam')) line.append(sign(t));
   else if (first === 'front' || first === 'code' || first === 'rule') line.append(kind.includes('edge') || first === 'rule' ? sign(t) : t);
   else if (first === 'h') { const n = /^\s*#+\s+/.exec(t)[0].length; line.append(sign(t.slice(0, n)), ...inline(t.slice(n), picture)); }
   else if (first === 'quote') {
@@ -135,7 +140,7 @@ export function liveEditor(box, how) {
     const on = new Set(), i = lineAt(s), l = lines[i], m = lines[lineAt(e)];
     if (focused() && (l === m || l.group && l.group === m.group)) {
       if (l.group && !/^row( top)?$/.test(l.kind)) { for (const x of lines) if (x.group === l.group && !/^row( top)?$/.test(x.kind)) on.add(x.dom); }
-      else if (l.group || l.kind === 'rule') { if (l === m) on.add(l.dom); }
+      else if (l.group || l.kind === 'rule' || l.own?.includes('seam')) { if (l === m) on.add(l.dom); }
       else if (s === e) {
         const at = s - starts[i], r = document.createRange();
         r.setStart(l.dom, 0);

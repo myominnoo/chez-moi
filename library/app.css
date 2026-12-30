@@ -1456,6 +1456,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-words, #type-mark { display: none; }
 #note-clash:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 20px 10px; padding: 14px 16px; border-radius: 16px; background: color-mix(in oklab,var(--accent) 12%,var(--card)); }
 #note-clash p { flex: 1 0 100%; }
+#note-written:not([hidden]) { flex: none; margin: 4px 22px 10px; max-width: 790px; }
 #note-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-edit:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-area, #note-read { flex: 1; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding: 6px max(30px,100% - 790px) 40px 30px; font: 17px/var(--note-lines,1.65) var(--note,var(--serif)); letter-spacing: var(--note-letters,normal); word-spacing: var(--note-words,normal); }
@@ -1481,6 +1482,12 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-area .done { color: var(--soft); }
 #note-area .quote { padding-left: 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
 #note-area .call { font-weight: 600; }
+/* The part of the app in a note of the Journal. */
+#note-area .own { margin-inline: -12px; padding-inline: 12px; background: color-mix(in oklab,var(--accent) 7%,transparent); }
+#note-area .own.item { padding-left: calc(12px + 1.4em*(1 + var(--deep,0))); }
+#note-area .seam { min-height: 8px; font-size: 13px; color: var(--soft); }
+#note-area .seam.from { border-radius: 12px 12px 0 0; }
+#note-area .seam.to { border-radius: 0 0 12px 12px; }
 #note-area .rule:not(.on) { height: 1.65em; background: linear-gradient(var(--line),var(--line)) 50%/100% 1px no-repeat; }
 #note-area :is(.code,.front) { padding-inline: 18px; background: var(--fill); font: .86em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
 #note-area :is(.first,.front:first-child) { padding-top: 6px; border-radius: 14px 14px 0 0; }
@@ -1572,7 +1579,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 .typewriter body { visibility: hidden; }
 .typewriter :is(#note-main,.toast,dialog,[popover]) { visibility: visible; }
 .typewriter #note-main { position: fixed; inset: 0; z-index: 30; border-radius: 0; box-shadow: none; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%,var(--wood),color-mix(in oklab,var(--wood) 60%,#000)); }
-.typewriter :is(#note-close,#note-full,#note-mode,#note-ai,#note-more,#note-tools,#note-back,#refine) { display: none; }
+.typewriter :is(#note-written,#note-close,#note-full,#note-mode,#note-ai,#note-more,#note-tools,#note-back,#refine) { display: none; }
 .typewriter #note-head { position: absolute; inset: 0 0 auto; z-index: 2; padding: 18px 24px; background: linear-gradient(color-mix(in oklab,var(--wood) 80%,#000),#0000); transition: opacity .5s var(--glide); }
 .typewriter #note-head { justify-content: flex-end; gap: 12px; }
 .typewriter #note-title { position: absolute; z-index: 3; left: 24px; top: 14px; width: min(420px,55%); margin: 0; font-size: 18px; transition: opacity .5s var(--glide); }

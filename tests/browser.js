@@ -981,6 +981,12 @@
       click(page.querySelector('.to-note'));
       check('A link in the preview opens the other note', !!await until('the other note', () => $('.preview')?.dataset.path === '02 Areas/Diary/2026.md'));
       await (await root.getDirectoryHandle('Mine')).removeEntry('Format.md');
+      const S = await import('/js/standard.js'), W = await import('/core/written.js'), bad = S.faults(S.PRESET.replace('- Banks / {Bank}', '- Banks / my {Bank}').replace('## Resources', '## Resorces').replace(/$/, '\n- Oak Bank\n'));
+      check('The app finds the lines of the folder standard that it cannot use', !S.faults(S.PRESET).length && bad.length === 4 && bad[0].text.includes('my {Bank}') && bad.every(f => f.why), bad);
+      const kinds = [['Notes/Journal/2026-05-04.md', `a\n${W.START} x -->\nb\n${W.END}`], ['Notes/Journal/2026-05-04.md', 'only mine'], ['Notes/Chez Moi guide/03 Folders.md', ''], ['810/A.md', '<!-- library-notes {"book":"x"} -->'], ['33 Recipes/Soup.md', '---\ntags: a\nrecipe_id: x\n---\n'], ['Notes/Plan.md', 'recipe_id: x']].map(([p, t]) => W.kindOf(p, t));
+      check('The app knows the notes that it writes', kinds.join() === 'day,,guide,marks,recipe,', kinds);
+      await click(entry('Folder standard.md'));
+      check('A file that the app reads has a label', !!await until('the label', () => $('.preview')?.dataset.path === 'Folder standard.md' && $('.preview .written')));
     }
     {
       const trip = '02 Areas/Diary/Trip', tool = name => $(`.dir-tools:not([hidden]) [aria-label="${name}"]`), at = async p => { await goTop(); let d = ''; for (const n of p.split('/')) { d = d ? `${d}/${n}` : n; click(await until(d, () => entry(d))); await until(`the column of ${d}`, () => [...document.querySelectorAll('.column')].some(c => c.dataset.path === d)); } };

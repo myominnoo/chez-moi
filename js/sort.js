@@ -22,11 +22,12 @@ import { guess } from './para.js';
 import { button, once, queued, trouble, vacant } from '../core/ui.js';
 import { visit } from '../core/full.js';
 import { guideText } from './guides.js';
+import { FILE } from './standard.js';
 import { bunch, lesson, reply } from './place.js';
 const FEW = 5, MANY = 200;
 
 // tools: { settings, rescan }
-export async function sorter({ settings, rescan }) {
+export async function sorter({ settings, rescan, showFile }) {
   // By path. A plan is { part, sub, name, why, by, sure, pick }. For a book it also has { author, title, set, note, looked }.
   let plans = new Map((await store.get('plans').catch(() => null) || []).filter(([, p]) => !p.part || PARTS.some(x => x.id === p.part)));
   // Why the AI gave no place, by path.
@@ -370,7 +371,10 @@ export async function sorter({ settings, rescan }) {
     const out = [];
     if (home.inboxDirs) out.push(`${count(home.inboxDirs, 'folder')} in the Inbox stayed there. The app cannot move apps, code repositories, empty folders, and very large folders.`);
     if (home.others.length) out.push(`The app does not sort these folders: ${home.others.slice(0, 8).join(', ')}${home.others.length > 8 ? ', and more' : ''}.`);
-    return [...out.map(t => el('p', 'note', t)), ...(home.guides || []).map(name => {
+    const wrong = home.standard?.faults?.length, fault = el('p', 'note', `The app cannot use ${count(wrong || 0, 'line')} of ${FILE}. `), look = button('Show the file', '', 'quiet');
+    look.onclick = () => showFile(FILE);
+    fault.append(look);
+    return [...wrong ? [fault] : [], ...out.map(t => el('p', 'note', t)), ...(home.guides || []).map(name => {
       const p = el('p', 'note', `${name} in your home folder does not name the folder standard, so ${name === 'AGENTS.md' ? 'Codex' : 'Claude Code'} does not know your rules. `), b = button('Show the text to add', '', 'quiet');
       b.onclick = once(async () => { if (await ask({ title: `Add this text to ${name}?`, text: guideText(), yes: 'Add' }) === true) { await disk.addGuide(name); draw(); } });
       p.append(b);

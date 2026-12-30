@@ -596,6 +596,26 @@ async function ownNotes() {
     $('#note-fold').click();
     return same([all, shut, kept, found, none, rows()], [4, 3, ['Health'], 1, 3, 4]);
   });
+  await check('a note of the Journal shows the part of the app, and the app warns before a change there', async () => {
+    const k = '2026-05-04', own = '<!-- chez-moi:start abc -->\n## Day\n\n- Reading: 25 min\n<!-- chez-moi:end -->', file = `Journal/${k}.md`, text = `Mine.\n\n${own}\n\nBelow.\n`;
+    await put(`Notes/${file}`, text);
+    dispatchEvent(new Event('focus'));
+    await seen(k);
+    mode('edit');
+    const say = $('#note-written button')?.textContent, part = $$('#note-area .own').map(e => e.textContent), type = at => { area.focus(); area.setSelectionRange(at, at); area.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', bubbles: true, cancelable: true })); }, told = () => !!$$('.toast:not([hidden])').find(t => t.textContent.includes('writes this part again'));
+    type(2);
+    const early = told();
+    type(area.value.indexOf('25 min'));
+    const late = told(), reply = words => $$('dialog.ask[open] button').find(b => b.textContent === words), answer = async words => { await until(() => reply(words), words); reply(words).click(); await until(() => !$('dialog.ask[open]'), 'the end of the question'); };
+    title('Other name');
+    await answer('Cancel');
+    await until(() => $('#note-title').value === k, 'the old name');
+    $('#note-archive').click();
+    await answer('Archive');
+    await until(() => !$(`#note-list [data-note="${file}"]`), 'the archive');
+    await seen('Other');
+    return same([say, part.length, part[0].startsWith('<!-- chez-moi:start'), early, late, $('#note-written').hidden], ['Open the review', 5, true, false, true, true]);
+  });
   await check('a note moves to a folder, and Archive can be undone', async () => {
     await seen('Other');
     $('#note-move').click();

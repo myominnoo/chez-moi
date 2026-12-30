@@ -8,7 +8,7 @@ import { clean, deep, rename, useNames } from './naming.js';
 import { useCatalog } from '../core/catalog.js';
 import { ARCHIVE, archiveAt, INBOX as ARRIVALS, isStored, libraryRoot } from '../library/js/root.js';
 import { GENERAL, isDewey } from '../library/js/dewey.js';
-import { BEFORE, FILE, MEMORY, PRESET, readStandard } from './standard.js';
+import { BEFORE, faults, FILE, MEMORY, PRESET, readStandard } from './standard.js';
 import { GUIDES, guideText } from './guides.js';
 import { writeGuide } from '../core/guidebook.js';
 const LOG = '.chez-moi/history.json', FACES = '.chez-moi/folders.json', KEEP = 300, LIMIT = 50000;
@@ -105,7 +105,7 @@ async function standard() {
     const h = await find(home.handle, FILE);
     if (h) {
       const text = await (await h.getFile()).text();
-      if (!await usual(text)) return readStandard(text);
+      if (!await usual(text)) return { ...readStandard(text), faults: faults(text) };
       const next = withLines(PRESET, split(text)[1]);
       await write(home.handle, FILE, next);
       return readStandard(next);

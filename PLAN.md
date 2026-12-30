@@ -143,6 +143,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - A streak counts the days in a row with the goal. Today does not end a streak. For reading, Home and the Library use the same rule: one missed day in a week is forgiven, if the person keeps that setting.
 - The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
 - The timeline has one bar for each block, with the color of its area. The height follows the time, up to a limit. A bar at the top shows the part of each area. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.
+- **Labels** (`core/written.js`): a note that the app writes or reads has a label at the top, in Notes and in the preview in Folders. It tells what a change does, and its button opens the review, the recipe, or the book. Nothing is locked. In a Journal note, the part of the app has a background, and one message tells what occurs when a person writes there. The app asks before it renames, moves, or archives such a note. In the folder standard, the label and the page To sort name the lines that the app cannot use (`faults` in `js/standard.js`). Notes of time blocks have no label, because a change there is safe.
 - About one second after a change, the app writes the day to `YYYY-MM-DD.md` in the Journal. It writes only between its two marks. All other text in the note stays. If a person writes between the marks, that text moves below them.
 
 ## Food and AI

@@ -10,7 +10,7 @@ import { mod, named } from '../../core/shortcuts.js';
 import { cards } from './library.js';
 import { button, trouble as report } from '../../core/ui.js';
 import { needFolder } from './need.js';
-import { flip, menu, place } from '../../lib/shared-ui/js/index.js';
+import { ask as sure, flip, menu, place } from '../../lib/shared-ui/js/index.js';
 import { liveEditor } from './live.js';
 import { image, render, toggle } from './markdown.js';
 import { htmlOf } from './rich.js';
@@ -19,6 +19,7 @@ import { clean, initNotebook, titleOf } from './notebook.js';
 import { initTypewriter } from './typewriter.js';
 import { vault } from './vault.js';
 import { watch } from '../../core/watch.js';
+import { DAY, inPart, JOURNAL, kindOf, label, START } from '../../core/written.js';
 const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut', WIDTH = 'chezMoiNotesList';
 // Each tool: the icon, the name, the keys, and what it does. null is a space between two groups.
 const TOOLS = [
@@ -29,9 +30,8 @@ const TOOLS = [
   ['text-quote', 'Quote', 'Mod+Shift+.', a => lines(a, /^> ?/, () => '> ')], ['code', 'Code', 'Mod+Shift+K', a => a.value.slice(a.selectionStart, a.selectionEnd).includes('\n') ? around(a, '```\n', '\n```') : around(a, '`')],
   ['link', 'Link to a note or a book', 'Mod+K', a => around(a, '[[', ']]')], ['globe', 'Link to a web page', '', web], ['superscript', 'Footnote', '', footnote], ['table', 'Table', '', a => block(a, '| Name | Value |\n| --- | --- |\n|  |  |', 2, 6)], ['separator-horizontal', 'Line between two parts', '', a => block(a, '---')],
 ];
-const DAY = /^\d{4}-\d\d-\d\d$/;
 // The name of a day is its file in the Journal. The review of Home shows it.
-const isDay = (target, got) => !!target && DAY.test(nameOf(target)) && (!got || got.note?.dir === 'Journal');
+const isDay = (target, got) => !!target && DAY.test(nameOf(target)) && (!got || got.note?.dir === JOURNAL);
 const LEVELS = [['1', 'Heading 1'], ['2', 'Heading 2'], ['3', 'Heading 3'], ['', 'Usual text']].map(([value, name]) => ({ value, name }));
 // With Shift, the character of a key is different on each keyboard, so the app looks at the place of the key.
 const wayOf = e => `Mod+${e.shiftKey ? 'Shift+' : ''}${(e.shiftKey ? { Digit1: '1', Digit7: '7', Digit8: '8', Digit9: '9', Period: '.' }[e.code] : '') || named(e).toUpperCase()}`;
@@ -161,6 +161,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     title.value = titleOf(path);
     clash();
     unsaved(false);
+    tell();
     page.classList.add('open');
     $('#note-open').hidden = false;
     $('#note-none').hidden = true;
@@ -206,10 +207,29 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     suggest();
     reading();
   }
+  // The review of a day is on Home.
+  const review = k => void flush().then(() => { sessionStorage.homeDay = k; visit('../'); });
+  // The label of a note that the app writes. kind: what the app does with the open note.
+  function tell() {
+    const box = $('#note-written'), kind = kindOf(cur.path, area.value), k = titleOf(cur.path);
+    if (kind === cur.kind) return;
+    cur.kind = kind;
+    box.hidden = !kind;
+    box.replaceChildren(...kind ? [label(kind, kind === 'day' && (() => review(k)))] : []);
+  }
+  // The app writes its part of the Journal again, so it tells the person one time what occurs with a change there.
+  function warn() {
+    if (cur?.kind !== 'day' || cur.told || !inPart(area.value, area.selectionStart)) return;
+    cur.told = true;
+    const k = titleOf(cur.path);
+    toast('Chez Moi writes this part again. It then moves your text below the part, and the review does not change.', { label: 'Open the review', run: () => review(k) });
+  }
+  // The app finds a day by the name and the folder of its note, so it asks before a change.
+  const keeps = (path, what) => kindOf(path, START) !== 'day' ? true : sure({ title: `${what} the note of ${titleOf(path)}?`, text: 'Chez Moi finds the note of a day by its name and its folder. After this change, it makes a new note for this day when the review changes.', yes: what });
   // Follows a link of a note: to a note, to a book, or to the choices for a name that is not there.
   function follow(target, part, at) {
     const got = target ? book.resolve(target, cur.path) : { note: { path: cur.path } };
-    if (isDay(target, got)) { sessionStorage.homeDay = nameOf(target); return void flush().then(() => visit('../')); }
+    if (isDay(target, got)) return review(nameOf(target));
     if (got?.book) return openBook(got.book.path);
     if (got) return open(got.note.path, { read: page.dataset.mode === 'read' }).then(() => part && jump(part.slice(1))).catch(trouble);
     const name = nameOf(target);
@@ -268,7 +288,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   function changed() { if (!cur) return; cur.dirty = true; later(); }
   async function rename(to) {
     const c = cur;
-    if (!await flush()) return void (title.value = titleOf(c.path));
+    if (to === c.path) return;
+    if (!await keeps(c.path, dirOf(to) === c.dir ? 'Rename' : 'Move') || !await flush()) return void (title.value = titleOf(c.path));
     const got = await book.rename(c.path, to);
     Object.assign(c, { path: got.path, dir: dirOf(got.path) });
     // The note can have a link to itself.
@@ -296,6 +317,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     c.crlf = raw.includes('\r\n');
     area.setSelectionRange(Math.min(s, text.length), Math.min(s, text.length));
     area.scrollTop = y;
+    tell();
     reading();
   }
   const obsidian = path => {
@@ -316,7 +338,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     },
     check: n => how.check(n),
   });
-  area.addEventListener('input', () => { changed(); suggest(); });
+  area.addEventListener('input', () => { changed(); suggest(); warn(); });
   area.onblur = () => { setTimeout(() => suggest(), 150); flush(); };
   area.addEventListener('click', () => suggest());
   const popup = el('div', 'picker menu-list'), options = () => [...popup.children];
@@ -506,6 +528,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   const toggleDir = (d, path) => { if (!shut.delete(d)) shut.add(d); keepShut(); draw(); $(`#note-list [data-path="${CSS.escape(path)}"] button`)?.focus(); };
   async function dropDir(d) {
+    if (d === JOURNAL && !await sure({ title: 'Archive the Journal?', text: 'Chez Moi writes one note for each day in this folder. It makes the folder again when a review changes.', yes: 'Archive' })) return;
     if (cur?.path.startsWith(`${d}/`)) {
       if (!await flush()) return;
       cur = null;
@@ -585,7 +608,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-obsidian').onclick = async () => { if (await flush().catch(trouble)) obsidian(book.full(cur.path)); };
   async function archive(path = cur.path) {
     const mine = cur?.path === path;
-    if (mine && !await flush()) return;
+    if (!await keeps(path, 'Archive') || mine && !await flush()) return;
     const undo = await book.archive(path);
     if (mine) { cur = null; close(); }
     toast(`“${titleOf(path)}” is in the Archive.`, { label: 'Undo', run: () => undo().then(p => mine ? open(p) : draw()).catch(trouble) });
