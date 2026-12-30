@@ -133,7 +133,7 @@ export async function addDocuments(r, files, instead = null) {
 /* The AI */
 const PRIVATE = /^(referees?|references?|open questions?)\b/i, JOB = 10000, KNOWN = 24000;
 // The facts without the parts that stay on this computer. A part ends at the next heading of the same level or a higher one.
-export function factsForAI(text) {
+function factsForAI(text) {
   let out = 0;
   return text.split('\n').filter(line => {
     const h = /^(#{1,6})\s+(.*)$/.exec(line);
@@ -155,13 +155,20 @@ const TASKS = {
   general: 'Write a general CV from the career facts. Keep each title, name, and date exactly as it is. Do not write contact details that the facts do not have.',
 };
 export const permitCareer = m => permit(m, 'agreedCareer', 'your career data', 'the text of this application and your career facts. It does not get the parts “Referees” and “Open questions”, and it does not get your documents.');
-// task: compare, letter, cv, or general. Gives { text, numbers: the numbers that are not in the facts or in the job, cut }.
+// task: compare, letter, cv, or general. Gives { text, odd: the names, skills, and numbers that the facts do not have, cut }.
 export async function draft(m, task, r, signal) {
   const facts = factsForAI(factsNote()?.body || ''), job = task === 'general' ? '' : `${r.name}\n\n${r.body}`;
   const text = await complete(m, [{ role: 'system', content: SYSTEM }, { role: 'user', content: `${TASKS[task]}\n\n${job && `<job>\n${job.slice(0, JOB)}\n</job>\n\n`}<facts>\n${facts.slice(0, KNOWN)}\n</facts>` }], { signal });
   signal.throwIfAborted();
   if (!text.trim()) throw unclear();
-  return { text: text.trim(), numbers: strange(text, `${job}\n${facts}`), cut: job.length > JOB || facts.length > KNOWN };
+  return { text: text.trim(), odd: [...claims(text, r, facts), ...strange(text, `${job}\n${facts}`)], cut: job.length > JOB || facts.length > KNOWN };
+}
+// The names and the skills of the job that the draft gives to the person, but that the facts do not have. A small model does this frequently.
+// They start with a capital letter in the middle of a sentence. The parts of the draft about missing facts can have them.
+const wordsOf = text => new Set(text.toLowerCase().match(/[\p{L}\p{N}+#]+/gu));
+export function claims(text, { name, body }, facts) {
+  const said = new Set(text.split(/^## (?:What is missing|Questions for you|Not in your facts)/m)[0].match(/[\p{L}\p{N}+#]+/gu)), known = wordsOf(`${facts} ${name}`);
+  return [...new Set([...body.matchAll(/(?<=[\p{Ll},;:/&(]\s?)\p{Lu}[\p{L}\p{N}+#]*/gu)].map(m => m[0]))].filter(w => said.has(w) && !known.has(w.toLowerCase()));
 }
 // The numbers with two digits or more that the sources do not have. The AI can make up a year or a percentage, and this finds it.
 const numbers = text => (text.match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/[.,]/g, ''));

@@ -334,7 +334,7 @@ export const GUIDE = [
 - Select **New application** (key N) for each job. Write its name as “Company - Role”, and put the text of the job in “Job description”.
 - Select the status, and add the dates. The AI never changes the status.
 - **Documents** shows the files of the application. **New version** puts a new file in place of the old one, and the old one goes to the Archive with a number.
-- The AI can compare a job with your facts, and draft a letter or a CV. It does not get the parts “Referees” and “Open questions”. Read all of a draft before you use it.
+- The AI can compare a job with your facts, and draft a letter or a CV. It does not get the parts “Referees” and “Open questions”. The app shows the skills and the numbers of a draft that your facts do not have. Read all of a draft before you use it.
 - Home shows a deadline, an interview, or the end of a certificate in the next 14 days. For a certificate, write “expires 2027-06-30” in its line.
 - Each application is a note in **04 Notes / Career**, so you see it in Notes and in Obsidian too.`,
     pictures: [

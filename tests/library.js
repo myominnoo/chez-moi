@@ -12,6 +12,8 @@ addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
 const complain = console.error;
 console.error = (...a) => { errors.push(a.join(' ')); complain(...a); };
 
+// If the test stops, tests/library.py tells the last check.
+setInterval(() => send('/at', answers.at(-1)?.[0] || '').catch(() => {}), 3000);
 const wait = ms => new Promise(done => setTimeout(done, ms));
 async function until(test, what = test, ms = 12000) {
   for (const end = performance.now() + ms; performance.now() < end; await wait(30)) if (await test()) return true;

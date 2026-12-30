@@ -51,8 +51,8 @@ const words = path => path.split('/').join(' › ');
 // opened(): asks for the permission again. reset(): tells the parts that the files can be different now.
 export function organizer({ books, files, models, chosen, start, opened, reset }) {
   const page = closable($('#organize')), body = $('#org-body'), bar = $('#org-bar');
-  let tab = 'review', where = '', dirs = {}, job = null, found = null, searching = false, halted = false, rows = [], turn = 0, slow = 0, list = null, model = null, all = false;
-  const shown = () => page.open;
+  let tab = 'review', where = '', dirs = {}, job = null, found = null, halted = false, rows = [], turn = 0, slow = 0, list = null, model = null, all = false;
+  const shown = () => page.open, searching = () => !!job?.search;
   const inScope = path => !where || `${path}/`.startsWith(`${where}/`);
   const under = part => !!where && !!dirs[part] && `${where}/`.startsWith(`${dirs[part]}/`);
   // The Library is in Resources, so a scope above it has books too.
@@ -60,14 +60,15 @@ export function organizer({ books, files, models, chosen, start, opened, reset }
 
   /* One job at a time, with its progress in the bar */
   // A short job, without a Stop button, ends soon. The next job waits for it, so no command of the person is lost.
-  async function work(text, fn, stop = true) {
-    // A search for duplicates can start again later, so it does not stop a command of the person.
-    if (searching) job?.abort();
-    while (job && (searching || job.short)) await job.done;
+  // search: this job is a search for duplicates. It can start again later, so it waits for no job, and a command of the person ends it.
+  async function work(text, fn, stop = true, search = false) {
+    if (search && job) return;
+    if (searching()) job.abort();
+    while (searching() || job?.short) await job.done;
     if (job) return toast('Chez Moi is still busy with the last step.');
     const mine = job = new AbortController();
     const { promise, resolve } = Promise.withResolvers();
-    Object.assign(mine, { done: promise, short: !stop });
+    Object.assign(mine, { done: promise, short: !stop, search });
     state(text, stop);
     try { return await fn(mine.signal, t => state(t, stop)); } catch (e) {
       if (e.name !== 'AbortError') { console.error(e); toast(e.message); }
@@ -209,12 +210,12 @@ export function organizer({ books, files, models, chosen, start, opened, reset }
   const compare = () => work('The app compares the files…', async (signal, tell) => {
     found = null;
     // A search that stops, or that has an error, must not start again by itself.
-    halted = searching = true;
+    halted = true;
     const out = [];
     if (holds('library')) out.push(...await (await books()).twins(inScope, signal, tell));
     if (!signal.aborted) out.unshift(...await (await files()).twins(inScope, signal, tell));
     if (!signal.aborted) found = out;
-  }).finally(() => { searching = false; });
+  }, true, true);
   const chosenOf = new Map();
   function group(g, k) {
     const li = el('li', 'twins'), set = el('div', 'pair'), acts = el('div', 'acts'), key = li.dataset.id = g.files.map(f => f.path).join('\n'), many = g.files.length > 2, both = g.kind === 'formats';
@@ -294,6 +295,8 @@ export function organizer({ books, files, models, chosen, start, opened, reset }
     if (path === where) return;
     where = path;
     found = null;
+    // The search looks only for the old scope, so it ends, and a new one starts.
+    if (searching()) job.abort();
     halted = all = false;
     body.scrollTop = 0;
     draw();
@@ -344,7 +347,7 @@ export function organizer({ books, files, models, chosen, start, opened, reset }
     draw();
   }; });
   glide($('#org-tabs'), '[aria-pressed=true]');
-  page.addEventListener('close', () => { if (searching) job?.abort(); still(); });
+  page.addEventListener('close', () => { if (searching()) job.abort(); still(); });
   // The keys [ and ] go to the tab before, or to the next tab.
   page.addEventListener('keydown', e => {
     const step = { '[': -1, ']': 1 }[e.key], tabs = $$('[data-org]');

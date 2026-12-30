@@ -5,7 +5,7 @@ import { keepFaces } from './faces.js';
 import { isNote, locate, NOTES } from './folders.js';
 import { relink } from '../library/js/markdown.js';
 const absent = e => { if (e.name === 'NotFoundError') return null; throw e; };
-export const oldNotes = dirs => dirs.library ? join(dirs.library, 'Notes') : '';
+const oldNotes = dirs => dirs.library ? join(dirs.library, 'Notes') : '';
 // The place of a file that an older version saved with its full path.
 export const newPlace = (path, dirs) => { const old = oldNotes(dirs); return old && fold(path).startsWith(`${fold(old)}/`) ? join(dirs.notes || NOTES.dir, path.slice(old.length + 1)) : path; };
 

@@ -26,4 +26,7 @@ jobs:
         if: matrix.test == 'code'
         with:
           deno-version: v2.x
+      # The computers of GitHub are slower.
       - run: python3 tests/${{ matrix.test }}.py
+        env:
+          LIMIT: 240

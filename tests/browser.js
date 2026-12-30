@@ -23,7 +23,7 @@
     const said = d => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(d) } }] })}\n\ndata: [DONE]\n\n`);
     if (asked[0].content.includes('catalogue books')) return said({ title: 'OECD Style Guide', author: 'OECD' });
     if (asked[0].content.includes('organize the files and folders')) return said({ moves: [], look: [], text: '', choices: [], ...plans.shift()(asked) });
-    if (asked[0].content.includes('apply for a job')) { hired = asked[1].content; return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: '## What fits\n\n- SQL for 6 years, since 1987' } }] })}\n\ndata: [DONE]\n\n`); }
+    if (asked[0].content.includes('apply for a job')) { hired = asked[1].content; return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: '## What fits\n\n- SQL and Python for 6 years, since 1987' } }] })}\n\ndata: [DONE]\n\n`); }
     if (asked[0].content.includes('exercise diary')) { worked = asked[1].content; return said({ low: 322, high: 204 }); }
     if (asked[0].content.includes('write a journal')) { wrote = asked[1].content; return said({ grateful: ['The long walk, because…', 5, ''], moment: ['<b>When I read'], lesson: 'no list' }); }
     if (asked[0].content.includes('food diary') && String(asked[1].content).includes('This is one food')) { ate = asked[1].content; return said({ items: [{ name: 'Rice, boiled', portion: '1 bowl, 200 g', kcal: 230, low: 220, high: 240, protein: 5, carbs: 45, fat: 2, fiber: 1.4, question: 'Which rice?' }, { name: 'Extra', low: 1, high: 2 }] }); }
@@ -553,14 +553,14 @@
       fill('#job-name', 'Harbor Foods - Data analyst', 'change');
       await until('the name', () => jobRow('Harbor Foods - Data analyst'));
       const note = () => read('04 Notes/Career/Harbor Foods - Data analyst.md', 1);
-      write('## Job description\n\nSQL, and 3 years of work.');
+      write('## Job description\n\nYou know SQL, Python, and Rust. You have 3 years of work.');
       click('#job-status [data-status=applied]');
       check('The status Applied gets the date of today', $('#job-dates label:nth-child(2) input').value === today && $('#job-status [data-status=applied]').getAttribute('aria-pressed') === 'true');
       click('#job-status [data-status=interview]');
       const day = $('#job-dates label:nth-child(3) input');
       day.value = soon; day.dispatchEvent(new Event('change'));
       const saved = await until('the saved application', async () => { const t = await note(); return t?.includes(`interview: ${soon}`) && t; });
-      check('An application is a note with its status and dates at the top', saved.includes('status: interview') && saved.includes(`applied: ${today}`) && saved.includes('SQL, and 3 years') && [...document.querySelectorAll('#job-list h2')].map(h => h.textContent).join() === 'About you,Interview' || saved);
+      check('An application is a note with its status and dates at the top', saved.includes('status: interview') && saved.includes(`applied: ${today}`) && saved.includes('You have 3 years') && [...document.querySelectorAll('#job-list h2')].map(h => h.textContent).join() === 'About you,Interview' || saved);
       const text = C.store.compose('tags: [x]\nstatus: old\nmine: 1', { ...C.store.parse(saved), body: 'B' });
       check('An application keeps the lines of the person', text.startsWith('---\ntags: [x]\nmine: 1\njob_id: ') && !text.includes('status: old') || text);
 
@@ -588,7 +588,7 @@
       click('dialog.ask .solid');
       await until('the draft', () => $('#job-draft .md'));
       check('The AI gets the job and the facts, but not the referees and the open questions', hired.includes('3 years of work') && hired.includes('SQL for 6 years') && hired.includes('Approved wording') && !/Secret|Friends|Hidden doubt/.test(hired) || hired);
-      check('The app shows a number that is not in the facts', $('#job-draft .job-check').textContent.includes('1987') && !$('#job-draft .job-check').textContent.includes('6 '));
+      check('The app shows the skill and the number that the facts do not have', $('#job-draft .job-check').textContent.endsWith('have them: Python, 1987.') || $('#job-draft .job-check').textContent);
       check('A draft does not change the note', !(await read('04 Notes/Career/Harbor Foods - Lead analyst.md')).includes('What fits'));
       click(labelled('Save as a note'));
       await until('the note of the draft', () => jobRow('Comparison for Harbor Foods - Lead analyst'));
@@ -1498,6 +1498,8 @@
       await pick('04 Notes', 'the scope Notes');
       await until('no group', () => body().querySelector('.nothing') && !$('#org-bar.busy'));
       check('The scope Notes shows no duplicates of other folders', !body().querySelector('.twins'));
+      // A person can select a different folder before the search ends.
+      for (const path of ['', '04 Notes', '']) { click([...document.querySelectorAll('#org-scope [data-scope]')].find(b => b.dataset.scope === path)); await new Promise(r => setTimeout(r, 15)); }
       await pick('', 'all folders');
       await until('the equal files again', () => twin('Old river plan.txt'));
       const radios = [...twin('Old river plan.txt').querySelectorAll('.copy')];
@@ -1627,10 +1629,12 @@
     // The PDF viewer has a cache of its own. The pictures of the guide go to the home folder, not to the cache.
     const viewer = await caches.open('chez-moi-pdf-6.5.438');
     const missing = [];
-    for (const e of performance.getEntriesByType('resource')) if (e.name.startsWith(location.origin) && !/tests\/|sw\.js|\/guide\//.test(e.name) && !await cache.match(e.name) && !await viewer.match(e.name)) missing.push(e.name);
+    for (const e of performance.getEntriesByType('resource')) if (e.name.startsWith(location.origin) && !/tests\/|sw\.js|\/guide\/|\/at\?/.test(e.name) && !await cache.match(e.name) && !await viewer.match(e.name)) missing.push(e.name);
     check('The offline copy has all files', missing.length ? missing : true);
   }
   addEventListener('error', e => out.push(['No error in the page', e.message]));
   addEventListener('unhandledrejection', e => out.push(['No error in the page', String(e.reason)]));
+  // If the test stops, tests/browser.py tells the last check.
+  setInterval(() => real('/at' + location.search, { method: 'POST', body: JSON.stringify(out.at(-1)?.[0] || '') }).catch(() => {}), 3000);
   addEventListener('load', () => run().catch(e => out.push(['The test completed', `${e.message} The last check: ${out.at(-1)?.[0]}. The place: ${/browser\.js[^:]*:(\d+)/.exec(e.stack || '')?.[1] || '?'}`])).then(() => real('/result' + location.search, { method: 'POST', body: JSON.stringify(out) })));
 })();

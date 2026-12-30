@@ -183,7 +183,7 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] In **Documents**, `Cover letter.pdf` has one earlier version. Select **New version**, and select a different file. The old file goes to the Archive as `Cover letter v02.pdf`. Undo this.
 - [ ] Make a new application with N, and give it the name `Sun Farm - Clerk`. Add a file. The file goes to `01 Projects`, `Job search`, `Applications`, `Sun Farm`, `Clerk`.
 - [ ] Open **Career facts**. It shows the file `CV full.pdf`.
-- [ ] **(AI)** Open `Harbor Foods`, and select **Compare with my facts**. The answer tells that the facts do not have Python. Then select **Draft a letter**. If the draft has a number that is not in the facts, the app shows it.
+- [ ] **(AI)** Open `Harbor Foods`, and select **Compare with my facts**. The answer tells that the facts do not have Python. Then select **Draft a letter**. If the draft tells that you know Python, the app shows this word.
 - [ ] **(AI)** With an online AI, the app asks first. The AI does not get the name `Ann Sample`.
 - [ ] Open the same application in **Notes**. A label tells what the app reads, and its button opens Career.
 

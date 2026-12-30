@@ -8,6 +8,7 @@ import { render } from '../library/js/markdown.js';
 import { ai } from './ai.js';
 import { addDocuments, coming, DATES, documents, draft, ended, FACTS_TEXT, factsNote, JOB_TEXT, partsOf, permitCareer, placeOf, STATES, store } from './career.js';
 import { desk, openFile } from './desk.js';
+import { home } from './home.js';
 import { FACTS } from '../core/written.js';
 const short = wording({ weekday: 'short', month: 'short', day: 'numeric' });
 let rescan = async () => {}, job = null, result = null;
@@ -59,12 +60,15 @@ export const putDocuments = once(async (list, instead) => {
   toast(instead ? `The new version of “${instead.name}” is in its place. The old one is in the Archive.` : `${count(got.n, 'file is', 'files are')} in ${got.dir.split('/').join(' › ')}.`, { label: 'Undo', run: once(async () => { await got.undo(); await rescan(); toast('The change is undone. The copies are in the Inbox.'); }) });
 });
 plus.onclick = () => pick(true).then(l => putDocuments(l)).catch(trouble);
+let seen = {};
 function drawFiles(c) {
   files.hidden = !c.r.job && !isFacts(c);
   if (files.hidden) return;
-  const r = { ...c.r, name: c.name }, list = documents(r), dir = placeOf(r), face = JSON.stringify([dir, list]);
-  if (files.dataset.face === face) return;
-  files.dataset.face = face;
+  // Each key that the person presses comes here. The documents change only with a scan, a different note, or a new name.
+  const key = `${c.path}|${c.name}|${c.r.documents}`;
+  if (seen.files === home.files && seen.key === key) return;
+  seen = { files: home.files, key };
+  const r = { ...c.r, name: c.name }, list = documents(r), dir = placeOf(r);
   filesHead.textContent = c.r.job ? 'Documents' : 'CV and letters';
   place.textContent = `${list.length ? 'These files are' : 'The files go'} in ${dir.split('/').join(' › ')}.`;
   rows.replaceChildren(...list.map(d => {
@@ -111,12 +115,12 @@ function drawHelp(c, body) {
   if (helper.hidden) return;
   for (const [task, b] of Object.entries(asks)) { b.hidden = !!job || !m || (task === 'general') !== facts; b.disabled = !body; }
   stop.hidden = !job;
-  note.textContent = job ? `${label(m)} writes…` : !m ? 'Select an AI in Settings to compare a job, or to draft a letter or a CV.' : facts ? 'The AI does not get the parts “Referees” and “Open questions”.' : result ? `${result.by} wrote this draft. Read all of it before you use it.` : 'Put the text of the job in “Job description” first. The AI uses only your career facts.';
+  note.textContent = job ? `${label(m)} writes…` : !m ? 'Select an AI in Settings to compare a job, or to draft a letter or a CV.' : facts ? 'The AI does not get the parts “Referees” and “Open questions”.' : result ? `${result.by} wrote this draft. Read all of it before you use it, because the AI can be wrong.` : 'Put the text of the job in “Job description” first. The AI uses only your career facts.';
   if (said.draft === result) return;
   said.draft = result;
   said.replaceChildren();
   if (!result) return;
-  const { text, numbers, cut, name } = result, row = el('div', 'desk-acts'), save = button('Save as a note', 'file-plus', 'solid'), shut = button('Close', 'x'), sheet = el('div', 'md');
+  const { text, odd, cut, name } = result, row = el('div', 'desk-acts'), save = button('Save as a note', 'file-plus', 'solid'), shut = button('Close', 'x'), sheet = el('div', 'md');
   sheet.append(...render(text, { link: t => el('span', '', t), picture: src => el('span', '', src) }));
   save.onclick = once(async () => {
     const got = await store.add({ name, body: text, job: false });
@@ -126,7 +130,7 @@ function drawHelp(c, body) {
   });
   shut.onclick = () => { result = null; page.facts(); };
   row.append(save, copier(text), shut);
-  said.append(...numbers.length ? [el('p', 'job-check', `Examine these numbers. They are not in your facts or in the job: ${numbers.slice(0, 12).join(', ')}.`)] : [], ...cut ? [el('p', 'job-check', 'The text was too long, so the AI did not get all of it.')] : [], sheet, row);
+  said.append(...odd.length ? [el('p', 'job-check', `Examine these words. Your career facts do not have them: ${odd.slice(0, 12).join(', ')}.`)] : [], ...cut ? [el('p', 'job-check', 'The text was too long, so the AI did not get all of it.')] : [], sheet, row);
 }
 
 /* The page */
@@ -158,6 +162,8 @@ const page = desk({
   now: () => ({}),
   close() { job?.abort(); job = null; result = null; },
   draw(c, body) {
+    // The app finds the facts by the name of their note.
+    document.getElementById('job-name').readOnly = isFacts(c);
     status.hidden = dates.hidden = !c.r.job;
     for (const b of status.children) b.setAttribute('aria-pressed', b.dataset.status === c.r.status);
     for (const [id, i] of fields) if (i !== document.activeElement || !i.value) i.value = c.r[id] || '';

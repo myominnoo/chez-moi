@@ -299,7 +299,7 @@ Career is a page for the search for a job, the career facts, and the CV. Its key
 - **One design for two pages** (`js/desk.js`, `js/notestore.js`): Recipes and Career have the same list, the same editor, and the same rules to save, rename, and archive a note. Each page adds only its own parts.
 - **An application** has the name “Company - Role”, a status, a deadline, the date of the application, an interview date, links, and documents. The person sets the status. The AI never changes it.
 - **Documents**: the app shows the files of the folder. “New version” moves the old file to the Archive with a number, and puts the new file in its place. The history has both changes, with Undo.
-- **AI** compares a job with the career facts, and drafts a letter or a CV. It uses only the facts in the note, and it lists what the facts do not have. The parts “Referees” and “Open questions” never go to the AI. The app then looks for numbers in the draft that are not in the facts or in the job, and shows them. Nothing goes into a note before the person saves the draft.
+- **AI** compares a job with the career facts, and drafts a letter or a CV. It uses only the facts in the note, and it lists what the facts do not have. The parts “Referees” and “Open questions” never go to the AI. A small model can give a skill of the job to the person. Thus the app looks for names, skills, and numbers in the draft that the facts do not have, and shows them. Nothing goes into a note before the person saves the draft.
 - **Home** shows a deadline, an interview, or the end of a certificate in the next 14 days.
 
 ## The Organize window

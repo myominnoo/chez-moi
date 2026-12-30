@@ -3,7 +3,7 @@
 export const START = '<!-- chez-moi:start', END = '<!-- chez-moi:end -->', DATA = '<!-- chez-moi:data ';
 export const DAY = /^\d{4}-\d\d-\d\d$/;
 const LINE = /^[ \t]*<!-- chez-moi:data\b[^\n]*(?:\n|$)/gm, MARK = /^chez-moi:/m, FRONT = /^\ufeff?---[ \t]*\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\n|$)/;
-export const unix = text => text.replace(/\r\n/g, '\n');
+const unix = text => text.replace(/\r\n/g, '\n');
 // The text without the line of the data, for a search, a preview, or the AI.
 export const bare = text => text.includes(DATA) ? text.replace(LINE, '') : text;
 

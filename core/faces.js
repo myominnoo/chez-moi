@@ -12,7 +12,7 @@ export const COLORS = [['Red', 15], ['Orange', 45], ['Yellow', 85], ['Green', 14
 // The file: { path: { icon, hue } }. The paths start in the home folder.
 export const readFaces = async home => await readJSON(home, FILE).catch(() => null) || {};
 // change(all) changes the object. Gives the new object.
-export const saveFaces = (home, change) => navigator.locks.request('chez-moi-faces', async () => {
+const saveFaces = (home, change) => navigator.locks.request('chez-moi-faces', async () => {
   const all = await readFaces(home);
   change(all);
   await write(home, FILE, JSON.stringify(all));

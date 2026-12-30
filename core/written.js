@@ -10,7 +10,7 @@ const TEXT = {
   guide: ['This page is from Chez Moi. If you change it, it gets no more updates.'],
   recipe: ['Chez Moi reads the lines at the top of this note, for example the servings. The other text is only yours.', 'Open the recipe', 'chef-hat'],
   job: ['Chez Moi reads the lines at the top of this note, for example the status. The other text is only yours.', 'Open the application', 'briefcase'],
-  career: ['The AI uses these facts for letters and CVs. It does not get the parts “Referees” and “Open questions”.', 'Open Career', 'briefcase'],
+  career: ['The AI uses these facts for letters and CVs. It does not get the parts “Referees” and “Open questions”. Keep the name of this note, because the app finds it by its name.', 'Open Career', 'briefcase'],
   marks: ['Chez Moi reads all of this file for the highlights and the notes of a book. Change them in the book, because an incorrect line hides them.', 'Open the book', 'book-open'],
   standard: ['Chez Moi and its AI sort your files with this text. You can change it in any editor.'],
 };

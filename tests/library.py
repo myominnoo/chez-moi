@@ -20,6 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHROME = os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+# The seconds for one window. A slow computer needs more: LIMIT=240
+LIMIT = int(os.environ.get('LIMIT', 80))
 RUNS = {
     'desktop': ('Large window', '--window-size=1440,900'),
     'phone': ('Narrow window', '--window-size=500,850'),
@@ -116,7 +118,7 @@ def files_agree():
     return wrong
 
 
-def server(result):
+def server(result, at):
     class Handler(SimpleHTTPRequestHandler):
         online = True
 
@@ -151,6 +153,8 @@ def server(result):
             self.end_headers()
             if self.path == '/off':
                 Handler.online = False
+            elif self.path == '/at':
+                at[:] = [json.loads(body)]
             else:
                 result.append(json.loads(body))
                 done.set()
@@ -163,18 +167,18 @@ def server(result):
 
 def run(name):
     title, *flags = RUNS[name]
-    result = []
-    http, done = server(result)
+    result, at = [], ['the start of the page']
+    http, done = server(result, at)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         address = f'http://localhost:{http.server_port}/library/?run={name}'
         chrome = subprocess.Popen(
             [CHROME, '--headless=new', f'--user-data-dir={profile}', '--no-first-run', '--no-default-browser-check', *flags, address],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        done.wait(75)
+        done.wait(LIMIT)
         chrome.terminate()
         chrome.wait()
     http.shutdown()
-    checks = result[0] if result else [['gives a result within 75 seconds', 'no answer']]
+    checks = result[0] if result else [[f'gives a result within {LIMIT} seconds', f'no answer. The last check: {at[0]}']]
     bad = [c for c in checks if c[1] is not True]
     return len(bad), [f'{title}: {len(checks) - len(bad)} of {len(checks)} checks passed', *(f'  FAIL  {what}: {why}' for what, why in bad)]
 

@@ -19,7 +19,7 @@ let toFile = () => {};
 export const onFile = show => { toFile = show; };
 export const openFile = path => toFile(path);
 // The notes open on a different page.
-export const openNotes = path => { sessionStorage.libraryGo = JSON.stringify({ open: path.slice(home.dirs.notes.length + 1) }); visit('library/#notes'); };
+const openNotes = path => { sessionStorage.libraryGo = JSON.stringify({ open: path.slice(home.dirs.notes.length + 1) }); visit('library/#notes'); };
 
 // id: the start of each ID, for example “recipe”. page: the hash of the page. one, many: the words for the notes, with small letters.
 // title: the name of the page. hint: the text of an empty note. text: the name of the text. start: the new note.

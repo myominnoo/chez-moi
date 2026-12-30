@@ -172,7 +172,9 @@ async function openBook(id) {
     book?.close();
     book = b;
     bookId = id;
-    marked = rec.mark;
+    // A book from the Reading List changes to Reading when it opens. The person can close it before all its pages are ready.
+    marked = rec.mark === 'later' ? null : rec.mark;
+    shelf.patch(id, { opened: Date.now(), ...rec.mark === 'later' && { mark: null } });
     document.title = `${rec.title || b.title} · Chez Moi`;
     $('#title').textContent = rec.title || b.title;
     $('#reader').classList.toggle('pdf', !!b.fixed);
@@ -196,9 +198,6 @@ async function openBook(id) {
     if (job !== opening) return;
     await notes.load();
     if (sideTab() === 'ask') chat.link();
-    // A book from the Reading List changes to Reading when it opens.
-    shelf.patch(id, { opened: Date.now(), ...marked === 'later' && { mark: null } });
-    if (marked === 'later') marked = null;
     time.begin(id, rec.title || b.title);
     time.reached(reader.progress(), 0);
     focus.opened(toast);

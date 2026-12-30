@@ -6,7 +6,7 @@ import { PICTURES } from './pictures.js';
 const SAVED = '.chez-moi/guide.json', OLD = 'Chez Moi guide.md';
 const lock = fn => navigator.locks.request('chez-moi-guide', fn);
 const noteFile = part => `${part.note}.md`, stampOf = data => mark(new Blob([data]));
-export const guideAt = notes => join(notes, GUIDE_DIR);
+const guideAt = notes => join(notes, GUIDE_DIR);
 let stamps = null;
 // The files of the guide: { name, stamp, data() }.
 async function files() {
