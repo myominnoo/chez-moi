@@ -160,12 +160,10 @@ export function filePart({ win, toast, openFile, fresh = () => {}, before = () =
     const paths = [...home.files.filter(f => !inArchive(f.path) && !ofApp(f.path, home.dirs) && (f.part !== 'library' || isBook(f.name))).map(f => f.path), ...home.waiting.filter(f => !f.folder).map(f => f.path)], files = new Map();
     await each(paths, async p => { const f = await disk.fileOf(p).catch(() => null); if (f?.size) files.set(p, f); }, signal, (n, of) => tell(`${n} of ${of} files…`));
     const equals = [], likely = [...Map.groupBy(files.keys(), p => files.get(p).size).values()].filter(g => g.length > 1 && !g.every(book));
-    let n = 0;
+    const marks = new Map();
+    await each(likely.flat(), async p => { marks.set(p, await sample(files.get(p)).catch(() => p)); }, signal, (n, of) => tell(`${n} of ${of} files with an equal size…`));
     for (const g of likely) {
       if (signal.aborted) return [];
-      tell(`${++n} of ${likely.length} groups with the same size…`);
-      const marks = new Map();
-      for (const p of g) marks.set(p, await sample(files.get(p)).catch(() => p));
       for (const some of Map.groupBy(g, p => marks.get(p)).values()) {
         const sets = [];
         for (const p of some) {
