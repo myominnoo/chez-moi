@@ -12,6 +12,7 @@ import { liveEditor } from '../library/js/live.js';
 import { image, toggle } from '../library/js/markdown.js';
 import { ai } from './ai.js';
 import { kcal, rangeOf } from './days.js';
+import { RECIPES } from '../core/written.js';
 import { home } from './home.js';
 import { clean } from './naming.js';
 import { analyse, macros, permitFood } from './nutrition.js';
@@ -67,6 +68,8 @@ async function recover() {
   try { d = JSON.parse(localStorage[DRAFT] || 'null'); } catch {}
   if (!d) return;
   delete localStorage[DRAFT];
+  // Before version 0.40.0, the recipes were in a different place.
+  d.path = join(folder(), d.path.split(`/${RECIPES}/`).pop());
   const got = await saveRecipe(d.path, d.r, d.base);
   if (got.text != null) return;
   await spare(`${stemOf(nameOf(d.path))} (last text)`, d.body);
@@ -178,7 +181,7 @@ const noteOf = target => { const key = fold(nameOf(target)).replace(/\.md$/, '')
 liveEditor(text, {
   scroller: $('#recipe-main'),
   picture(src, name) {
-    const i = image(src, name), file = src.replace(/^(\.\/)+/, ''), at = [folder(), join(folder(), 'attachments'), join(home.dirs.library, 'Notes'), join(home.dirs.library, 'Notes/attachments'), join(home.dirs.resources, '33 Recipes'), home.dirs.inbox, ''];
+    const i = image(src, name), file = src.replace(/^(\.\/)+/, ''), at = [folder(), join(folder(), 'attachments'), home.dirs.notes, join(home.dirs.notes, 'attachments'), join(home.dirs.resources, '33 Recipes'), home.dirs.inbox, ''];
     (async () => {
       for (const dir of at) if (dir != null && !file.split('/').includes('..')) {
         const h = await fileAt(home.handle, join(dir, file)).catch(() => null);
@@ -249,7 +252,7 @@ $('#recipe-more').onclick = e => {
       if (v === 'drop') return drop();
       await flush();
       if (v === 'obsidian') return void (location.href = link);
-      sessionStorage.libraryGo = JSON.stringify({ open: cur.path.slice(join(home.dirs.library, 'Notes').length + 1) });
+      sessionStorage.libraryGo = JSON.stringify({ open: cur.path.slice(home.dirs.notes.length + 1) });
       visit('library/#notes');
     },
   });

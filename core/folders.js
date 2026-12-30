@@ -2,8 +2,10 @@
 import { database, values } from './db.js';
 import { dirAt, join } from './disk.js';
 export const INBOX = { id: 'inbox', name: 'Inbox', dir: '00 Inbox', icon: 'inbox', hue: 250, about: 'New files that wait for a folder', also: [] };
+// Notes are not a subject, so the app does not sort files into them. The page Notes keeps them.
+export const NOTES = { id: 'notes', name: 'Notes', dir: '04 Notes', icon: 'notebook-pen', hue: 185, about: 'Your notes, your recipes, and the Journal', also: ['note'] };
 // The Journal is a folder of the notes. The app knows its place, so a scan does not look for its name.
-const JOURNAL = { id: 'journal', in: 'library', name: 'Journal', dir: 'Notes/Journal', set: true, icon: 'notebook-pen', about: 'One note for each day', also: [] };
+const JOURNAL = { id: 'journal', in: 'notes', name: 'Journal', dir: 'Journal', set: true, icon: 'notebook-pen', about: 'One note for each day', also: [] };
 // The Library is a folder in Resources. It is a part of its own, because only the Library sorts books.
 export const PARTS = [
   { id: 'projects', name: 'Projects', dir: '01 Projects', icon: 'target', hue: 35, about: 'Work with a goal and an end date', also: ['project'] },
@@ -12,7 +14,7 @@ export const PARTS = [
   { id: 'library', in: 'resources', name: 'Library', dir: '30 Library', icon: 'library', about: 'All books', also: ['books', 'book library'] },
   { id: 'archive', name: 'Archive', dir: '99 Archive', icon: 'archive', hue: 300, gray: true, about: 'Completed or inactive items', also: ['archives'] },
 ];
-export const ALL = [INBOX, ...PARTS.slice(0, 4), JOURNAL, ...PARTS.slice(4)];
+export const ALL = [INBOX, ...PARTS.slice(0, 4), NOTES, JOURNAL, ...PARTS.slice(4)];
 // Each PARA folder has a color, and the folders in it have the same color. The Archive is gray, because its items are not active.
 export const partOf = id => ALL.find(p => p.id === id);
 

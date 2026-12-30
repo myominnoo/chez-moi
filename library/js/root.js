@@ -3,6 +3,7 @@
 // Undo use one kind of path.
 import { dirAt, join, move, taken } from '../../core/disk.js';
 import { INBOX as FIRST, locate } from '../../core/folders.js';
+import { bringNotes } from '../../core/notes.js';
 export const ARCHIVE = 'Archive', INBOX = 'Inbox', SHELF = 'Library', ROOT = '99 Archive';
 export const isStored = path => path.startsWith(ARCHIVE + '/');
 // The archive of the Library in the home folder.
@@ -30,6 +31,7 @@ const bring = (home, shelf) => navigator.locks.request('library-data', async () 
 
 // Gives the view, or null when the home folder has no Library.
 export async function libraryRoot(home) {
+  await bringNotes(home).catch(e => console.warn('Notes', e));
   const dirs = await locate(home);
   if (!dirs.library) return null;
   await bring(home, dirs.library);

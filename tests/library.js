@@ -32,23 +32,25 @@ const saved = () => JSON.parse(localStorage.library || '{}');
 const { setHome } = await import('../core/folders.js'), { dirAt, mark } = await import('../core/disk.js');
 const homeAt = async name => (await navigator.storage.getDirectory()).getDirectoryHandle(name, { create: true });
 const home = await homeAt('Home'), books = await dirAt(home, '03 Resources/30 Library', true);
+// In this file, “Notes/…” is the folder of the notes, and all other paths are in the Library.
+const placeOf = parts => parts[0] === 'Notes' ? ['04 Notes', ...parts.slice(1)] : ['03 Resources', '30 Library', ...parts];
 async function put(path, data) {
   const parts = path.split('/'), name = parts.pop();
-  let dir = books;
-  for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
+  let dir = home;
+  for (const p of placeOf(parts)) dir = await dir.getDirectoryHandle(p, { create: true });
   const out = await (await dir.getFileHandle(name, { create: true })).createWritable();
   await out.write(data);
   await out.close();
 }
 async function paths(dir = books, at = '') {
-  const out = [];
+  const out = dir === books ? await paths(await dirAt(home, '04 Notes', true), 'Notes/') : [];
   for await (const [name, h] of dir) out.push(...h.kind === 'file' ? [at + name] : await paths(h, `${at}${name}/`));
   return out.sort();
 }
 const read = async path => {
   // The data of the Library is in the data folder at the top of the home folder.
-  let at = /^(\.chez-moi|00 Inbox)\//.test(path) ? home : books;
-  path = path.replace(/^\.chez-moi\//, '.chez-moi/library/');
+  let at = /^(\.chez-moi|00 Inbox|Notes)\//.test(path) ? home : books;
+  path = path.replace(/^\.chez-moi\//, '.chez-moi/library/').replace(/^Notes\//, '04 Notes/');
   for (const p of path.split('/').slice(0, -1)) at = await at.getDirectoryHandle(p);
   return (await (await at.getFileHandle(path.split('/').pop())).getFile()).text();
 };
@@ -597,12 +599,14 @@ async function ownNotes() {
     return same([all, shut, kept, found, none, rows()], [4, 3, ['Health'], 1, 3, 4]);
   });
   await check('a note of the Journal shows the part of the app, and the app warns before a change there', async () => {
-    const k = '2026-05-04', own = '<!-- chez-moi:start abc -->\n## Day\n\n- Reading: 25 min\n<!-- chez-moi:end -->', file = `Journal/${k}.md`, text = `Mine.\n\n${own}\n\nBelow.\n`;
+    const k = '2026-05-04', own = '<!-- chez-moi:start abc -->\n## Day\n\n- Reading: 25 min\n\n<!-- chez-moi:data {"weight":70} -->\n<!-- chez-moi:end -->', file = `Journal/${k}.md`, text = `Mine.\n\n${own}\n\nBelow.\n`;
     await put(`Notes/${file}`, text);
     dispatchEvent(new Event('focus'));
     await seen(k);
     mode('edit');
-    const say = $('#note-written button')?.textContent, part = $$('#note-area .own').map(e => e.textContent), type = at => { area.focus(); area.setSelectionRange(at, at); area.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', bubbles: true, cancelable: true })); }, told = () => !!$$('.toast:not([hidden])').find(t => t.textContent.includes('writes this part again'));
+    const say = $('#note-written button')?.textContent, part = $$('#note-area .own').map(e => e.textContent), type = at => { area.focus(); area.setSelectionRange(at, at); area.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', bubbles: true, cancelable: true })); }, told = () => !!$$('.toast:not([hidden])').find(t => t.textContent.includes('keeps the data of the day'));
+    // The line of the data is closed, the row has a lock, and a search does not read the data.
+    const shut = $('#note-area .data .m').offsetParent === null && !!$(`#note-list [data-note="${file}"] use[href="#i-lock"]`);
     type(2);
     const early = told();
     type(area.value.indexOf('25 min'));
@@ -614,12 +618,12 @@ async function ownNotes() {
     await answer('Archive');
     await until(() => !$(`#note-list [data-note="${file}"]`), 'the archive');
     await seen('Other');
-    return same([say, part.length, part[0].startsWith('<!-- chez-moi:start'), early, late, $('#note-written').hidden], ['Open the review', 5, true, false, true, true]);
+    return same([say, part.length, part[0].startsWith('<!-- chez-moi:start'), shut, early, late, $('#note-written').hidden], ['Open the review', 7, true, true, false, true, true]);
   });
   await check('a person can select the icon of a folder, and change its name with a double click', async () => {
     const at = d => $(`#note-list [data-path="${d}/"]>div`), sign = d => $('.sign use', at(d)).getAttribute('href'), name = async (d, v) => { $('button', at(d)).dispatchEvent(new MouseEvent('click', { detail: 2, bubbles: true })); await until(() => $('form', at(d)), 'the field'); input($('form input', at(d)), v); $('form', at(d)).requestSubmit(); };
     await put('Notes/Trips/Old/Map.md', 'A map');
-    await put('Notes/Trip links.md', '[[03 Resources/30 Library/Notes/Trips/Old/Map]] and [[Map]]');
+    await put('Notes/Trip links.md', '[[04 Notes/Trips/Old/Map]] and [[Map]]');
     dispatchEvent(new Event('focus'));
     await until(() => at('Trips'), 'the folder');
     const usual = sign('Trips');
@@ -631,7 +635,7 @@ async function ownNotes() {
     await until(async () => (await body('Trip links.md')).includes('Holidays'), 'the links');
     const links = await body('Trip links.md'), icon = sign('Holidays 2026'), moved = await body('Holidays 2026/Old/Map.md');
     await seen('Other');
-    return same([usual, icon, moved, links, (await paths()).some(p => p.startsWith('Notes/Trips'))], ['#i-plane', '#i-camera', 'A map', '[[03 Resources/30 Library/Notes/Holidays 2026/Old/Map]] and [[Map]]', false]);
+    return same([usual, icon, moved, links, (await paths()).some(p => p.startsWith('Notes/Trips'))], ['#i-plane', '#i-camera', 'A map', '[[04 Notes/Holidays 2026/Old/Map]] and [[Map]]', false]);
   });
   await check('a note moves to a folder, and Archive can be undone', async () => {
     await seen('Other');
@@ -751,7 +755,7 @@ async function ownNotes() {
     return held;
   });
   await check('when a different app removes the open note, its text can become a new note', async () => {
-    await (await books.getDirectoryHandle('Notes')).removeEntry('Lines.md');
+    await (await dirAt(home, '04 Notes')).removeEntry('Lines.md');
     input(area, 'still here');
     await until(() => !$('#note-clash').hidden, 'the question');
     $$('#note-clash button')[0].click();

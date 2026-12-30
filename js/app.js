@@ -180,8 +180,7 @@ async function rescan(found) {
   sort.sync();
   draw();
   checkVault(home.handle).catch(trouble);
-  loadTrackers().catch(trouble);
-  current().catch(console.warn);
+  loadTrackers(current().catch(console.warn)).catch(trouble);
   if (place === 'folders' && !query) browse.refresh().catch(trouble);
   parcel();
   follow();

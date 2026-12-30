@@ -1,4 +1,4 @@
-// Notes of the time blocks. A note is a usual note in Notes, so Obsidian and the Library show it. The two links are plain text:
+// Notes of the time blocks. A note is a usual note in Notes, so Obsidian and the page Notes show it. The two links are plain text:
 // the note has “Day: [[2026-05-04]]”, and the Journal file of that day has a link to the note beside the time block.
 import { dirAt, find, fold, free, join, nameOf, safeName, write } from '../core/disk.js';
 import { visit } from '../core/full.js';
@@ -6,7 +6,7 @@ import { links } from '../library/js/markdown.js';
 import { all, change, of } from './days.js';
 import { home } from './home.js';
 const MEET = /\b(meetings?|calls?|appointments?|interviews?)\b/i, MD = /\.md$/i, RECENT = 90;
-const top = () => home.dirs.library ? join(home.dirs.library, 'Notes') : '';
+const top = () => home.dirs.notes || '';
 const lock = fn => navigator.locks.request('library-notes', fn);
 const clean = t => safeName(t, 120, '#^[\\]').trim();
 export const hasNotes = () => home.open && !!top();
@@ -44,7 +44,7 @@ export const linkNote = (k, path) => lock(async () => {
   return path;
 });
 
-// The path of the note of a block now, or ''. A different app, or the Library, can move a note or give it a new name. The app then
+// The path of the note of a block now, or ''. A different app, or the page Notes, can move a note or give it a new name. The app then
 // looks for the same name, and after that for the only note with a link to this day that no block has.
 async function seek(k, block, list) {
   if (await find(home.handle, block.note)) return block.note;

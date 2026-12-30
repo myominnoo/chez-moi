@@ -62,6 +62,8 @@
   const labelled = text => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text && b.offsetParent);
   const card = path => [...document.querySelectorAll('.file')].find(c => c.dataset.path === path);
 
+  // The data of a day, from the text of its note.
+  const dataOf = text => JSON.parse(/^<!-- chez-moi:data (.*) -->$/m.exec(text || '')?.[1] || 'null') || undefined;
   async function run() {
     root = await (await navigator.storage.getDirectory()).getDirectoryHandle('Sample', { create: true });
     for (const [p, t] of Object.entries(FILES)) if (t !== null) await put(p, t);
@@ -161,15 +163,62 @@
     check('Finds loose files and Inbox items only', document.querySelectorAll('.file').length === 8 && !!card('00 Inbox/Trip') && !card('00 Inbox/app') && !card('00 Inbox/Tool.app') && $('#sort').textContent.includes('2 folders in the Inbox stayed'));
     check('Items in the home folder have the label Move', [...document.querySelectorAll('#sort .tag')].every(e => e.textContent === 'Move'));
     {
-      const { home, scan } = await import('/js/home.js'), J = '03 Resources/30 Library/Notes/Journal';
+      const { home, scan } = await import('/js/home.js'), J = '04 Notes/Journal';
       await put('02 Areas/20 Journal/2020-01-02.md', 'Old day');
       await put('02 Areas/Diary/2020-01-03.md', 'Other old day');
       await scan();
       check('Day notes from Areas move to Notes, and an empty old Journal goes', await read(`${J}/2020-01-02.md`) === 'Old day' && await read(`${J}/2020-01-03.md`) === 'Other old day' && !home.subs.areas.includes('20 Journal') && home.dirs.journal === J && await read('02 Areas/Diary/2026.md') != null);
+      // Notes and the day data of an older version
+      const lib = '03 Resources/30 Library/Notes', rec = { sleep: { from: '23:00', to: '07:00' }, journal: { grateful: 'a --> b [[x]] #tag `c` -- "d"' }, meals: [{ id: 'm', photos: ['.chez-moi/photos/2020-02-03-m-1.jpg'], items: [{ name: 'Tea', ask: '', said: [['How much?', 'One cup']] }] }], blocks: [{ id: 'b', from: '09:00', to: '10:00', area: 'Work', what: '', note: `${lib}/Trip/Plan.md` }], goals: { sleep: 8 } };
+      await put(`${lib}/Trip/Plan.md`, `[[${lib}/Trip/Old|Old]] and [web](${encodeURI(`${lib}/Trip/Old.md`)}#part) and \`[[${lib}/Trip/Old]]\``);
+      await put(`${lib}/Journal/2020-01-02.md`, 'A second text');
+      await put('02 Areas/link to a note.md', `[[${lib}/Trip/Plan]]`);
+      await put('.chez-moi/folders.json', JSON.stringify({ [`${lib}/Trip`]: { icon: 'plane' } }));
+      await put('.chez-moi/days/2020-02.json', JSON.stringify({ version: 1, days: { '2020-02-03': rec, '2020-02-04': { sleep: {}, blocks: [] } } }));
+      await put('.chez-moi/days/2020-03.json', '{ damaged');
+      await put('.chez-moi/photos/2020-02-03-m-1.jpg', 'photo');
+      await scan();
+      check('Notes move from the Library to 04 Notes, with their links and icons', await read('04 Notes/Trip/Plan.md') === `[[04 Notes/Trip/Old|Old]] and [web](${encodeURI('04 Notes/Trip/Old.md')}#part) and \`[[${lib}/Trip/Old]]\`` && await read('02 Areas/link to a note.md') === '[[04 Notes/Trip/Plan]]' && await read(`${J}/2020-01-02.md`) === 'Old day' && await read(`${J}/2020-01-02 (2).md`) === 'A second text' && home.dirs.notes === '04 Notes' && home.faces['04 Notes/Trip']?.icon === 'plane' && await read(`${lib}/Trip/Plan.md`, 1) === null);
+      const D = await import('/js/days.js'), N = await import('/core/daynote.js'), day = `${J}/2020-02-03.md`;
+      await D.load();
+      const want = { ...rec, meals: [{ ...rec.meals[0], photos: [`${J}/Photos/2020-02-03-m-1.jpg`] }], blocks: [{ ...rec.blocks[0], note: '04 Notes/Trip/Plan.md' }] }, first = await read(day);
+      check('The day data moves to the notes of the days, with all its values', JSON.stringify(N.decode(first).data) === JSON.stringify(want) && JSON.stringify(D.of('2020-02-03')) === JSON.stringify(want) && first.includes('![[Photos/2020-02-03-m-1.jpg|240]]') && await read(`${J}/Photos/2020-02-03-m-1.jpg`) === 'photo' && await read(`${J}/2020-02-04.md`, 1) === null || first);
+      check('The old file goes to the Archive, and a file that the app cannot read stays', (await read('99 Archive/Chez Moi days/2020-02.json')).includes('2020-02-03') && await read('.chez-moi/days/2020-02.json', 1) === null && await read('.chez-moi/days/2020-03.json') === '{ damaged' && $('.toast').textContent.includes('2020-03.json') || $('.toast').textContent);
+      await (await (await root.getDirectoryHandle('.chez-moi')).getDirectoryHandle('days')).removeEntry('2020-03.json');
+      // A damaged note, a note that is not there, and a note without its data
+      const sum = '- Sleep in the night before', mine = first.replace('## Day', 'My line\n\n## Day');
+      await put(day, mine);
+      await D.change('2020-02-03', r => { r.weight = 70; });
+      const moved = await read(day);
+      check('A text of the person in the part of the app goes below it', N.decode(moved).data.weight === 70 && moved.split('My line').length === 2 && moved.indexOf('My line') > moved.indexOf(N.END) && moved.split(N.DATA).length === 2 || moved);
+      await put(day, moved.replace('"weight":70', '"weight":'));
+      await D.load();
+      const no = await D.change('2020-02-03', r => { r.weight = 71; }).then(() => '', e => e.message);
+      check('The app does not write over damaged data', no.includes('2020-02-03') && (await read(day)).includes('"weight":,') === (moved.includes('"weight":70,')) && D.problems().get('2020-02-03')?.why === 'bad' && D.of('2020-02-03').weight === 70 || no);
+      await D.repair();
+      check('The last good copy repairs the note, and the damaged note is in the Archive', N.decode(await read(day)).data.weight === 70 && !D.problems().size && (await read('99 Archive/Notes/Journal/2020-02-03 (damaged).md')).includes(sum));
+      await (await (await root.getDirectoryHandle('04 Notes')).getDirectoryHandle('Journal')).removeEntry('2020-02-03.md');
+      await D.load();
+      const gone = D.problems().get('2020-02-03')?.why;
+      await D.repair();
+      check('A note that is gone comes back', gone === 'gone' && N.decode(await read(day)).data.weight === 70);
+      await put(day, 'Only my text');
+      await D.load();
+      const less = D.problems().get('2020-02-03')?.why;
+      await D.accept();
+      check('A person can continue without the data', less === 'cut' && await read(day) === 'Only my text' && !D.all().includes('2020-02-03') && !D.problems().size);
+      const data = { goals: { sleep: 8 } }, once = N.merge('---\r\ntags: [a]\r\n---\r\nText\r\n', 'S', data), cutEnd = once.replace(N.END, '');
+      check('A day note keeps its properties and its line ends, and a missing mark comes back', once.startsWith('---\r\nchez-moi: system\r\ntags: [a]\r\n---\r\nText') && !/[^\r]\n/.test(once) && N.merge(once, 'S', data) === once && N.decode(N.merge(cutEnd, 'S', data)).data.goals.sleep === 8 && N.merge(cutEnd, 'S', data).split(N.START).length === 2 && !N.release(once).includes('chez-moi') || once);
+      const plain = N.merge('Text\n', 'S', data), theirs = N.merge(plain, 'T', { goals: { sleep: 9 } });
+      check('The text of the person and new data from the app stay together', N.decode(N.both(plain.replace('Text', 'New text'), plain, theirs)).data.goals.sleep === 9 && N.both(plain.replace('Text', 'New text'), plain, theirs).includes('New text') && N.both(plain.replace('S', 'X'), plain, theirs) === null && !N.bare(plain).includes('goals'));
+      await (await root.getDirectoryHandle('02 Areas')).removeEntry('link to a note.md');
+      await (await root.getDirectoryHandle('04 Notes')).removeEntry('Trip', { recursive: true });
+      await (await root.getDirectoryHandle('.chez-moi')).removeEntry('folders.json');
+      await scan();
       const { linesFor, readStandard, keyOf, PRESET } = await import('/js/standard.js'), { options } = await import('/core/catalog.js'), std = readStandard(`${PRESET}\n## Areas\n\n### 20 Journal\n- {Year}\n`), of = sub => linesFor(std, 'projects', sub).map(keyOf);
       check('The purchase of a home has its own folders, and the Journal is not a subject', of('Home purchase').includes('Listings') && of('2026 home purchase').includes('Plan') && !of('Garden').includes('Listings') && of('Garden').includes('Evidence') && of('Job search').includes('Applications') && linesFor(std, 'areas', '25 Work').map(keyOf).includes('Career plan') && options(home.subs).some(o => o.part === 'projects' && o.key === 'Home purchase' && o.about.includes('listings')) && !std.catalog.some(c => c.dir.includes('Journal')) && !options(home.subs).some(o => o.name === 'Journal'));
     }
-    check('The Library and the Journal are in PARA folders', !!await (async () => { let d = await root.getDirectoryHandle('03 Resources'); d = await d.getDirectoryHandle('30 Library'); return (await d.getDirectoryHandle('Notes')).getDirectoryHandle('Journal'); })());
+    check('The Library and the Journal are in PARA folders', !!await (async () => { let d = await root.getDirectoryHandle('03 Resources'); d = await d.getDirectoryHandle('30 Library'); return d && (await root.getDirectoryHandle('04 Notes')).getDirectoryHandle('Journal'); })());
     $('#vault').value = ''; $('#vault').dispatchEvent(new Event('change'));
     check('The guide shows when the folder is not a vault', !$('#vault-setup').hidden && !$('#vault-steps .done'));
     await put('.obsidian/app.json', JSON.stringify({ newFileLocation: 'folder', newFileFolderPath: '00 Inbox', attachmentFolderPath: '00 Inbox' }));
@@ -258,8 +307,8 @@
     check('Home shows the date, and the stats have the days of the grid', $('#hello-now').textContent.includes(String(new Date().getFullYear())) && document.querySelectorAll('.stat').length === 7 && $('.spark').children.length === document.querySelectorAll('[data-tracker=reading] .cell').length && $('[data-stat=reading] b').textContent === '25 min' || $('#stats').textContent);
     check('Home shows the trackers', document.querySelectorAll('#habits .habit').length === 7);
     {
-    const record = async () => JSON.parse(await read(`.chez-moi/days/${today.slice(0, 7)}.json`) || '{}').days?.[today], fill = (s, v, kind = 'change') => { $(s).value = v; $(s).dispatchEvent(new Event(kind, { bubbles: true })); };
-    await put(`03 Resources/30 Library/Notes/Journal/${today}.md`, '# My own text\n');
+    const record = async () => { const text = await read(`04 Notes/Journal/${today}.md`, 1); await navigator.locks.request('library-notes', () => {}); return dataOf(text); }, fill = (s, v, kind = 'change') => { $(s).value = v; $(s).dispatchEvent(new Event(kind, { bubbles: true })); };
+    await put(`04 Notes/Journal/${today}.md`, '# My own text\n');
     click('[data-place=home]');
     await until('Home', () => $('#trackers').offsetParent);
     click('#review-day');
@@ -410,7 +459,7 @@
     click('#review-close');
     location.hash = '#recipes';
     await until('the page Recipes', () => !$('#recipes').hidden && $('#home').hidden && $('#recipe-none').textContent.includes('no recipes yet'));
-    const noteDir = '03 Resources/30 Library/Notes/Recipes', row = name => $(`#recipe-list [data-recipe$="/${name}.md"]`), file = name => read(`${noteDir}/${name}.md`, 1), edit = v => { $('#recipe-text').value = v; $('#recipe-text').dispatchEvent(new Event('input', { bubbles: true })); }, link = v => { click('#recipe-plus'); fill('#recipe-link input', v, 'input'); $('#recipe-link').requestSubmit(); };
+    const noteDir = '04 Notes/Recipes', row = name => $(`#recipe-list [data-recipe$="/${name}.md"]`), file = name => read(`${noteDir}/${name}.md`, 1), edit = v => { $('#recipe-text').value = v; $('#recipe-text').dispatchEvent(new Event('input', { bubbles: true })); }, link = v => { click('#recipe-plus'); fill('#recipe-link input', v, 'input'); $('#recipe-link').requestSubmit(); };
     click('#recipe-new');
     await until('the new recipe', () => !$('#recipe').hidden && document.activeElement === $('#recipe-name') && row('New recipe'));
     fill('#recipe-name', 'Lentil: soup', 'change');
@@ -498,7 +547,7 @@
     ate = null;
     eat('soup');
     const shot = await until('the meal with a photo', async () => (await record())?.meals[1]?.by && (await record())?.meals[1].photos[0]);
-    const copy = await createImageBitmap(await (await (await (await (await root.getDirectoryHandle('.chez-moi')).getDirectoryHandle('photos')).getFileHandle(shot.split('/').pop())).getFile()));
+    const copy = await createImageBitmap(await (await (await (await (await (await root.getDirectoryHandle('04 Notes')).getDirectoryHandle('Journal')).getDirectoryHandle('Photos')).getFileHandle(shot.split('/').pop())).getFile()));
     check('The app keeps a small copy of the photo, and a model without photos gets only words', copy.width === 1280 && typeof ate === 'string' && ate.includes('soup'));
     click([...document.querySelectorAll('.meal')][1].querySelector('[aria-label="Remove this meal"]'));
     await until('the meal is gone', async () => (await record())?.meals.length === 1);
@@ -511,8 +560,8 @@
     check('Each service gets a photo in its own shape', shape('claude').messages[0].content[1].source.data === 'QQ==' && shape('claude').messages[0].content[1].source.media_type === 'image/jpeg' && shape('chatgpt').input[0].content[1].image_url === 'data:image/jpeg;base64,QQ==');
     check('A bad answer is an error, not a meal', (() => { try { food.answer('sorry'); } catch { return true; } })());
     fill('[data-journal=grateful]', 'The rain <!-- chez-moi:end --> and tea');
-    const daily = await until('the note', async () => { const t = await read(`03 Resources/30 Library/Notes/Journal/${today}.md`); return t?.includes('The rain') && t; });
-    check('The note has the day, and the text of the person stays', daily.startsWith('# My own text\n') && daily.includes('- Sleep in the night before: 23:00 to 07:30, 8 h 30 min') && daily.includes('- Reading: 25 min') && daily.includes('- Kettlebell: Rows 10 × 4, Clean 10 × 1') && daily.includes('Curry night: Rice <b> (1 bowl, 200 g), Curry (1 cup)') && daily.includes('- Grateful for: The rain chez-moi:end and tea') && daily.split('chez-moi:end -->').length === 2 || daily);
+    const daily = await until('the note', async () => { const t = await read(`04 Notes/Journal/${today}.md`); return t?.includes('The rain') && t; });
+    check('The note has the day, and the text of the person stays', daily.startsWith('---\nchez-moi: system\n---\n# My own text\n') && daily.includes('- Sleep in the night before: 23:00 to 07:30, 8 h 30 min') && daily.includes('- Reading: 25 min') && daily.includes('- Kettlebell: Rows 10 × 4, Clean 10 × 1') && daily.includes('Curry night: Rice <b> (1 bowl, 200 g), Curry (1 cup)') && daily.includes('- Grateful for: The rain chez-moi:end and tea') && daily.split('chez-moi:end -->').length === 2 || daily);
     // The weight, and the AI for the exercise and the journal
     const yes = async () => { const d = await until('the question of the AI', () => $('dialog.ask[open]')), words = d.textContent; click([...d.querySelectorAll('button')].find(b => b.textContent === 'Always allow')); return words; };
     {
@@ -552,8 +601,8 @@
     click([...document.querySelectorAll('.idea')][1]);
     check('An idea goes in the entry only after a click', $('[data-journal=moment]').value === '<b>When I read' && document.activeElement === $('[data-journal=moment]'));
     fill('[data-journal=moment]', '');
-    const { merge, change } = await import('/js/days.js'), first = merge('top', 'A'), kept = merge(first.replace('\nA\n', '\nA\nmine\n') + 'below', 'B');
-    check('Text that the person writes in the part of the app stays', merge(first, 'A') === first && !merge(first, 'B').includes('\nA\n') && kept.startsWith('top') && kept.includes('\nB\n') && kept.includes('A\nmine') && kept.endsWith('below'));
+    const { change } = await import('/js/days.js'), { merge } = await import('/core/daynote.js'), first = merge('top', 'A', {}), kept = merge(first.replace('\nA\n', '\nA\nmine\n') + 'below', 'B', {});
+    check('Text that the person writes in the part of the app stays', merge(first, 'A', {}) === first && !merge(first, 'B', {}).includes('\nA\n') && kept.includes('\ntop\n') && kept.includes('\nB\n') && kept.includes('A\nmine') && kept.endsWith('below'));
     check('Reading has no tab in the review', !$('#tab-reading') && $('#review-tabs').children.length === 5 && $('#review-count').textContent.startsWith('4 of 4'));
     click('#review-close');
     click('#strip [data-habit=reading]');
@@ -593,7 +642,7 @@
     await until('the block again', async () => (await record())?.blocks.length === 2);
     // A note for a block: the note has a link to the day, and the Journal has a link to the note.
     {
-      const N = '03 Resources/30 Library/Notes', J = `${(await import('/js/home.js')).home.dirs.journal}/${today}.md`, meet = `${N}/Meetings/${today} Meeting about the plan.md`, block = async () => (await record()).blocks.find(b => b.from === '11:00'), show = async words => click(await until(words, () => [...document.querySelectorAll('.event')].find(e => e.textContent.includes(words))));
+      const N = '04 Notes', J = `${(await import('/js/home.js')).home.dirs.journal}/${today}.md`, meet = `${N}/Meetings/${today} Meeting about the plan.md`, block = async () => (await record()).blocks.find(b => b.from === '11:00'), show = async words => click(await until(words, () => [...document.querySelectorAll('.event')].find(e => e.textContent.includes(words))));
       await show('Plan');
       check('The window of a block has a field for a note', !$('#block-noted').hidden && $('#block-note').value === '');
       fill('#block-what', 'Meeting about the plan');
@@ -634,12 +683,12 @@
     await change(before, r => { r.blocks = [{ id: 'old', from: '23:30', to: '', area: 'Work', what: 'Late', at: Date.now() - 1000 }]; });
     click(await until('the old timer', () => $('#timer').textContent.includes('Late') && $('#timer [data-stop]')));
     await until('the end of the old timer', () => $('#timer').hidden);
-    check('A timer ends at midnight, and continues in the new day', !!await until('the old block', async () => JSON.parse(await read(`.chez-moi/days/${before.slice(0, 7)}.json`))?.days[before].blocks[0].to === '24:00') && (new Date().toTimeString() < '00:01' || !!await until('the new block', async () => (await record()).blocks.some(b => b.from === '00:00' && b.what === 'Late'))));
+    check('A timer ends at midnight, and continues in the new day', !!await until('the old block', async () => dataOf(await read(`04 Notes/Journal/${before}.md`, 1))?.blocks[0].to === '24:00') && (new Date().toTimeString() < '00:01' || !!await until('the new block', async () => (await record()).blocks.some(b => b.from === '00:00' && b.what === 'Late'))));
     // The ring, on a full day: awake from 08:00 to 23:00, because the night after it starts at 23:00.
     click('#review-back');
     await until('the day before', () => $('#graph').textContent.includes('Late'));
     await change(before, r => { r.sleep = { from: '22:00', to: '08:00' }; r.blocks = [{ id: 'a', from: '09:00', to: '10:00', area: 'Work', what: 'Early' }]; });
-    const old = async () => JSON.parse(await read(`.chez-moi/days/${before.slice(0, 7)}.json`)).days[before].blocks, h = days.hours(before);
+    const old = async () => dataOf(await read(`04 Notes/Journal/${before}.md`)).blocks, h = days.hours(before);
     check('The day has the time awake, without the sleep before and after it', h.awake === 900 && h.tracked === 60 && JSON.stringify(h.free) === '[[480,540],[600,1380]]' || h);
     const inRow = [...document.querySelectorAll('#slot-areas [data-area]')].map(b => b.dataset.area);
     check('The day has six areas, and all of them show', inRow.join() === 'Work,Learning,Health,People,Home,Rest' || inRow);
@@ -1009,7 +1058,7 @@
       click(page.querySelector('.to-note'));
       check('A link in the preview opens the other note', !!await until('the other note', () => $('.preview')?.dataset.path === '02 Areas/Diary/2026.md'));
       await (await root.getDirectoryHandle('Mine')).removeEntry('Format.md');
-      const S = await import('/js/standard.js'), W = await import('/core/written.js'), bad = S.faults(S.PRESET.replace('- Banks / {Bank}', '- Banks / my {Bank}').replace('## Resources', '## Resorces').replace(/$/, '\n- Oak Bank\n'));
+      const S = await import('/js/standard.js'), W = { ...await import('/core/written.js'), ...await import('/core/daynote.js') }, bad = S.faults(S.PRESET.replace('- Banks / {Bank}', '- Banks / my {Bank}').replace('## Resources', '## Resorces').replace(/$/, '\n- Oak Bank\n'));
       check('The app finds the lines of the folder standard that it cannot use', !S.faults(S.PRESET).length && bad.length === 4 && bad[0].text.includes('my {Bank}') && bad.every(f => f.why), bad);
       const kinds = [['Notes/Journal/2026-05-04.md', `a\n${W.START} x -->\nb\n${W.END}`], ['Notes/Journal/2026-05-04.md', 'only mine'], ['Notes/Chez Moi guide/03 Folders.md', ''], ['810/A.md', '<!-- library-notes {"book":"x"} -->'], ['33 Recipes/Soup.md', '---\ntags: a\nrecipe_id: x\n---\n'], ['Notes/Plan.md', 'recipe_id: x']].map(([p, t]) => W.kindOf(p, t));
       check('The app knows the notes that it writes', kinds.join() === 'day,,guide,marks,recipe,', kinds);
@@ -1104,7 +1153,7 @@
     drag(entry('02 Areas'), entry('Mine'));
     check('A preset folder stays, and the app tells the reason', $('.toast')?.textContent.includes('stays in its place') && !$('.columns.moving'));
     {
-      const { fixed, home, moveAll, scan } = await import('/js/home.js'), { GUIDE, GUIDE_DIR, guideNote } = await import('/core/guide.js'), { openGuide } = await import('/core/guidebook.js'), { PICTURES } = await import('/core/pictures.js'), G = `03 Resources/30 Library/Notes/${GUIDE_DIR}`, start = `${G}/${GUIDE[0].note}.md`, last = `${G}/${GUIDE.at(-1).note}.md`, old = 'Chez Moi guide.md', column = [...document.querySelectorAll('.column')][0];
+      const { fixed, home, moveAll, scan } = await import('/js/home.js'), { GUIDE, GUIDE_DIR, guideNote } = await import('/core/guide.js'), { openGuide } = await import('/core/guidebook.js'), { PICTURES } = await import('/core/pictures.js'), G = `04 Notes/${GUIDE_DIR}`, start = `${G}/${GUIDE[0].note}.md`, last = `${G}/${GUIDE.at(-1).note}.md`, old = 'Chez Moi guide.md', column = [...document.querySelectorAll('.column')][0];
       drag(entry('Mine/drag me.txt'), column);
       check('The top level takes no items, and a message names the Inbox', $('.toast').textContent.includes('Inbox') && await read('Mine/drag me.txt') === 'drag' && (await moveAll([{ path: 'Mine/drag me.txt', to: 'drag me.txt' }])).failed.length === 1);
       check('The files of the app at the top level are locked', ['Folder standard.md', 'AGENTS.md', 'CLAUDE.md'].every(f => fixed(f)));
@@ -1114,11 +1163,11 @@
       check('Notes has the pictures of the guide', !!await until('the pictures', async () => (await Promise.all(all.map(p => read(`${G}/Pictures/${p[0]}.webp`)))).every(Boolean)));
       check('The columns scroll to the side below a pointer', getComputedStyle(column).overscrollBehaviorX === 'auto');
       await put(start, 'My guide');
-      await root.getDirectoryHandle('03 Resources').then(d => d.getDirectoryHandle('30 Library')).then(d => d.getDirectoryHandle('Notes')).then(d => d.getDirectoryHandle(GUIDE_DIR)).then(d => d.removeEntry(`${GUIDE.at(-1).note}.md`));
+      await root.getDirectoryHandle('04 Notes').then(d => d.getDirectoryHandle(GUIDE_DIR)).then(d => d.removeEntry(`${GUIDE.at(-1).note}.md`));
       await scan();
       check('A guide that the person changed stays', await read(start) === 'My guide');
       check('A note of the guide that the person removed does not come back by itself', await read(last) == null);
-      const dirs = { library: '03 Resources/30 Library', archive: '99 Archive' };
+      const dirs = { notes: '04 Notes', archive: '99 Archive' };
       check('Help makes a note of the guide again, and keeps the changed one', await openGuide(root, dirs, GUIDE.at(-1).name) === `${GUIDE_DIR}/${GUIDE.at(-1).note}.md` && await read(last) === guideNote(GUIDE.at(-1)) && await read(start) === 'My guide');
       // The guide of a version before 0.35.0: one file at the top level.
       const print = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');

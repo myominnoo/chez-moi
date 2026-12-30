@@ -1,52 +1,38 @@
-// The record of each day: sleep, exercise, diet, the journal, and the time blocks. One file in the home folder has one month.
-// The app also writes each day to a note in the Journal, so Obsidian shows it.
-import { dirAt, find, join, readJSON, webPath, write } from '../core/disk.js';
+// The record of each day: sleep, exercise, diet, the journal, and the time blocks. Each day is one note in the Journal, and
+// js/daystore.js reads and writes it. This file has the rules of the trackers and the summary in the note.
+import { nameOf, webPath } from '../core/disk.js';
 import { goals } from '../core/goals.js';
-import { END, START } from '../core/written.js';
 import { day, met, rule, span, step, streak } from '../core/streak.js';
 import { doneOf, fullOf, MOVES, planOf, setsOf } from './exercise.js';
+import { all, of } from './daystore.js';
+import * as store from './daystore.js';
 import { home } from './home.js';
 import { MACROS, nutrients, shares } from './nutrition.js';
-const DIR = '.chez-moi/days';
-let months = new Map(), reading = {}, changed = () => {}, failed = console.error;
-const timers = new Map();
+let reading = {}, changed = () => {}, failed = console.error;
+export { all, has, of, photosAt, problems } from './daystore.js';
 
 export const onDays = (fn, bad) => { changed = fn; failed = bad; };
 export const setReading = seconds => { reading = seconds; };
 export const readingOf = k => reading[k] || 0;
-export const of = k => months.get(k.slice(0, 7))?.[k] || {};
-// The days with a record, the first one first. The list stays until a record changes.
-let known = null;
-export const all = () => known ||= [...months.values()].flatMap(m => Object.keys(m)).sort();
 // The last day before k for which test(day) is true.
 export const before = (k, test) => all().findLast(d => d < k && test(d));
-// Reads all months. A file that the app cannot read is an error, so the app never writes over it.
-export async function load() {
-  const next = new Map(), dir = await dirAt(home.handle, DIR).catch(e => { if (e.name === 'NotFoundError') return null; throw e; });
-  if (dir) for await (const name of dir.keys()) if (/^\d{4}-\d\d\.json$/.test(name)) next.set(name.slice(0, 7), (await readJSON(dir, name))?.days || {});
-  months = next;
-  known = null;
-}
-// Writes the notes of the last two days again, because their reading time can be larger now.
-export const freshen = () => { for (const k of [day(), step(day(), -1)]) if (!empty(of(k))) note(k).catch(failed); };
-export const forget = () => { months = new Map(); known = null; reading = {}; };
-// Changes one day. It reads the file first, so a different window does not lose its change.
+export const load = ready => store.load(summary, e => failed(e), ready);
+// Writes the summary of the last two days again, because their reading time can be larger now.
+export const freshen = async () => { for (const k of [day(), step(day(), -1)]) if (!empty(of(k))) await store.save(k, summary); };
+export const forget = () => { store.forget(); reading = {}; };
+// Changes one day in its note.
 export async function change(k, fn) {
   if (!home.open) throw new Error('Open your home folder first.');
-  const month = k.slice(0, 7), path = `${DIR}/${month}.json`;
-  await navigator.locks.request('chez-moi-days', async () => {
-    const days = (await readJSON(home.handle, path))?.days || {}, rec = days[k] ||= {};
-    fn(rec);
-    // A new goal does not change the days before it.
-    rec.goals = { sleep: goals.sleep, move: goals.move, liters: goals.liters };
-    await write(home.handle, path, JSON.stringify({ version: 1, days }, null, 1));
-    months.set(month, days);
-    known = null;
-  });
-  clearTimeout(timers.get(k));
-  timers.set(k, setTimeout(() => note(k).catch(failed), 1200));
-  changed();
+  try {
+    await store.save(k, summary, rec => {
+      fn(rec);
+      // A new goal does not change the days before it.
+      rec.goals = { sleep: goals.sleep, move: goals.move, liters: goals.liters };
+    });
+  } finally { changed(); }
 }
+export const repair = () => store.repair(summary).finally(changed);
+export const accept = () => store.accept().finally(changed);
 
 /* The trackers */
 export const newId = () => Math.random().toString(36).slice(2, 10);
@@ -138,8 +124,8 @@ const line = text => String(text).replace(/<!--|-->/g, '').replace(/\s+/g, ' ').
 // The full path finds the correct note when two notes have the same title.
 const noteLink = path => /[[\]#^|]/.test(path) ? `[note](${webPath(path)})` : `[[${path.replace(/\.md$/i, '')}|note]]`;
 const empty = r => !slept(r) && !['exercise', 'weight', 'diet', 'journal'].some(id => TRACKERS[id].part(r) > 0) && !r.blocks?.length;
-function text(k) {
-  const r = of(k), d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));
+function summary(k, r) {
+  const d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));
   if (slept(r)) out.push(`- Sleep in the night before: ${r.sleep.from} to ${r.sleep.to}, ${span(slept(r) * 60)}`);
   if (moved(r)) out.push(`- Exercise: ${span(moved(r) * 60)} (${r.exercise.map(e => `${line(e.type)} ${e.min} min`).join(', ')})`);
   if (burned(r)) out.push(`- Energy used in exercise: an estimate of ${kcal(burned(r))}`);
@@ -150,25 +136,7 @@ function text(k) {
   if (n) out.push(`- Nutrients, part of the energy: ${MACROS.map(([id, name], i) => `${name} ${shares(n)[i]}% (${Math.round(n[id] || 0)} g)`).join(', ')}`);
   if (readingOf(k)) out.push(`- Reading: ${span(readingOf(k))}`);
   if (blocks.length) out.push('', '### Time', '', ...blocks.map(b => `- ${b.from} to ${b.to} ${line(b.area)}${b.what ? `: ${line(b.what)}` : ''}${b.note ? ` (${noteLink(b.note)})` : ''}`));
-  if (r.meals?.length) out.push('', '### Food', '', ...r.meals.map(m => `- ${m.at ? `${m.at} ` : ''}${m.name ? `${line(m.name)}: ` : ''}${m.recipe ? `[[${line(m.recipe.name).replace(/[\[\]|#^]/g, ' ')}]] ` : ''}${m.items.map(i => line(`${i.name}${i.portion ? ` (${i.portion})` : ''}`)).join(', ') || 'Meal'}${energy(m.items) ? `: ${kcal(energy(m.items))}` : ''}`));
+  if (r.meals?.length) out.push('', '### Food', '', ...r.meals.map(m => `- ${m.at ? `${m.at} ` : ''}${m.name ? `${line(m.name)}: ` : ''}${m.recipe ? `[[${line(m.recipe.name).replace(/[\[\]|#^]/g, ' ')}]] ` : ''}${m.items.map(i => line(`${i.name}${i.portion ? ` (${i.portion})` : ''}`)).join(', ') || 'Meal'}${energy(m.items) ? `: ${kcal(energy(m.items))}` : ''}${(m.photos || []).map(p => `\n  ![[Photos/${nameOf(p)}|240]]`).join('')}`));
   if (words(r)) out.push('', '### Journal', '', ...[['Grateful for', j.grateful], ['Meaningful moment', j.moment], ['Lesson learned', j.lesson]].filter(([, v]) => v).map(([name, v]) => `- ${name}: ${line(v)}`));
   return out.join('\n');
 }
-const sign = t => { let h = 7; for (const c of t.trim()) h = (h * 31 + c.codePointAt(0)) >>> 0; return h.toString(36); };
-// The part of the app is between two marks. All other text in the note is from the person, and it stays.
-export function merge(old, part) {
-  const block = `${START} ${sign(part)} -->\n${part}\n${END}`, i = old.indexOf(START), j = old.indexOf(END, i);
-  if (i < 0 || j < 0) return old.trim() ? `${old.trimEnd()}\n\n${block}\n` : `${block}\n`;
-  const close = old.indexOf('-->', i), was = old.slice(close + 3, j).trim(), after = old.slice(j + END.length);
-  // If the person wrote in the part of the app, that text goes below it. Obsidian can correct a link there, and then the two are equal.
-  const mine = was && was !== part && sign(was) !== old.slice(i + START.length, close).trim() ? `\n\n${was}` : '';
-  return old.slice(0, i) + block + mine + after;
-}
-// One note at a time, so two changes do not write the same file.
-const note = k => navigator.locks.request('chez-moi-note', async () => {
-  if (!home.open || !home.dirs.journal || !months.has(k.slice(0, 7))) return;
-  const path = join(home.dirs.journal, `${k}.md`), h = await find(home.handle, path), old = h ? await (await h.getFile()).text() : '';
-  if (!h && empty(of(k))) return;
-  const next = merge(old, text(k));
-  if (next !== old) await write(home.handle, path, next);
-});

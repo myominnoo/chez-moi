@@ -27,7 +27,10 @@ The test home has the folders of older versions. The app must move them by itsel
 - [ ] Open `03 Resources`, `30 Library`. There is no `Inbox` and no `Archive` in it.
 - [ ] Open `00 Inbox`. It has `Rudyard Kipling - Kim.epub` and `old book in the inbox.pdf` from the old Inbox.
 - [ ] Open `99 Archive`, `Library`. It has `Old archived book.epub`.
-- [ ] Open `02 Areas`. There is no `20 Journal`. The old file is in `30 Library`, `Notes`, `Journal`, with its text.
+- [ ] Open `02 Areas`. There is no `20 Journal`. The old file is in `04 Notes`, `Journal`, with its text.
+- [ ] Open `04 Notes`. It has the notes of the old folder in the Library, with `Journal`, `Recipes`, and `Chez Moi guide`. There is no `Notes` in `30 Library`.
+- [ ] Open `04 Notes`, `Journal`. There is one note for each of the last 41 days. Select yesterday. Its preview has the summary of the day.
+- [ ] Press the period key, and open `.chez-moi`. There is no `days` and no `photos` in it. The photo of a meal is in `04 Notes`, `Journal`, `Photos`. The old files are in `99 Archive`, `Chez Moi days`.
 - [ ] Open **To sort**, and go to the end of the list. A line tells that `CLAUDE.md` does not name the folder standard. Select **Show the text to add**, and then **Add**. The first text in the file stays.
 
 ## 2. To sort
@@ -66,6 +69,7 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Open `35 Audio and video`, `Recordings`. The sound plays. The video plays, if it is there.
 - [ ] Drag `Cafes.txt` from `38 Places`, `Portugal`, `Lisbon` to `37 Software`, or to a different folder. Then select **Undo**.
 - [ ] Drag `21 Health` to a different folder. The app refuses it, because the first two levels stay in their place.
+- [ ] Drag a file to `04 Notes`. The app refuses it, because only the page Notes changes the notes.
 - [ ] Drag a file to the top level. The app refuses it, and a message names the Inbox.
 - [ ] Open `21 Health`, `Dental`. The folder has its own icon and color. Use the tools to change the name, the icon, and the color. Then move the folder to the Archive, and undo it.
 - [ ] Open `01 Projects`, `Garden shed`, and select the button that moves the project to the Archive. The app asks first.
@@ -95,16 +99,19 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Hold Shift, and select two lengths. The app adds them together.
 - [ ] Start a timer, and stop it. The block gets its end.
 - [ ] Go to yesterday, and open the note of the meeting. The note opens in **Notes**, and it has a link to the day.
-- [ ] Write a block “Call with Sam”, and add a note to it. The new note is in `Notes`, `Meetings`.
+- [ ] Write a block “Call with Sam”, and add a note to it. The new note is in `04 Notes`, `Meetings`.
 - [ ] **Exercise**: select the sets of the kettlebell. The number goes to the grid. Select **Walk** and 20 minutes.
 - [ ] Write your weight. The line shows the change of the last weeks.
 - [ ] **(AI)** Ask for the energy of the exercise. If the weight of the kettlebell or your height is not in the settings, the app asks for it.
 - [ ] **Food**: write `lentil`. The app suggests the recipe. Select it, and the meal has its numbers.
+- [ ] Add a photo to a meal. The photo is in `04 Notes`, `Journal`, `Photos`, and the note of the day shows it.
 - [ ] Add water with a button, and write `1.5`. The value is in liters.
 - [ ] **(AI)** Paste `Drawing of a meal.png` from `6 Food`. The AI gives the foods, the energy, and the nutrients. A real photo of a meal is a better test.
 - [ ] **Journal**: write one answer. The entries of other days are beside it, and you can search in them.
 - [ ] **(AI)** Select **Ideas from AI** in the journal.
-- [ ] Open `Notes`, `Journal`, and yesterday. Change something in the review of yesterday. The note gets the new data, and “My own text in the journal” stays.
+- [ ] Open `Notes`, `Journal`, and yesterday. Change something in the review of yesterday. The note gets the new data, and “My own text in the journal” stays. The note has a lock in the list, a label, and one closed line for the exact data.
+- [ ] Open the same note in a text editor. In the line that starts with `<!-- chez-moi:data`, delete some signs, and save. Open **Home** again. A card asks what to do. Select **Put the data back**. The data is correct, and the damaged note is in `99 Archive`, `Notes`, `Journal`.
+- [ ] Delete the note of a different day in Finder. Home asks again. Select **Put the data back**. The note is there again.
 
 ## 7. Library
 
@@ -151,7 +158,7 @@ Use the **+** button, or drop the files on the page. The original files always s
 
 - [ ] There are three recipes. `Lentil soup` has the energy, the nutrients, and a link.
 - [ ] Open `Tomato pasta`. It has no energy. **(AI)** Ask for an estimate.
-- [ ] The app moved the three notes from `33 Recipes` to `Notes/Recipes`.
+- [ ] The app moved the three notes from `33 Recipes` to `04 Notes/Recipes`.
 - [ ] Change the number of servings with the buttons. The energy of one serving changes. The line `tags: soup` in `Lentil soup` stays in the file.
 - [ ] Add one serving of a recipe to today. It is in the Food tab.
 - [ ] Add two links, and remove one of them.

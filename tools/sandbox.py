@@ -209,6 +209,7 @@ now_ms = lambda n: int((datetime.datetime.combine(NOW, datetime.datetime.now().t
 
 
 def notes():
+    # Before version 0.40.0, Notes was in the Library. The app moves it to “04 Notes”.
     at = f'{LIB}/Notes'
     put(HOME, f'{at}/Start here.md', 'This note has links to [[Budget ideas]], to [[H. G. Wells - The Time Machine]], and to [[A note that is not there]].\n\n- [ ] Select this checkbox\n- [x] This one is complete\n\n> [!tip] A callout\n> It has a color.\n\n==Highlight==, **bold**, *italic*, ~~strikethrough~~, and `code`.\n\n```python\nprint("A code block")\n```\n\n| Day | Plan |\n|---|---|\n| Monday | Walk |\n\nA footnote.[^1]\n\n[^1]: The text of the footnote.\n\n![[garden.png]]\n')
     put(HOME, f'{at}/attachments/garden.png', png(320, 240, garden))
@@ -242,6 +243,10 @@ def trackers():
             r['blocks'] = [{'id': f'b{n}-1', 'from': '09:00', 'to': '11:30', 'area': 'Work', 'what': 'Report'}, {'id': f'b{n}-2', 'from': '13:00', 'to': '14:00', 'area': 'Learning', 'what': 'Spanish course'}, {'id': f'b{n}-3', 'from': '17:30', 'to': '19:00', 'area': ['Home', 'People', 'Health'][n % 3], 'what': ''}]
             if n == 1: r['blocks'][0] = {'id': 'b1-1', 'from': '10:00', 'to': '11:00', 'area': 'Work', 'what': 'Meeting about the plan', 'note': f'{LIB}/Notes/Meetings/{k} Meeting about the plan.md'}
         months.setdefault(k[:7], {})[k] = r
+    # Before version 0.40.0, the days were in one file for each month. The app moves them to the notes of the Journal.
+    k = ago(1)
+    months[k[:7]][k]['meals'][-1]['photos'] = [f'.chez-moi/photos/{k}-m1-1.png']
+    put(HOME, f'.chez-moi/photos/{k}-m1-1.png', png(480, 360, plate))
     for m, days in months.items(): put(HOME, f'.chez-moi/days/{m}.json', json.dumps({'version': 1, 'days': days}, indent=1))
 
 

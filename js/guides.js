@@ -11,5 +11,7 @@ Read \`${FILE}\` before you move, rename, or save a file here. It has the subjec
 4. If it is not available, use the lines of the subject in \`${FILE}\`. Go to the last level that the facts support, and use a folder that is there before you make a new one.
 5. Never leave a file at a general level, for example directly in \`22 Money\`. If a fact is missing, or if two folders fit equally, ask.
 6. Show the plan before you move the files. Do not delete files, and do not replace files.
-7. Do not change the folder \`.chez-moi\`, or the books, the notes, and the Journal in \`30 Library\`.
+7. Do not change the folder \`.chez-moi\`, the notes in \`04 Notes\`, or the books in \`30 Library\`. The Journal has the data of the app.
 `;
+// The text before version 0.40.0. If the person did not change it, the app writes the new one.
+export const oldGuide = () => guideText().replace(/^7\. .*$/m, '7. Do not change the folder `.chez-moi`, or the books, the notes, and the Journal in `30 Library`.');

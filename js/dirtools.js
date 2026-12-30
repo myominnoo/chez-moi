@@ -7,9 +7,9 @@ import { COLORS, iconList, pickFace } from '../core/faces.js';
 import { trouble } from '../core/ui.js';
 import { pickFolder } from '../library/js/picker.js';
 import { folders } from './edit.js';
-import { fixed, home, inHidden, isProject, projectEnd, setFace } from './home.js';
+import { fixed, home, inHidden, inNotes, isProject, projectEnd, setFace } from './home.js';
 import { clean } from './naming.js';
-export const hasTools = path => path.split('/').length > 2 && !inHidden(path);
+export const hasTools = path => path.split('/').length > (inNotes(path) ? 1 : 2) && !inHidden(path);
 
 // Puts the color and the icon of the person on a folder in the columns.
 export function dress(b, path) {

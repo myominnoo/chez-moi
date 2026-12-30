@@ -535,6 +535,8 @@ body { height: 100dvh; overflow: hidden; }
 :is(#note-area,#recipe-text) .seam { min-height: 8px; font-size: 13px; color: var(--soft); }
 :is(#note-area,#recipe-text) .seam.from { border-radius: 12px 12px 0 0; }
 :is(#note-area,#recipe-text) .seam.to { border-radius: 0 0 12px 12px; }
+:is(#note-area,#recipe-text) .data { font: 12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
+:is(#note-area,#recipe-text) .data:not(.on)::before { content: "Exact data of the day, for Chez Moi"; padding: 2px 10px; border-radius: 8px; background: var(--fill); color: var(--soft); font: 13px/1.7 system-ui; cursor: pointer; }
 :is(#note-area,#recipe-text) .rule:not(.on) { height: 1.65em; background: linear-gradient(var(--line),var(--line)) 50%/100% 1px no-repeat; }
 :is(#note-area,#recipe-text) :is(.code,.front) { padding-inline: 18px; background: var(--fill); font: .86em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
 :is(#note-area,#recipe-text) :is(.first,.front:first-child) { padding-top: 6px; border-radius: 14px 14px 0 0; }

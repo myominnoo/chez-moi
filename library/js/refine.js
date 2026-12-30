@@ -6,6 +6,7 @@ import { isLocal, label, owner, talk, visible } from '../../core/ai.js';
 import { conversation } from './conversation.js';
 import { permit } from '../../core/consent.js';
 import * as writing from '../../core/plain.js';
+import { bare as noData, DATA, partAt } from '../../core/daynote.js';
 import { FENCE, FRONT, links } from './markdown.js';
 // The AI gets at most NOTE characters of a note with a question, and at most PAST characters of each earlier answer.
 const PART = 1400, MOST = 3e6, NOTE = 24e3, PAST = 4000;
@@ -16,8 +17,12 @@ function partsOf(text) {
   const add = (t, keep) => { const was = out.at(-1); if (was && !!was.keep === keep && (keep || was.t.length + t.length < PART)) was.t += t; else out.push({ t, keep }); };
   let block = '', end = null;
   const flush = keep => { if (block) add(block, keep); block = ''; };
+  // The part of the app in the note of a day also stays.
+  const p = partAt(text), start = p && text.slice(front.length, p[0]).split('\n').length - 1, stop = p && text.slice(front.length, p[1]).split('\n').length - 1;
   L.forEach((l, i) => {
-    const line = l + (i < L.length - 1 ? '\n' : ''), fence = !end && FENCE.exec(l);
+    const line = l + (i < L.length - 1 ? '\n' : '');
+    if (p && i >= start && i <= stop || l.startsWith(DATA)) { flush(false); return add(line, true); }
+    const fence = !end && FENCE.exec(l);
     if (fence) { flush(false); end = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},}\\s*$`); block = line; return; }
     if (end) { block += line; if (end.test(l)) { end = null; flush(true); } return; }
     if (/^\s*\|.*\|\s*$/.test(l)) { flush(false); return add(line, true); }
@@ -166,25 +171,25 @@ export function initRefine({ model, lost, toast }) {
         all += r.text;
       }
       set(next = all);
-      p.replaceChildren(...next === text ? ['The AI suggests no change.'] : compare(text, next).map(([kind, words]) => kind ? el(kind < 0 ? 'del' : 'ins', '', words) : words));
+      p.replaceChildren(...next === text ? ['The AI suggests no change.'] : compare(noData(text), noData(next)).map(([kind, words]) => kind ? el(kind < 0 ? 'del' : 'ins', '', words) : words));
       if (kept) out.append(el('small', '', `The app kept ${kept === 1 ? 'one part' : `${kept} parts`}, because the AI changed a link, a task, or a heading.`));
     });
     if (!got || mine !== round) return;
-    remember(TASK[style](), next);
+    remember(TASK[style](), noData(next));
     if (next !== text) chat.acts({ out: got.out, text: next }, single('Use this text', 'check', 'Used', () => now.put(next)));
   }
   async function question(text) {
     if (!text) return;
     const to = await ready();
     if (!to) return;
-    const now = draw(), mine = round, note = now.note.slice(0, NOTE);
+    const now = draw(), mine = round, all = noData(now.note), note = all.slice(0, NOTE);
     $('.hint', chat.log)?.remove();
-    const about = `The note “${now.name}”${note.length < now.note.length ? ', only its first part' : ''}:\n"""\n${note}\n"""${now.whole ? '' : `\n\nThe person selected this part:\n"""\n${now.text}\n"""`}`;
+    const about = `The note “${now.name}”${note.length < all.length ? ', only its first part' : ''}:\n"""\n${note}\n"""${now.whole ? '' : `\n\nThe person selected this part:\n"""\n${noData(now.text)}\n"""`}`;
     const messages = () => [{ role: 'system', content: [ASK, writing.ABOUT, about, writing.rules()].filter(Boolean).join('\n\n') }, ...history.slice(-10), { role: 'user', content: writing.active() ? `${text}\n\nFollow the writing rules.` : text }];
     const got = await chat.turn(text, to, job => chat.write(to, messages, job));
     if (!got || mine !== round) return;
     remember(text, got.text);
-    if (note.length < now.note.length) got.out.append(el('small', '', 'The note is long, so the AI got only its first part.'));
+    if (note.length < all.length) got.out.append(el('small', '', 'The note is long, so the AI got only its first part.'));
     chat.acts(got, single('Add to note', 'file-plus', 'Added', () => read().add(got.text)));
   }
   chat.offer(Object.entries(TASKS).map(([style, [name, text]]) => ({ name, hint: text, run: () => suggest(style) })));

@@ -10,8 +10,8 @@ const MOST = 1000, MD = /\.md$/i;
 let list = [], changed = () => {};
 export const recipes = () => list;
 export const onRecipes = fn => { changed = fn; };
-export const folder = () => join(home.dirs.library, 'Notes', RECIPES);
-export const hasRecipes = () => home.open && !!home.dirs.library;
+export const folder = () => join(home.dirs.notes, RECIPES);
+export const hasRecipes = () => home.open && !!home.dirs.notes;
 // A meal keeps the ID and the name. A recipe that a person wrote in Obsidian has no ID, so its name finds it.
 export const recipeOf = r => r && (list.find(x => r.id && x.id === r.id) || list.find(x => x.name.toLowerCase() === r.name.toLowerCase())) || null;
 

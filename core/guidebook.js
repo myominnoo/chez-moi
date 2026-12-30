@@ -6,7 +6,7 @@ import { PICTURES } from './pictures.js';
 const SAVED = '.chez-moi/guide.json', OLD = 'Chez Moi guide.md';
 const lock = fn => navigator.locks.request('chez-moi-guide', fn);
 const noteFile = part => `${part.note}.md`, stampOf = data => mark(new Blob([data]));
-export const guideAt = library => join(library, 'Notes', GUIDE_DIR);
+export const guideAt = notes => join(notes, GUIDE_DIR);
 let stamps = null;
 // The files of the guide: { name, stamp, data() }.
 async function files() {
@@ -46,9 +46,9 @@ async function old(root, dir, archive, print) {
   await move(root, OLD, await free(root, join(same ? archive : dir, OLD)));
 }
 // The notes come first. The pictures come later, because the web app downloads them. Gives { pictures: the end of the download }.
-export const writeGuide = (root, { library, archive }, again = false) => lock(async () => {
-  if (!library) return { pictures: Promise.resolve() };
-  const dir = guideAt(library), was = await readJSON(root, SAVED), saved = was?.files || {}, { notes, pictures } = await files();
+export const writeGuide = (root, { notes: at, archive }, again = false) => lock(async () => {
+  if (!at) return { pictures: Promise.resolve() };
+  const dir = guideAt(at), was = await readJSON(root, SAVED), saved = was?.files || {}, { notes, pictures } = await files();
   if (was?.print) await old(root, dir, archive || '99 Archive', was.print);
   const keep = () => write(root, SAVED, JSON.stringify({ files: saved }));
   if (await put(root, dir, notes, saved, again) || was?.print) await keep();
@@ -58,7 +58,7 @@ export const writeGuide = (root, { library, archive }, again = false) => lock(as
 });
 // The place of one note of the guide in Notes, for Settings, Help. A note that is not there comes back.
 export async function openGuide(root, dirs, name) {
-  const part = GUIDE.find(p => p.name === name) || GUIDE[0], path = join(guideAt(dirs.library), noteFile(part));
+  const part = GUIDE.find(p => p.name === name) || GUIDE[0], path = join(guideAt(dirs.notes), noteFile(part));
   if (!await taken(root, path)) await (await writeGuide(root, dirs, true)).pictures.catch(console.warn);
   return join(GUIDE_DIR, noteFile(part));
 }

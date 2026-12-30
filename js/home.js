@@ -11,8 +11,9 @@ import { GENERAL, isDewey } from '../library/js/dewey.js';
 import * as faces from '../core/faces.js';
 import { kindOf, RECIPES } from '../core/written.js';
 import { BEFORE, faults, FILE, MEMORY, PRESET, readStandard } from './standard.js';
-import { GUIDES, guideText } from './guides.js';
+import { GUIDES, guideText, oldGuide } from './guides.js';
 import { writeGuide } from '../core/guidebook.js';
+import { bringNotes } from '../core/notes.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
@@ -138,8 +139,9 @@ async function guides(areas) {
   const out = [];
   if (areas) for (const name of GUIDES) try {
     const h = await find(home.handle, name);
-    if (!h) await write(home.handle, name, guideText());
-    else if (!(await (await h.getFile()).text()).includes(FILE)) out.push(name);
+    const text = h ? await (await h.getFile()).text() : '';
+    if (!h || text === oldGuide()) await write(home.handle, name, guideText());
+    else if (!text.includes(FILE)) out.push(name);
   } catch (e) { console.warn(name, e); }
   return out;
 }
@@ -154,7 +156,7 @@ export const OWN = [FILE, ...GUIDES];
 // The folders in one subject, as paths that start in it.
 export const inside = (part, sub) => { const at = `${join(home.dirs[part], sub)}/`; return home.tree.filter(p => p.startsWith(at)).map(p => p.slice(at.length)); };
 // The Journal was in Areas before version 0.32.0. Its day notes go to the Journal in Notes. All other files stay in their place.
-const oldJournal = dirs => navigator.locks.request('chez-moi-note', async () => {
+const oldJournal = dirs => navigator.locks.request('library-notes', async () => {
   if (!dirs.areas || !dirs.journal) return;
   const areas = await dirAt(home.handle, dirs.areas);
   for (const dir of await list(areas)) if (dir.kind === 'directory' && ['journal', 'diary', 'daily notes'].includes(plain(dir.name))) {
@@ -167,7 +169,7 @@ const oldJournal = dirs => navigator.locks.request('chez-moi-note', async () => 
 });
 // The recipes were in “33 Recipes” before version 0.39.0. Their notes go to Notes one time. After that, only a note with the ID of a recipe goes there.
 const oldRecipes = (dirs, names) => navigator.locks.request('library-notes', async () => {
-  const sub = dirs.library && names.find(n => /^33\b/.test(n)), to = join(dirs.library || '', 'Notes', RECIPES);
+  const sub = dirs.notes && names.find(n => /^33\b/.test(n)), to = join(dirs.notes || '', RECIPES);
   if (!sub) return;
   const first = !await dirAt(home.handle, to).catch(() => null);
   for (const e of await list(await dirAt(home.handle, join(dirs.resources, sub)))) {
@@ -179,6 +181,7 @@ const oldRecipes = (dirs, names) => navigator.locks.request('library-notes', asy
 export async function scan() {
   let top = await list(home.handle);
   const names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
+  await bringNotes(home.handle).catch(e => console.warn('Notes', e));
   const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), shelves: [], marked: new Set(), faces: await faces.readFaces(home.handle), repos: 0, inboxDirs: 0, full: false, vault: null };
   await oldJournal(next.dirs).catch(e => console.warn('Journal', e));
   if (next.dirs.resources) await oldRecipes(next.dirs, (await list(await dirAt(home.handle, next.dirs.resources))).filter(e => e.kind === 'directory').map(e => e.name)).catch(e => console.warn('Recipes', e));
@@ -218,12 +221,15 @@ export async function scan() {
       if (e.kind === 'file') next.files.push({ path: join(path, e.name), name: e.name, part });
       else if (!BUNDLE.test(e.name)) {
         const at = join(path, e.name), books = at === next.dirs.library || part === 'library';
+        // A file goes to a book subject only through the Library, and to a note only through Notes.
+        if (part === 'notes') { await walk(e, at, part); continue; }
         if (!books) next.tree.push(at);
         else if (path === next.dirs.library && isDewey(e.name)) next.shelves.push(e.name);
         await walk(e, at, books ? 'library' : part);
       }
     }
   }
+  if (next.dirs.notes) await walk(await home.handle.getDirectoryHandle(next.dirs.notes), next.dirs.notes, 'notes');
   for (const p of PARTS) if (next.dirs[p.id] && !p.in) {
     const dir = await home.handle.getDirectoryHandle(next.dirs[p.id]);
     next.subs[p.id] = (await list(dir)).filter(e => e.kind === 'directory' && !SKIP.test(e.name) && !BUNDLE.test(e.name) && join(next.dirs[p.id], e.name) !== next.dirs.library).map(e => e.name);
@@ -256,6 +262,7 @@ async function log(change) {
 // Keeps only the moves that were possible in one change of the history.
 const cut = (id, moves) => log(b => b.flatMap(x => x.id !== id ? [x] : moves.length ? [{ ...x, moves }] : []));
 const inLibrary = path => !!home.dirs.library && `${path}/`.startsWith(`${home.dirs.library}/`);
+export const inNotes = path => !!home.dirs.notes && `${path}/`.startsWith(`${home.dirs.notes}/`);
 // The place for one item in the home folder, or '' when its folder is not there. item: { name, folder, books }.
 export function target(item, r) {
   // The person selected this place.
@@ -388,11 +395,12 @@ export const fixed = (path, folder = home.tree.includes(path)) => {
   const own = shelfPath(path);
   if (inHidden(path)) return 'The app does not move hidden files, because other apps can need them.';
   return Object.values(home.dirs).includes(path) ? 'This folder is a part of the structure, so it stays in its place.'
-    : own === null || !home.dirs.library ? '' : APART.test(own) ? 'The Library keeps its notes. Open the Library to change them.'
+    : inNotes(path) ? 'Notes keeps its files. Open Notes to change them.'
+    : own === null || !home.dirs.library ? '' : APART.test(own) ? 'The Library keeps its data. Open the Library to change it.'
     : !isBook(path) ? 'The Library keeps its folders. You can move the books in them.' : '';
 };
-// The notes and the data have their own rules in the Library.
-const APART = /^(Notes|\.[^/]*)(\/|$)/;
+// The data has its own rules in the Library.
+const APART = /^\.[^/]*(\/|$)/;
 // Moves a book to a different subject, to the archive, or back from it. The Library does the work, so the notes, the reading place,
 // and its history stay correct.
 async function shelve(path, dir, name) {
@@ -471,6 +479,7 @@ export async function moveAll(list) {
       out.moved.push({ path, at: r.to });
       continue;
     }
+    if (inNotes(dir)) throw new Error('Only the page Notes puts files in the notes. Make a new note there.');
     const item = await itemAt(path);
     if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
     if (inLibrary(dir) && (!(item.folder ? item.books : isBook(item.name)) || APART.test(shelfPath(dir)))) throw new Error('The subjects of the Library are only for books.');

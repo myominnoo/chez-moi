@@ -5,13 +5,13 @@ import { visit } from '../core/full.js';
 import { count, el, smooth } from '../core/dom.js';
 import { grip } from '../core/grip.js';
 import { dirAt, dirOf, extOf, fileAt, find, join, nameOf } from '../core/disk.js';
-import { ALL, isNote, partOf, PARTS } from '../core/folders.js';
+import { ALL, isNote } from '../core/folders.js';
 import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
 import { kindOf as written, label } from '../core/written.js';
 import { dirTools, dress, hasTools } from './dirtools.js';
-import { bookPath, fixed, hidden, history, inHidden, home, isBundle, shelfPath, isProject, loose, OWN, TOP } from './home.js';
+import { bookPath, fixed, hidden, history, inHidden, home, inNotes, isBundle, shelfPath, isProject, loose, OWN, TOP } from './home.js';
 import { openRecipe } from './recipepage.js';
 import { recipes } from './recipes.js';
 import { openReview } from './review.js';
@@ -43,7 +43,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
   // The width of each column, by its place from the left.
   let widths = [];
   try { widths = JSON.parse(localStorage.chezMoiColumns || '[]'); } catch {}
-  const columns = () => [...strip.querySelectorAll('.column')], signs = () => new Map([[home.dirs.inbox, 'inbox'], ...PARTS.map(p => [home.dirs[p.id], partOf(p.id).icon])]);
+  const columns = () => [...strip.querySelectorAll('.column')], signs = () => new Map([[home.dirs.inbox, 'inbox'], ...ALL.map(p => [home.dirs[p.id], p.icon])]);
 
   async function entries(path) {
     const out = [];
@@ -240,6 +240,13 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
         const b = button('Edit in Library', 'pencil');
         b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ edit: own }); visit('library/'); };
         acts.append(b);
+      }
+    } else if (inNotes(path)) {
+      if (/\.md$/i.test(name)) {
+        const b = button('Open in Notes', 'square-pen', 'solid');
+        b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ open: path.slice(home.dirs.notes.length + 1) }); visit('library/#notes'); };
+        acts.prepend(b);
+        acts.querySelector('a.solid')?.classList.replace('solid', 'quiet');
       }
     } else if (OWN.includes(path)) view.append(el('p', 'note', fixed(path)));
     else if (loose(path)) {

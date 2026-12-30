@@ -482,9 +482,10 @@ small { font-size: 14px; color: var(--soft); }
 #recipe-back { display: none; }
 #recipe-head :is(#recipe-back,#recipe-more) { flex: none; min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
 #recipe-eat { flex: none; }
-#recipe-clash { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; border-radius: 16px; background: color-mix(in oklab,var(--accent) 12%,var(--card)); }
-#recipe-clash[hidden] { display: none; }
-#recipe-clash p { flex: 1 0 100%; }
+:is(#recipe-clash,#days-lost) { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; border-radius: 16px; background: color-mix(in oklab,var(--accent) 12%,var(--card)); }
+#days-lost { margin-bottom: 14px; }
+:is(#recipe-clash,#days-lost)[hidden] { display: none; }
+:is(#recipe-clash,#days-lost) p { flex: 1 0 100%; }
 #recipe-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
 #recipe-servings { padding-left: 14px; border-radius: 20px; background: var(--fill); }
 #recipe-servings span { margin-right: 6px; }

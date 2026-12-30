@@ -1421,6 +1421,8 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 [data-theme=dark] #note-list { --tone: .76; }
 #note-list .dir>div .badge { width: 17px; height: 17px; color: oklch(var(--tone) var(--c,.15) var(--h)); }
 #note-list .plus { flex: none; min-width: 28px; padding: 0; opacity: 0; }
+#note-list [data-note]>button:first-child:has(>svg) { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+#note-list [data-note]>button>svg { flex: none; width: 13px; height: 13px; color: var(--soft); }
 #note-list .plus svg { width: 16px; height: 16px; color: var(--soft); }
 #note-list :is(.dir>div,[data-note]):hover>.plus, #note-list .plus:focus-visible { opacity: 1; }
 #note-list .dir>ul { margin-left: 15px; padding-left: 7px; border-left: 1px solid var(--line); }

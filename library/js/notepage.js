@@ -3,7 +3,7 @@ import { $, $$, count, el, icon } from '../../core/dom.js';
 import { faceOf, usualFace } from './notedirs.js';
 import { iconList, keepFaces, pickFace, readFaces, setFace } from '../../core/faces.js';
 import { homeFolder } from '../../core/folders.js';
-import { dirOf, fold, join, nameOf } from '../../core/disk.js';
+import { dirAt, dirOf, fold, join, nameOf } from '../../core/disk.js';
 import { enter } from '../../core/frame.js';
 import { grip } from '../../core/grip.js';
 import { GUIDE_DIR } from '../../core/guide.js';
@@ -22,7 +22,8 @@ import { clean, initNotebook, titleOf } from './notebook.js';
 import { initTypewriter } from './typewriter.js';
 import { vault } from './vault.js';
 import { watch } from '../../core/watch.js';
-import { DAY, inPart, JOURNAL, kindOf, label, RECIPES, START } from '../../core/written.js';
+import { bare, DAY, inPart, START } from '../../core/daynote.js';
+import { JOURNAL, kindOf, label, RECIPES } from '../../core/written.js';
 const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut', WIDTH = 'chezMoiNotesList';
 // Each tool: the icon, the name, the keys, and what it does. null is a space between two groups.
 const TOOLS = [
@@ -226,10 +227,10 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     if (cur?.kind !== 'day' || cur.told || !inPart(area.value, area.selectionStart)) return;
     cur.told = true;
     const k = titleOf(cur.path);
-    toast('Chez Moi writes this part again. It then moves your text below the part, and the review does not change.', { label: 'Open the review', run: () => review(k) });
+    toast('Chez Moi keeps the data of the day in this part. To change the data, use the review.', { label: 'Open the review', run: () => review(k) });
   }
   // The app finds a day by the name and the folder of its note, so it asks before a change.
-  const keeps = (path, what) => kindOf(path, START) !== 'day' ? true : sure({ title: `${what} the note of ${titleOf(path)}?`, text: 'Chez Moi finds the note of a day by its name and its folder. After this change, it makes a new note for this day when the review changes.', yes: what });
+  const keeps = (path, what) => kindOf(path, START) !== 'day' ? true : sure({ title: `${what} the note of ${titleOf(path)}?`, text: 'This note has the data of the day. Chez Moi finds it by its name and its folder. After this change, Home does not have this day.', yes: what });
   // Follows a link of a note: to a note, to a book, or to the choices for a name that is not there.
   function follow(target, part, at) {
     const got = target ? book.resolve(target, cur.path) : { note: { path: cur.path } };
@@ -252,7 +253,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     link(target, part) {
       const a = el('button', 'to-note'), got = target ? book.resolve(target, cur.path) : { note: cur };
       if (isDay(target, got)) { a.prepend(sign('clock')); a.title = 'Open this day'; }
-      else if (!got) { a.classList.add('missing'); a.title = 'This note is not in the Library'; }
+      else if (!got) { a.classList.add('missing'); a.title = 'This note is not in Notes'; }
       if (got?.book) a.prepend(sign('book-text'));
       a.onclick = () => follow(target, part, a);
       return a;
@@ -486,7 +487,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     names: () => $$('#note-list b'),
   }));
   // A changed note is a new object, so the small letters of a note stay correct.
-  const folded = new WeakMap(), textOf = n => folded.get(n) ?? folded.set(n, fold(`${n.path} ${n.text}`)).get(n);
+  const folded = new WeakMap(), textOf = n => folded.get(n) ?? folded.set(n, fold(`${n.path} ${bare(n.text)}`)).get(n);
   const has = (n, words) => words.every(w => textOf(n).includes(w)), titled = (n, words) => words.every(w => fold(n.path).includes(w)), wordsOf = t => fold(t).split(/\s+/).filter(Boolean);
   const keepShut = () => { localStorage[SHUT] = JSON.stringify([...shut]); };
   // Opens the folder and the folders above it.
@@ -495,6 +496,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     const li = el('li'), b = el('button');
     li.dataset.path = li.dataset.note = n.path;
     b.append(el('b', '', n.title));
+    if (kindOf(n.path, n.text) === 'day') { b.append(sign('lock')); b.setAttribute('aria-label', `${n.title}, a system file`); }
     b.title = n.dir ? `${n.title} (${n.dir})` : n.title;
     b.onclick = () => open(n.path).catch(trouble);
     const bin = el('button', 'plus');
@@ -575,7 +577,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   const toggleDir = (d, path) => { if (!shut.delete(d)) shut.add(d); keepShut(); draw(); $(`#note-list [data-path="${CSS.escape(path)}"] button`)?.focus(); };
   async function dropDir(d) {
-    if (d === JOURNAL && !await sure({ title: 'Archive the Journal?', text: 'Chez Moi writes one note for each day in this folder. It makes the folder again when a review changes.', yes: 'Archive' })) return;
+    if (d === JOURNAL && !await sure({ title: 'Archive the Journal?', text: 'These notes have the data of all your days. After this change, Home does not have these days until you undo it.', yes: 'Archive' })) return;
     if (cur?.path.startsWith(`${d}/`)) {
       if (!await flush()) return;
       cur = null;
@@ -742,8 +744,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   let live = null, watched = null;
   const again = () => { if (on() && page.offsetParent) refresh(); };
   async function listen() {
-    const root = folder.root();
-    if (!root || root === watched) return;
+    const root = await folder.access() === 'granted' && await dirAt(await homeFolder(), book.full('')).catch(() => null);
+    if (!root || await watched?.isSameEntry(root)) return;
     watched = root;
     live = await watch(root, { near: again });
   }

@@ -29,13 +29,13 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - There is one archive: `99 Archive`. Books go to `99 Archive/Library`, and notes to `99 Archive/Notes`. The code of the Library sees the first one as `Archive/…` (`library/js/root.js`). An old `Archive` folder in the Library moves there by itself, file by file, and the app removes only empty folders.
 - There is one Inbox: `00 Inbox`. New books wait there with all other new items. The code of the Library sees it as `Inbox/…` (`library/js/root.js`). An old `Inbox` folder in the Library moves there by itself, as the old archive does. An ebook in the Inbox is always a book. A PDF is a book only if the person added it as a book, or if “To sort” has it for the Library.
 - The home folder is also the Obsidian vault. Notes stay beside the files of the same subject. The user has Obsidian only on a Mac, so sync to a phone is not a problem.
-- The Library and Obsidian are not PARA parts. The Library is a folder in Resources. The Journal, `03 Resources/30 Library/Notes/Journal`, has one note for each day. Version 0.32.0 moves the day notes from the old folder in Areas.
+- The Library, Notes, and Obsidian are not PARA parts. The Library is a folder in Resources. Notes is a main folder, `04 Notes`, with the folders `Journal`, `Recipes`, and `Chez Moi guide`. Before version 0.40.0, Notes was in the Library. `core/notes.js` moves the files one time, and corrects the links with a full path and the icons.
 - A project in the standard can have its own folders, for example `01 Projects/Home purchase`. After the purchase, the documents to keep go to `02 Areas/23 Home`. `01 Projects/Job search` has one folder for each company. The CV and the career plan stay in `02 Areas/25 Work`, because they have no end, and the contract of the new job goes to Employment there.
 - An online AI model is used only after the person selects it. The model and the keys are the same in all parts.
 - The app does not use the PARA folders in Google Drive. The user selects one home folder.
 - AI is a local model, Claude Code or Codex through the bridge (`localhost:8330`), or Claude or ChatGPT with an API key.
 - The app never deletes a file and never replaces a file. The user approves each move and can undo it.
-- Data about the folder stays in `.chez-moi/` in the home folder. Data about books stays in `.chez-moi/library/`. Version 0.32.0 moves it from the old folder in the Library (`library/js/root.js`).
+- Data about the folder stays in `.chez-moi/` in the home folder. Data about books stays in `.chez-moi/library/`. Version 0.32.0 moves it from the old folder in the Library (`library/js/root.js`). The data of the days is in the Journal notes, and not in `.chez-moi/`.
 - The app can read notes and reading data that Quire wrote. It copies the data from `.quire/` the first time, and the old folder stays.
 
 ## Home, Folders, and the + button
@@ -57,7 +57,7 @@ Folders has two parts:
 - **Tools** (`js/dirtools.js`): an open folder from the third level has buttons for a new name, an icon, a color, a different folder, and the Archive. The icons and colors are in `.chez-moi/folders.json`. An item from `21 Health` goes to `99 Archive/21 Health`.
 - **Top level**: its files are locked. The columns do not accept a drop there, and a message leads to `00 Inbox`. If Finder puts something new there while the app is open, a message can move it to the Inbox.
 - **Empty pages**: a page with nothing to show has one card at the top left: a heading, a text, and the buttons. All pages use `vacant()` in `core/ui.js`. `needsHome()` gives the card for a page without a home folder.
-- **Guide** (`core/guide.js`): one text for Settings, Help and for the notes with pictures in `Notes/Chez Moi guide`. `core/guidebook.js` writes the notes and the pictures. It writes only over its own files. A note that the person changed stays, and a removed note comes back only from Help. Change the text when a feature changes, and then run `python3 tools/pictures.py`. The script makes the pictures from the sandbox files, and it names each button that it does not find.
+- **Guide** (`core/guide.js`): one text for Settings, Help and for the notes with pictures in `04 Notes/Chez Moi guide`. `core/guidebook.js` writes the notes and the pictures. It writes only over its own files. A note that the person changed stays, and a removed note comes back only from Help. Change the text when a feature changes, and then run `python3 tools/pictures.py`. The script makes the pictures from the sandbox files, and it names each button that it does not find.
 - **Hidden files**: a button, or the key `.`, shows them in the columns only. The search, the AI, and “To sort” do not use them, and the app does not move or change them.
 - **Previews**: a Markdown file shows with its format, its links, and its pictures. It is only for reading.
 - **Changes from other apps** show in the columns immediately (`core/watch.js`). Chrome reports them. Without this function in the browser, the app looks again when the person comes back to the window.
@@ -81,7 +81,12 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 
 ## Trackers and the day manager
 
-- One file for each month has the days: `.chez-moi/days/YYYY-MM.json` in the home folder. All windows and the two addresses of the app use it.
+- **The data of the days** is in the Journal: one note for each day, `04 Notes/Journal/YYYY-MM-DD.md`. All windows and the two addresses of the app use it, and Obsidian shows it. `core/daynote.js` knows the format, and `js/daystore.js` reads and writes the notes.
+  - The note has the property `chez-moi: system`. Between two marks, it has a summary and one line with the exact data, as JSON in a comment. The app reads only this line. It writes the summary again after each change.
+  - Text of the person outside the marks stays. Text between the marks moves below them. If the person writes in the note while the app writes the data, both changes stay.
+  - The browser keeps a copy of the last good data, with the size and the time of each note. Thus the app opens only the notes that changed.
+  - If the data is damaged, or if a note is not there, the app does not write over it. A card on Home can put the last good copy back, or continue without the data. A damaged note first goes to `99 Archive/Notes/Journal` as a copy.
+  - Before version 0.40.0, the days were in `.chez-moi/days/YYYY-MM.json`. The app writes them to the notes, reads the notes again, and compares all values. Only then the old files go to `99 Archive/Chez Moi days`. A file that the app cannot read stays.
 - The **habit grid** has one row for each habit and one column for each day, for a week or a month. The color shows how near the goal is. A strip below it shows one day in words. The pointer shows a different day, and a click selects it.
 - The **review** is one window for one day, with four tabs: Day, Exercise, Food, and Journal. A dot on a tab shows that it has an entry. Each change is saved immediately.
 - All tabs have the same frame: the same width, the same space, and a panel of the same size on the right.
@@ -104,7 +109,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 ## Notes
 
 - Notes is a page of its own beside Home, Folders, and Library. Its address is `library/#notes`, because it uses the code and the data of the Library.
-- The notes are plain Markdown files in `03 Resources/30 Library/Notes`. The home folder is the vault, so Obsidian shows the same files.
+- The notes are plain Markdown files in `04 Notes`. The home folder is the vault, so Obsidian shows the same files. Folders shows them, but only the page Notes changes them.
 - The list has the folders as a tree, with one short line for each note, in the order of the titles. There are two views: Edit and Read (`library/js/notepage.js`). There are no filters for tags. The search finds each word of a note, also a #tag.
 - **Edit** (`library/js/live.js`) shows Markdown as Read does. A sign shows only when the cursor touches its part, for example one bold word. The page always has the full text of each line, and CSS hides the signs, so the view never changes the file. The app makes each change itself, so it has its own Undo.
 - **Folders of notes** (`library/js/notedirs.js`) have an icon and a color. The app selects them from the name, for example a heart for Health. A folder with a different name has a folder icon and the color of the folder that it is in, or its own color.
@@ -119,7 +124,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - **Ask AI** (`library/js/refine.js`) is a panel beside the note, with the same form as Ask AI beside a book. The two use one part for the conversation (`library/js/conversation.js`). The AI gets the note, or the selected part, and it answers questions. A click adds an answer to the note. Three buttons suggest a clearer text: ASD-STE100, Plain English, or the correction of mistakes only. The person sees the changes first. If the note changes, the old suggestion cannot go into it. The app measures the answer with `core/plain.js`. If a part loses a link, a task, or a heading, the app keeps the old part. A different note starts a new conversation. An online AI gets the text only after a yes.
 - **Notes of time blocks** (`js/daynotes.js`): each block in the Day tab has a button for a note. A new note has the date and the description as its name. The note of a meeting, a call, an appointment, or an interview goes to the folder `Meetings`, with parts for notes and next steps. The window of a block can also select a note that is already there.
   - The note has `Day: [[2026-05-04]]`, and the Journal file of that day has a link to the note beside the block. A click on the day in Notes opens the review of that day. Obsidian understands the two links.
-  - The month file keeps the path of the note. If a note has a new name or a new folder, the app finds it by its name, or by its link to the day, and corrects the Journal.
+  - The data of the day keeps the path of the note. If a note has a new name or a new folder, the app finds it by its name, or by its link to the day, and corrects the Journal.
 - **From books** is the last folder of the list. It has the highlights, with one row for each book. They stay in the file beside each book.
 - `library/js/markdown.js` makes each element itself. HTML in a note does not run, and a picture from the internet stays a link.
 - `[[Links]]` lead to a note or a book. A new title corrects the links in the other notes of this folder, but not in notes in other folders. A new file name of a book also corrects its links.
@@ -144,12 +149,12 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
 - The timeline has one bar for each block, with the color of its area. The height follows the time, up to a limit. A bar at the top shows the part of each area. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.
 - **Folders in Notes**: a click on the icon of a folder shows the icons to select, and a double click (or F2) on the folder changes its name. Links with the path of the folder change too. `core/faces.js` keeps the icons and the colors in `.chez-moi/folders.json`, so Folders and Notes show the same ones. Journal, Recipes, and the guide keep their names, because the app finds them by name.
-- **Labels** (`core/written.js`): a note that the app writes or reads has a label at the top, in Notes and in the preview in Folders. It tells what a change does, and its button opens the review, the recipe, or the book. Nothing is locked. In a Journal note, the part of the app has a background, and one message tells what occurs when a person writes there. The app asks before it renames, moves, or archives such a note. In the folder standard, the label and the page To sort name the lines that the app cannot use (`faults` in `js/standard.js`). Notes of time blocks have no label, because a change there is safe.
-- About one second after a change, the app writes the day to `YYYY-MM-DD.md` in the Journal. It writes only between its two marks. All other text in the note stays. If a person writes between the marks, that text moves below them.
+- **Labels** (`core/written.js`): a note that the app writes or reads has a label at the top, in Notes and in the preview in Folders. It tells what a change does, and its button opens the review, the recipe, or the book. The app does not stop a change. In a Journal note, the part of the app has a background, and one message tells what occurs when a person writes there. The app asks before it renames, moves, or archives such a note. In the folder standard, the label and the page To sort name the lines that the app cannot use (`faults` in `js/standard.js`). Notes of time blocks have no label, because a change there is safe.
+- The list of Notes shows a lock beside each day with data. The editor shows the line with the data as one closed line, and it opens when the cursor is in it. The search and the AI do not get this line.
 
 ## Food and AI
 
-1. The person writes words, or adds photos: with the camera button, with paste, or with a drop. Paste operates in all of the Food tab. The app keeps a smaller JPEG copy in `.chez-moi/photos/`, without the place and the camera data. The original photo does not change.
+1. The person writes words, or adds photos: with the camera button, with paste, or with a drop. Paste operates in all of the Food tab. The app keeps a smaller JPEG copy in `04 Notes/Journal/Photos/`, and the note of the day shows it, without the place and the camera data. The original photo does not change.
 2. The AI lists each food with a portion, a best estimate in kcal, and a range that is correct in about 8 of 10 cases. The app shows the best estimate first. The range of a meal or a day is the root of the sum of the squares, because the errors of different foods partly cancel (`energy` in `js/days.js`).
    - The AI can ask one short question for each food. The answer goes in the field below it, and only that food gets a new estimate. After two answers for a food, the app shows no more questions.
 3. The person corrects the list. After a new name or portion, the app offers a new estimate, and the AI uses the corrected list and not the photo.
@@ -159,7 +164,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - An online AI gets data only after a yes (`core/consent.js`). “Allow one time” is for one request, and “Always allow” is for one kind of data and one company. In Ask AI beside a book, one time is one conversation. Settings, AI shows the saved answers. More data, such as photos or the text of files, starts the question again. An estimate that starts itself needs “Always allow”. An answer from version 0.30.0 or earlier is for its model only.
 - Food is one kind of data. The exercise and the journal have their own questions.
 - Each food has macronutrients, fiber, and six micronutrients. The app shows where the energy comes from, the amount of sodium below its limit, and the amounts to reach. They are the FDA Daily Values for adults (`js/nutrition.js`). A food without a value is not zero, and the app says so.
-- A meal can have a name and a recipe. Each recipe is one note in `Notes/Recipes`, with its links, servings, and nutrients at the top. The app changes only its own lines there. It cannot read a web page or a video, so it keeps only the link.
+- A meal can have a name and a recipe. Each recipe is one note in `04 Notes/Recipes`, with its links, servings, and nutrients at the top. The app changes only its own lines there. It cannot read a web page or a video, so it keeps only the link.
 - **Recipes** is a page of its own (`#recipes`, key 5, `js/recipepage.js`). It has the names at the left and the open recipe at the right: the servings, the links, the energy of one serving, and the text in the editor of Notes. The app saves each change itself. If a different app changed the file, the person selects one text, and the other one goes to the Archive. The buttons for the servings change only the energy of one serving. The recipes of `33 Recipes` move to Notes one time. An archived recipe goes to `99 Archive/Notes/Recipes`, with Undo.
 - The app examines each value from the AI. A person can also write all numbers without AI.
 - If the person removes a meal, the app removes its own copies of the photos. Undo gives them back.
@@ -286,7 +291,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | Folder | Content |
 |---|---|
 | `core/` | Code that all parts share: files, storage, home folder, AI, bridge, the + dialog, the Settings window, dates |
-| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files, `edit.js` changes one file, `days.js` saves the days and writes the notes, `habits.js` has the grid, `review.js` has the review window, `exercise.js` has the exercises, `food.js` has the meals, `daylog.js` has the timer and the graph |
+| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files, `edit.js` changes one file, `days.js` has the rules of the trackers, `daystore.js` saves the days in the Journal notes, `habits.js` has the grid, `review.js` has the review window, `exercise.js` has the exercises, `food.js` has the meals, `daylog.js` has the timer and the graph |
 | `library/` | Book library and reader |
 | `art/` | Exercise pictures from Open Exercise Art (CC BY-SA 4.0) |
 | `lib/` | `shared-ui` and the PDF viewer |
@@ -336,6 +341,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] Streaks, and a view of each month
 - [x] Write each day to an Obsidian note in the Journal
 - [x] Keep all data of the app in one folder, put the Journal in Notes, and add the purchase of a home to the standard
+- [x] Move Notes to `04 Notes`, and keep the data of each day in its Journal note
 
 ## Part 3: Day manager
 

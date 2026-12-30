@@ -37,10 +37,11 @@ export const GUIDE = [
 - **01 Projects**: work with a goal and an end, for example Home purchase or Job search.
 - **02 Areas**: parts of your life without an end, for example Health, Money, and Home.
 - **03 Resources**: material for later, for example Articles, Guides, and Recipes. The Library is here too.
+- **04 Notes**: your notes, your recipes, and the Journal. The app does not sort files into it.
 - **99 Archive**: completed and removed items.
 - The top level is locked. Its files and the folders of the first two levels stay in their place.
 - The file **Folder standard.md** has the subjects, the folders in them, and the rules for names. You can change it in a text editor. In Folders, its preview shows the lines that the app cannot use.
-- The hidden folder **.chez-moi** has the data of the app. Do not change it.`,
+- The hidden folder **.chez-moi** has the settings, the history, and the reading data of the app. Do not change it.`,
     pictures: [
       ['top', 'The main folders in Folders', [
         'These are the main folders. Each one has its color.',
@@ -129,7 +130,8 @@ export const GUIDE = [
 - **Exercise**: kettlebell sets, or other types with minutes. Weight is here too.
 - **Food**: write a meal, or paste a photo. The AI estimates the energy and the nutrients. Water has its own field.
 - **Journal**: three short questions. One answer continues the streak.
-- A time block can have a note, for example for a meeting. The two have links to each other.`,
+- A time block can have a note, for example for a meeting. The two have links to each other.
+- The app keeps all this in the Journal note of the day. If a note is damaged or is not there, Home asks what to do. It can put the last good copy back.`,
     pictures: [
       ['habits', 'The habits', [
         'Each row is a habit, and each column is a day. Select a cell to see that day.',
@@ -213,7 +215,7 @@ export const GUIDE = [
   {
     name: 'Notes and Journal',
     note: '06 Notes and Journal',
-    text: `- Notes are plain Markdown files, and Obsidian opens the same files.
+    text: `- Notes are plain Markdown files in **04 Notes**, and Obsidian opens the same files.
 - **Edit** shows the format while you write. **Read** shows the finished note.
 - Write **[[** and a name to link to a different note or a book.
 - Drag the line between the list and the note to change their widths.
@@ -222,7 +224,8 @@ export const GUIDE = [
 - The three buttons above the question field suggest a clearer text. You see the changes first.
 - You can print a note, or save it as a PDF.
 - Select the icon of a folder to change it. Double-click a folder to change its name.
-- The folder **Journal** in Notes has one note for each day. The app writes the part with a background, and your own text in the note stays.
+- The folder **Journal** in Notes has one note for each day. It is a system file with a lock in the list, because it has the data of the day. The app writes the part with a background. Your own text outside that part stays.
+- To change the data of a day, use the review. Do not rename, move, or delete a note with a lock.
 - A label at the top of a note tells that the app writes it or reads it, and what a change does.`,
     pictures: [
       ['notes', 'Read a note', [
@@ -252,7 +255,7 @@ export const GUIDE = [
   {
     name: 'Recipes',
     note: '07 Recipes',
-    text: `- Each recipe is a note in **Notes / Recipes**, so you see it in Notes and in Obsidian too.
+    text: `- Each recipe is a note in **04 Notes / Recipes**, so you see it in Notes and in Obsidian too.
 - The names are at the left, and the open recipe is at the right. The app saves each change itself.
 - Select **New recipe** (key N) to write one. The three dots move a recipe to the Archive.
 - **Servings** is the number of portions that the full recipe makes. If you change it, the energy of one serving changes, and the ingredients stay the same.

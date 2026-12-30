@@ -1,20 +1,20 @@
 // The food part of the review. A meal has photos, words, or both. The AI lists the food with a range of energy, and the person corrects it.
 import { icon, menu, toast } from '../lib/shared-ui/js/index.js';
 import { label, owner, sees } from '../core/ai.js';
-import { fileAt, find, nameOf, write } from '../core/disk.js';
+import { dirAt, dirOf, fileAt, find, nameOf, write } from '../core/disk.js';
 import { el } from '../core/dom.js';
 import { goals } from '../core/goals.js';
 import { day } from '../core/streak.js';
 import { button, trouble } from '../core/ui.js';
 import { ai } from './ai.js';
-import { all, bestOf, change, eaten, energy, kcal, litersOf, meals, newId, now, of, rangeOf } from './days.js';
+import { all, bestOf, change, eaten, energy, kcal, litersOf, meals, newId, now, of, photosAt, rangeOf } from './days.js';
 import { home } from './home.js';
 import { analyse, nutrients, panel, permitFood } from './nutrition.js';
 import { openRecipe } from './recipepage.js';
 import { addRecipe, recipeOf, recipes, serving } from './recipes.js';
 import { suggester } from './suggest.js';
 export { answer } from './nutrition.js';
-const PHOTOS = '.chez-moi/photos', KEEP = 1280, SEND = 768, MOST = 3, urls = new Map(), jobs = new Map();
+const KEEP = 1280, SEND = 768, MOST = 3, urls = new Map(), jobs = new Map();
 
 /* Photos */
 const isPhoto = f => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name);
@@ -172,7 +172,7 @@ export function food(box, k) {
     drawTray();
     try {
       const paths = [];
-      for (const [i, p] of photos.entries()) { const path = `${PHOTOS}/${k}-${id}-${i + 1}.jpg`; await write(home.handle, path, p.blob); urls.set(path, p.url); paths.push(path); }
+      for (const [i, p] of photos.entries()) { const path = `${photosAt()}/${k}-${id}-${i + 1}.jpg`; await write(home.handle, path, p.blob); urls.set(path, p.url); paths.push(path); }
       await put({ id, photos: paths, items: said.split(/[,;\n]/).map(t => t.trim()).filter(Boolean).slice(0, 20).map(name => ({ name: name.slice(0, 80), portion: '', low: null, high: null, ask: '' })) });
       if (ai.model) await estimate(k, id, draw);
     } catch (e) { input.value ||= said; trouble(e); }
@@ -185,11 +185,10 @@ export function food(box, k) {
       for (const p of meal.photos || []) { const h = await find(home.handle, p); if (h) { kept.push([p, new Blob([await (await h.getFile()).arrayBuffer()], { type: 'image/jpeg' })]); } }
       jobs.get(meal.id)?.abort();
       await change(k, r => { r.meals = r.meals.filter(m => m.id !== meal.id); });
-      for (const [p] of kept) await (await dirOfPhotos()).removeEntry(nameOf(p));
+      for (const [p] of kept) await (await dirAt(home.handle, dirOf(p))).removeEntry(nameOf(p));
       toast('The meal is removed.', { label: 'Undo', run: async () => { try { for (const [p, b] of kept) await write(home.handle, p, b); await change(k, r => { (r.meals ||= []).push(meal); }); } catch (e) { trouble(e); } } });
     } catch (e) { trouble(e); }
   }
-  const dirOfPhotos = async () => { let d = home.handle; for (const p of PHOTOS.split('/')) d = await d.getDirectoryHandle(p); return d; };
   function row(meal, item, i) {
     const li = el('li', 'item'), field = (key, name, value, set, className = '') => {
       const t = Object.assign(el('input', className), { value, maxLength: 80, autocomplete: 'off', placeholder: name });

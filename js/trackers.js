@@ -1,10 +1,12 @@
 // Home for one day: the activities, the habit grid, and the stats. The review has the day manager. The grid selects the day.
 import { arrive, FROM_RIGHT, OPEN, RISE } from '../core/arrive.js';
-import { $, $$ } from '../core/dom.js';
+import { toast } from '../lib/shared-ui/js/index.js';
+import { $, $$, el } from '../core/dom.js';
+import { button, once, trouble } from '../core/ui.js';
 import { onGoals } from '../core/goals.js';
 import { day } from '../core/streak.js';
 import { followNotes } from './daynotes.js';
-import { freshen, load, onDays, setReading } from './days.js';
+import { accept, freshen, load, onDays, problems, repair, setReading } from './days.js';
 import { startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
 import { eatRecipe } from './food.js';
@@ -27,7 +29,19 @@ export function arriveHome(again = false) {
   one('stats', $('#stats'), 200, FROM_RIGHT);
   $$('#strip button').forEach((b, i) => one(`habit ${i}`, b, 260 + i * 45));
 }
+// The days that have a problem in their notes. The person selects what to do, and until then the app changes nothing.
+function drawLost() {
+  const list = [...problems()].sort(([a], [b]) => a.localeCompare(b)), box = $('#days-lost'), saved = list.filter(([, l]) => l.rec).length, names = list.map(([k]) => k), face = list.map(([k, l]) => k + l.why + !!l.rec).join();
+  box.hidden = !list.length;
+  if (box.hidden || box.dataset.face === face) return void (box.hidden && delete box.dataset.face);
+  box.dataset.face = face;
+  const act = (name, sign, fn, done) => { const b = button(name, sign); b.onclick = once(async () => { try { await fn(); toast(done); } catch (e) { trouble(e); } }); return b; };
+  box.replaceChildren(el('p', '', `${list.length === 1 ? `The note of ${names[0]} does` : `${list.length} notes in the Journal do`} not have the correct data of the day. A different app possibly changed, moved, or removed ${list.length === 1 ? 'it' : 'them'}.${list.length > 1 ? ` The days are ${list.length > 5 ? `${names.slice(0, 5).join(', ')}, and ${list.length - 5} more` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}.` : ''} ${saved === list.length ? 'The app has a good copy of the data.' : saved ? `The app has a good copy for ${saved} of them.` : 'The app has no copy of the data.'}`),
+    ...saved ? [act('Put the data back', 'undo-2', repair, 'The data is in the notes again.')] : [],
+    act('Continue without the data', 'x', accept, 'A copy of each damaged note is in 99 Archive › Notes › Journal.'));
+}
 function draw() {
+  drawLost();
   drawHabits(shown);
   drawTimer();
   drawReview();
@@ -41,15 +55,16 @@ export function drawTrackers(seconds) {
   draw();
 }
 // Reads the days again, after a scan of the home folder.
-export async function loadTrackers() {
-  await load();
+// ready: the end of the work that reads the Library.
+export async function loadTrackers(ready) {
+  await load(ready);
   await loadRecipes();
   await readyRecipes();
   // A link in a note of the Library opens its day.
   const k = sessionStorage.homeDay;
   delete sessionStorage.homeDay;
   if (k) { go(k); openReview(shown, 'day'); } else draw();
-  followNotes().catch(console.warn).finally(freshen);
+  followNotes().catch(console.warn).then(freshen).catch(console.warn);
 }
 export function startTrackers(open, trouble) {
   $('#open-goals').onclick = open;
