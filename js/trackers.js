@@ -3,7 +3,8 @@ import { arrive, FROM_RIGHT, OPEN, RISE } from '../core/arrive.js';
 import { $, $$ } from '../core/dom.js';
 import { onGoals } from '../core/goals.js';
 import { day } from '../core/streak.js';
-import { load, onDays, setReading } from './days.js';
+import { followNotes } from './daynotes.js';
+import { freshen, load, onDays, setReading } from './days.js';
 import { startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
 import { loadRecipes, onRecipes } from './recipes.js';
@@ -40,7 +41,11 @@ export function drawTrackers(seconds) {
 export async function loadTrackers() {
   await load();
   await loadRecipes();
-  draw();
+  // A link in a note of the Library opens its day.
+  const k = sessionStorage.homeDay;
+  delete sessionStorage.homeDay;
+  if (k) { go(k); openReview(shown, 'day'); } else draw();
+  followNotes().catch(console.warn).finally(freshen);
 }
 export function startTrackers(open, trouble) {
   $('#open-goals').onclick = open;

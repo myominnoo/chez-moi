@@ -913,8 +913,9 @@ function wished() {
     else toast('The Library did not find this book. Scan the folder again.');
   }).catch(fail);
   else if (wish) {
-    const { note, past, ...where } = wish;
-    library.go(where);
+    const { note, past, open, ...where } = wish;
+    if (!open) library.go(where);
+    else folder.loaded.then(async () => { await notepage.book.refresh(); await notepage.go(open, { edit: true }); }).catch(fail);
     if (past) goalpage.open();
     if (note) folder.loaded.then(() => $('#note-new').click()).catch(fail);
   }

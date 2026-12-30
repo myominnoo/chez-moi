@@ -427,6 +427,15 @@ async function ownNotes() {
     input(area, 'a\nb\nc');
     await until(async () => await body('Lines.md') === 'a\r\nb\r\nc', 'the file');
   });
+  await check('a link to a day opens the review of Home', async () => {
+    const was = area.value;
+    input(area, 'Day: [[2026-05-04]]');
+    mode('read');
+    const day = $('.to-note', view), got = [day.classList.contains('missing'), day.title];
+    mode('edit');
+    input(area, was);
+    return same(got, [false, 'Open this day']);
+  });
   await check('Edit shows a sign only when the cursor touches it', async () => {
     input(area, '# Head\nab **bold** [[Tea|drink]]\n- [ ] task');
     const lines = $$('.line', area), signs = at => { area.setSelectionRange(at, at); return lines.map(l => $$('.m', l).filter(m => m.offsetWidth).length); };

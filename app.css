@@ -559,6 +559,14 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .event .say small { overflow: hidden; text-overflow: ellipsis; }
 .event>svg { flex: none; align-self: center; width: 16px; height: 16px; color: var(--soft); opacity: 0; transition: opacity .2s; }
 .event:is(:hover,:focus-visible)>svg { opacity: 1; }
+/* The note of a block, beside it */
+#graph li:has(>.with) { display: flex; gap: 2px; }
+#graph li:has(>.with)>.event { flex: 1; width: 0; }
+#graph li>.with { flex: none; width: 34px; height: auto; min-height: 34px; padding: 0; border-radius: 10px; background: none; color: var(--soft); opacity: .55; transition: opacity .2s,background-color .2s; }
+#graph li>.with:is(:hover,:focus-visible) { opacity: 1; background: var(--wash,color-mix(in srgb,var(--ink) 8%,transparent)); }
+#graph li>.with.has { color: var(--accent); opacity: 1; }
+#graph li>.with svg { width: 17px; height: 17px; }
+#block-noted p { margin: 6px 0 0; font-size: 13px; }
 .event.main>i { width: 14px; height: 14px; margin: 9px -2px 0; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 3px var(--soft); }
 .event.free>i { background: repeating-linear-gradient(var(--track-free) 0 4px,transparent 4px 8px); --track-free: color-mix(in srgb,var(--ink) 24%,transparent); }
 .event.on>i { animation: breathe 2s ease-in-out infinite; }

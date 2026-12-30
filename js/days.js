@@ -24,9 +24,9 @@ export async function load() {
   if (dir) for await (const name of dir.keys()) if (/^\d{4}-\d\d\.json$/.test(name)) next.set(name.slice(0, 7), (await readJSON(dir, name))?.days || {});
   months = next;
   known = null;
-  // The reading time of these days can be larger now.
-  for (const k of [day(), step(day(), -1)]) if (!empty(of(k))) note(k).catch(failed);
 }
+// Writes the notes of the last two days again, because their reading time can be larger now.
+export const freshen = () => { for (const k of [day(), step(day(), -1)]) if (!empty(of(k))) note(k).catch(failed); };
 export const forget = () => { months = new Map(); known = null; reading = {}; };
 // Changes one day. It reads the file first, so a different window does not lose its change.
 export async function change(k, fn) {
@@ -122,6 +122,8 @@ export function row(id) {
 
 /* The note */
 const line = text => String(text).replace(/<!--|-->/g, '').replace(/\s+/g, ' ').trim();
+// The full path finds the correct note when two notes have the same title.
+const noteLink = path => /[[\]#^|]/.test(path) ? `[note](${encodeURI(path).replace(/[#()]/g, c => `%${c.charCodeAt().toString(16)}`)})` : `[[${path.replace(/\.md$/i, '')}|note]]`;
 const empty = r => !slept(r) && !['exercise', 'weight', 'diet', 'journal'].some(id => TRACKERS[id].part(r) > 0) && !r.blocks?.length;
 function text(k) {
   const r = of(k), d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));
@@ -134,7 +136,7 @@ function text(k) {
   const n = nutrients((r.meals || []).flatMap(m => m.items));
   if (n) out.push(`- Nutrients, part of the energy: ${MACROS.map(([id, name], i) => `${name} ${shares(n)[i]}% (${Math.round(n[id] || 0)} g)`).join(', ')}`);
   if (readingOf(k)) out.push(`- Reading: ${span(readingOf(k))}`);
-  if (blocks.length) out.push('', '### Time', '', ...blocks.map(b => `- ${b.from} to ${b.to} ${line(b.area)}${b.what ? `: ${line(b.what)}` : ''}`));
+  if (blocks.length) out.push('', '### Time', '', ...blocks.map(b => `- ${b.from} to ${b.to} ${line(b.area)}${b.what ? `: ${line(b.what)}` : ''}${b.note ? ` (${noteLink(b.note)})` : ''}`));
   if (r.meals?.length) out.push('', '### Food', '', ...r.meals.map(m => `- ${m.at ? `${m.at} ` : ''}${m.name ? `${line(m.name)}: ` : ''}${m.recipe ? `[[${line(m.recipe.name).replace(/[\[\]|#^]/g, ' ')}]] ` : ''}${m.items.map(i => line(`${i.name}${i.portion ? ` (${i.portion})` : ''}`)).join(', ') || 'Meal'}${energy(m.items) ? `: ${kcal(energy(m.items))}` : ''}`));
   if (words(r)) out.push('', '### Journal', '', ...[['Grateful for', j.grateful], ['Meaningful moment', j.moment], ['Lesson learned', j.lesson]].filter(([, v]) => v).map(([name, v]) => `- ${name}: ${line(v)}`));
   return out.join('\n');
@@ -145,8 +147,8 @@ export function merge(old, part) {
   const block = `${START} ${sign(part)} -->\n${part}\n${END}`, i = old.indexOf(START), j = old.indexOf(END, i);
   if (i < 0 || j < 0) return old.trim() ? `${old.trimEnd()}\n\n${block}\n` : `${block}\n`;
   const close = old.indexOf('-->', i), was = old.slice(close + 3, j).trim(), after = old.slice(j + END.length);
-  // If the person wrote in the part of the app, that text goes below it.
-  const mine = was && sign(was) !== old.slice(i + START.length, close).trim() ? `\n\n${was}` : '';
+  // If the person wrote in the part of the app, that text goes below it. Obsidian can correct a link there, and then the two are equal.
+  const mine = was && was !== part && sign(was) !== old.slice(i + START.length, close).trim() ? `\n\n${was}` : '';
   return old.slice(0, i) + block + mine + after;
 }
 // One note at a time, so two changes do not write the same file.

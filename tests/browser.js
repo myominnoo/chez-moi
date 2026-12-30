@@ -423,6 +423,44 @@
     await until('no block', async () => (await record())?.blocks.length === 1);
     click(await until('the undo button', () => $('.toast')?.textContent.includes('is removed') && labelled('Undo')));
     await until('the block again', async () => (await record())?.blocks.length === 2);
+    // A note for a block: the note has a link to the day, and the Journal has a link to the note.
+    {
+      const N = '03 Resources/30 Library/Notes', J = `${(await import('/js/home.js')).home.dirs.journal}/${today}.md`, meet = `${N}/Meetings/${today} Meeting about the plan.md`, block = async () => (await record()).blocks.find(b => b.from === '11:00'), show = async words => click(await until(words, () => [...document.querySelectorAll('.event')].find(e => e.textContent.includes(words))));
+      await show('Plan');
+      check('The window of a block has a field for a note', !$('#block-noted').hidden && $('#block-note').value === '');
+      fill('#block-what', 'Meeting about the plan');
+      click('#block-save');
+      const add = await until('the note button', () => $('.with[aria-label="Add a note, Meeting about the plan"]')), out = [];
+      window.chezMoiHost.go = u => out.push(u.replace(location.origin, ''));
+      Object.defineProperty(document, 'fullscreenElement', { value: document.body, configurable: true });
+      click(add);
+      await until('the page Notes', () => out.length);
+      check('A new note opens in Notes and has a link to its day', out[0].endsWith('library/#notes') && JSON.parse(sessionStorage.libraryGo).open === `Meetings/${today} Meeting about the plan.md` && (await read(meet)).startsWith(`Day: [[${today}]]\n`) && (await block()).note === meet || out);
+      check('The Journal has a link to the note', !!await until('the Journal', async () => (await read(J))?.includes(`11:00 to 12:00 Home: Meeting about the plan ([[${meet.slice(0, -3)}|note]])`)));
+      // A different app gives the note a new name.
+      { let d = root; for (const p of `${N}/Meetings`.split('/')) d = await d.getDirectoryHandle(p); await (await d.getFileHandle(`${today} Meeting about the plan.md`)).move('Kickoff.md'); }
+      out.length = 0;
+      click(await until('the open button', () => document.querySelector('.with.has')));
+      await until('the page Notes again', () => out.length);
+      check('The block finds its note after a new name', (await block()).note === `${N}/Meetings/Kickoff.md` && JSON.parse(sessionStorage.libraryGo).open === 'Meetings/Kickoff.md' && !!await until('the new link', async () => (await read(J)).includes('Meetings/Kickoff|note]]') && !(await read(J)).includes('about the plan|note')));
+      delete sessionStorage.libraryGo; window.chezMoiHost.go = leave; delete document.fullscreenElement;
+      // A note that is there already.
+      await put(`${N}/Ideas.md`, 'My text');
+      await show('Meeting about the plan');
+      await until('the names of the notes', () => [...$('#block-notes').options].some(o => o.value === 'Ideas'));
+      check('The field shows the note of the block', $('#block-note').value === 'Meetings/Kickoff');
+      fill('#block-note', 'Ideas');
+      click('#block-save');
+      await until('the other note', async () => (await block()).note === `${N}/Ideas.md`);
+      check('A link to an old note keeps its text', await read(`${N}/Ideas.md`) === `My text\n\nDay: [[${today}]]\n` && await read(`${N}/Meetings/Kickoff.md`) !== null);
+      await until('the row', () => document.querySelector('.with.has')?.title.includes('Ideas'));
+      await show('Meeting about the plan');
+      fill('#block-what', 'Plan'); fill('#block-note', '');
+      click('#block-save');
+      await until('no link', async () => !('note' in await block()));
+      check('No name removes only the link', await read(`${N}/Ideas.md`) !== null);
+      await until('the row', () => !document.querySelector('.with.has'));
+    }
     // A timer from yesterday
     const { step } = await import('/core/streak.js'), before = step(today, -1);
     await change(before, r => { r.blocks = [{ id: 'old', from: '23:30', to: '', area: 'Work', what: 'Late', at: Date.now() - 1000 }]; });

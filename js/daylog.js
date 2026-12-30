@@ -4,9 +4,10 @@ import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { $, el, icon as sign } from '../core/dom.js';
 import { USUAL } from '../core/catalog.js';
 import { day, span, step } from '../core/streak.js';
-import { trouble } from '../core/ui.js';
+import { once, trouble } from '../core/ui.js';
 import { DAY, ring as makeRing } from './ring.js';
 import { change, clock, hours, length, minutes, newId, now, of, slept } from './days.js';
+import { addNote, hasNotes, linkNote, makeNote, nameOfNote, notes, openNote } from './daynotes.js';
 import { KNOBS, sleepOn } from './sleep.js';
 import { running, startTimer, tick, timerBox } from './timer.js';
 let shown = day();
@@ -68,10 +69,17 @@ function drawGraph() {
     b.style.setProperty('--tall', `${e.main ? 40 : Math.round(44 + Math.min(76, s / 60 * .4))}px`);
     text.append(el('small', '', e.free != null ? span(s) : e.main ? `Sleep: ${span(s)}` : `${e.what ? `${e.area}, ` : ''}${e.open ? 'the timer is on' : span(s)}`));
     b.append(el('time', '', e.main ? e.from : `${e.from}\n${e.open ? 'now' : e.to}`), el('i'), text);
-    if (press)
     if (e.edit) { b.dataset.block = e.edit; b.title = 'Change this block'; b.onclick = () => edit(e.edit); b.append(icon('pencil')); }
     if (e.free != null) { b.dataset.free = e.free; b.title = 'Select this time'; b.onclick = () => take(e.free, true); b.append(icon('plus')); }
     li.append(b);
+    if (e.edit && hasNotes()) {
+      const k = shown, n = el('button', `with${e.note ? ' has' : ''}`);
+      n.append(icon(e.note ? 'file-text' : 'file-plus'));
+      n.title = e.note ? `Open the note “${nameOfNote(e.note)}”` : 'Add a note';
+      n.setAttribute('aria-label', `${n.title}, ${e.what || e.area}`);
+      n.onclick = once(() => (e.note ? openNote : addNote)(k, { id: e.edit, note: e.note, what: e.what, area: e.area }));
+      li.append(n);
+    }
     rows.append(li);
   }
   inside('#graph').replaceChildren(sums(all), rows);
@@ -286,11 +294,13 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="block" class="dialog"
   <label class="field">What <input id="block-what" maxlength="120" autocomplete="off"></label>
   <label class="field">Area <select id="block-area"></select></label>
   <div class="pair"><label class="field">Start <input id="block-from" type="time" required></label><label class="field">End <input id="block-to" type="time"></label></div>
+  <div id="block-noted"><label class="field">Note <input id="block-note" list="block-notes" maxlength="200" autocomplete="off" aria-describedby="block-hint"></label><datalist id="block-notes"></datalist><p id="block-hint" class="soft">Select a note, or write a name for a new one. The note and the Journal of this day get links to each other.</p></div>
   <p id="block-say" role="alert" hidden></p>
   <div class="ends"><button type="button" id="block-drop" class="quiet">Remove</button><button type="button" id="block-no" class="quiet">Cancel</button><button id="block-save" class="solid">Save</button></div>
 </form></dialog>`);
 const win = $('#block');
-let old = null, on = '';
+// known: the names of the notes, and their paths.
+let old = null, on = '', known = new Map();
 function edit(block = '') {
   on = shown;
   old = (of(on).blocks || []).find(b => b.id === block) || null;
@@ -302,6 +312,10 @@ function edit(block = '') {
   choices($('#block-area'), old?.area || area);
   $('#block-from').value = from;
   $('#block-to').value = old ? old.to === '24:00' ? '00:00' : old.to : at != null ? clock(until(startOf(at)) % DAY) : t > from ? t : '';
+  $('#block-noted').hidden = !hasNotes();
+  $('#block-note').value = old?.note ? nameOfNote(old.note) : '';
+  known = new Map();
+  if (hasNotes()) notes().then(list => { known = new Map(list.map(p => [nameOfNote(p), p])); $('#block-notes').replaceChildren(...[...known.keys()].map(n => new Option(n, n))); }).catch(console.warn);
   $('#block-drop').hidden = !old;
   $('#block-say').hidden = true;
   win.showModal();
@@ -315,24 +329,30 @@ $('#block-drop').onclick = () => {
   change(k, r => { r.blocks = r.blocks.filter(b => b.id !== gone.id); })
     .then(() => toast('The time block is removed.', { label: 'Undo', run: () => change(k, r => { (r.blocks ||= []).push(gone); }).catch(trouble) })).catch(trouble);
 };
-$('#block-form').onsubmit = e => {
+$('#block-form').onsubmit = async e => {
   e.preventDefault();
   const from = $('#block-from').value, end = $('#block-to').value, to = end === '00:00' ? '24:00' : end, open = old && !old.to && !to, note = $('#block-say');
   const text = $('#block-what').value.trim(), bad = !text ? 'Write what you did.' : !from || !to && !open ? 'Write a start and an end.' : to && to <= from ? 'The end must be after the start. For work after midnight, add a second block to the next day.' : '';
   note.textContent = bad;
   note.hidden = !bad;
   if (bad) return;
-  const set = { from, to, area: $('#block-area').value, what: text }, mine = old?.id;
+  const set = { from, to, area: $('#block-area').value, what: text }, mine = old?.id, was = old?.note, k = on, name = $('#block-note').value.trim();
   localStorage.chezMoiArea = set.area;
   if (!mine) what.value = '';
   win.close();
-  change(on, r => {
+  // No text removes only the link. The note stays.
+  try {
+    if (was && name === nameOfNote(was)) set.note = was;
+    else if (name) set.note = known.has(name) ? await linkNote(k, known.get(name)) : await makeNote(k, text, name);
+  } catch (x) { set.note = was; trouble(x); }
+  change(k, r => {
     const b = mine && (r.blocks || []).find(b => b.id === mine);
     if (!b) return void (r.blocks ||= []).push({ id: newId(), ...set });
     // The clock of the timer follows a new start.
     if (open && b.from !== from) b.at = Date.now() - Math.max(0, minutes(now()) - minutes(from)) * 60000;
     Object.assign(b, set);
     if (to) delete b.at;
+    if (!set.note) delete b.note;
   }).catch(trouble);
 };
 
