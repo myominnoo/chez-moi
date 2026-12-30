@@ -102,7 +102,7 @@
           <div id="note-none"><p class="soft">Select a note, or write a new one. Obsidian shows the same notes.</p><button id="note-first" class="quiet"><svg><use href="#i-file-plus"/></svg>New note</button></div>
           <div id="note-marks" hidden><div class="top"><button id="marks-close" aria-label="Back to the list" title="Back to the list"><svg><use href="#i-chevron-left"/></svg></button><h2 id="marks-title"></h2></div><div id="marks-in"></div></div>
           <div id="note-open" hidden>
-            <div id="note-head"><button id="note-close" aria-label="Back to the list" title="Back to the list"><svg><use href="#i-chevron-left"/></svg></button><div id="note-tools" role="toolbar" aria-label="Format"></div><span id="note-words"></span><span id="note-say" role="status"></span><div id="note-mode" role="group" aria-label="View"><button value="read" data-keys="V" aria-label="Read" title="Read"><svg><use href="#i-book-open"/></svg></button><button value="edit" data-keys="E" aria-label="Edit" title="Edit"><svg><use href="#i-pencil"/></svg></button></div><button id="note-type" data-keys="T" aria-pressed="false" aria-label="Typewriter" title="Typewriter"><svg><use href="#i-keyboard"/></svg></button><button id="note-full" data-keys="F" aria-label="Full screen" title="Full screen (F)"><svg class="to-full"><use href="#i-maximize"/></svg><svg class="to-window"><use href="#i-minimize"/></svg></button><button id="note-ai" aria-controls="refine" aria-expanded="false" data-keys="I" aria-label="Clearer text with AI" title="Clearer text with AI"><svg><use href="#i-sparkles"/></svg></button><div id="note-more"><div id="note-acts" role="group" aria-label="This note"><button id="note-obsidian" aria-label="Open in Obsidian" title="Open in Obsidian"><svg><use href="#i-external-link"/></svg></button><button id="note-print" data-keys="Mod+P" aria-label="Print, or save as PDF" title="Print, or save as PDF"><svg><use href="#i-printer"/></svg></button><button id="note-move" aria-label="Move to a folder" title="Move to a folder"><svg><use href="#i-folder-down"/></svg></button><button id="note-archive" aria-label="Archive" title="Archive. You can undo this."><svg><use href="#i-archive"/></svg></button></div><button id="note-dots" aria-label="More for this note" title="More for this note" aria-expanded="false" aria-controls="note-acts"><svg><use href="#i-ellipsis"/></svg></button></div></div>
+            <div id="note-head"><button id="note-close" aria-label="Back to the list" title="Back to the list"><svg><use href="#i-chevron-left"/></svg></button><div id="note-tools" role="toolbar" aria-label="Format"></div><span id="note-words"></span><span id="note-say" role="status"></span><div id="note-mode" role="group" aria-label="View"><button value="read" data-keys="V" aria-label="Read" title="Read"><svg><use href="#i-book-open"/></svg></button><button value="edit" data-keys="E" aria-label="Edit" title="Edit"><svg><use href="#i-pencil"/></svg></button></div><button id="note-type" data-keys="T" aria-pressed="false" aria-label="Typewriter" title="Typewriter"><svg><use href="#i-keyboard"/></svg></button><button id="note-full" data-keys="F" aria-label="Full screen" title="Full screen (F)"><svg class="to-full"><use href="#i-maximize"/></svg><svg class="to-window"><use href="#i-minimize"/></svg></button><button id="note-ai" aria-controls="refine" aria-expanded="false" data-keys="I" aria-label="Ask AI" title="Ask AI"><svg><use href="#i-sparkles"/></svg></button><div id="note-more"><div id="note-acts" role="group" aria-label="This note"><button id="note-obsidian" aria-label="Open in Obsidian" title="Open in Obsidian"><svg><use href="#i-external-link"/></svg></button><button id="note-print" data-keys="Mod+P" aria-label="Print, or save as PDF" title="Print, or save as PDF"><svg><use href="#i-printer"/></svg></button><button id="note-move" aria-label="Move to a folder" title="Move to a folder"><svg><use href="#i-folder-down"/></svg></button><button id="note-archive" aria-label="Archive" title="Archive. You can undo this."><svg><use href="#i-archive"/></svg></button></div><button id="note-dots" aria-label="More for this note" title="More for this note" aria-expanded="false" aria-controls="note-acts"><svg><use href="#i-ellipsis"/></svg></button></div></div>
             <input id="note-title" aria-label="Title" autocomplete="off">
             <div id="note-clash" role="alert" hidden></div>
             <div id="note-in">
@@ -113,12 +113,14 @@
           </div>
         </div>
         <aside id="refine" aria-labelledby="refine-title" hidden>
-          <div class="bar"><h2 id="refine-title"></h2><button type="button" data-settings="ai" aria-label="AI settings" title="AI settings"><svg><use href="#i-settings"/></svg></button><button type="button" id="refine-no" aria-label="Close panel" title="Close panel"><svg><use href="#i-x"/></svg></button></div>
-          <div id="refine-style" class="tabs" role="group" aria-label="Type of change"><button type="button" value="ste">ASD-STE100</button><button type="button" value="plain">Plain English</button><button type="button" value="fix">Fix mistakes</button></div>
-          <p id="refine-about" class="soft"></p>
-          <div id="refine-out" tabindex="0" aria-label="Suggested text"></div>
-          <p id="refine-say" class="soft" role="status"></p>
-          <div class="ends"><button type="button" id="refine-again" class="quiet"><svg><use href="#i-refresh-cw"/></svg>Again</button><button type="button" id="refine-use" class="solid" disabled>Use this text</button></div>
+          <div class="bar"><div><h2 id="refine-title">Ask AI</h2><small id="refine-say" class="soft" role="status"></small></div><button type="button" data-settings="ai" aria-label="AI settings" title="AI settings"><svg><use href="#i-settings"/></svg></button><button type="button" id="refine-no" aria-label="Close panel" title="Close panel"><svg><use href="#i-x"/></svg></button></div>
+          <div class="talk-card">
+            <button type="button" id="refine-quote" class="talk-quote" aria-expanded="false" title="Show all the text"><span></span></button>
+            <div id="refine-log" class="talk-log" aria-live="polite" tabindex="0" aria-label="Conversation"></div>
+            <button type="button" class="talk-down" hidden><svg><use href="#i-chevron-down"/></svg>More below</button>
+          </div>
+          <div class="talk-tasks"></div>
+          <form id="refine-form" class="talk-form"><textarea id="refine-text" rows="1" aria-label="Your question" placeholder="Ask a question"></textarea><button class="talk-send solid" aria-label="Ask" title="Ask"><svg class="to-send"><use href="#i-arrow-up"/></svg><svg class="to-stop"><use href="#i-square"/></svg></button></form>
         </aside>
       </div>
     </section>
@@ -227,14 +229,14 @@
     <section id="ask-pane" aria-label="Ask AI" hidden>
       <div id="chat-bar"><div><span id="ai-state" role="status"></span></div>
         <button data-settings="ai" aria-label="AI settings" title="AI settings"><svg><use href="#i-settings"/></svg></button></div>
-      <div id="chat-main">
-        <div id="chat-card">
-          <button id="chat-quote" aria-expanded="false" title="Show the whole passage" hidden><span></span></button>
-          <div id="chat-log" aria-live="polite" tabindex="0" aria-label="Conversation"></div>
-          <button id="chat-down" hidden><svg><use href="#i-chevron-down"/></svg>More below</button>
+      <div class="talk-main">
+        <div class="talk-card">
+          <button id="chat-quote" class="talk-quote" aria-expanded="false" title="Show the whole passage" hidden><span></span></button>
+          <div id="chat-log" class="talk-log" aria-live="polite" tabindex="0" aria-label="Conversation"></div>
+          <button class="talk-down" hidden><svg><use href="#i-chevron-down"/></svg>More below</button>
         </div>
-        <div id="chips" hidden></div>
-        <form id="chat-form"><textarea id="chat-text" rows="1" aria-label="Your question" placeholder="Ask a question"></textarea><button id="chat-send" class="solid" aria-label="Ask" title="Ask"><svg class="to-send"><use href="#i-arrow-up"/></svg><svg class="to-stop"><use href="#i-square"/></svg></button></form>
+        <div class="talk-tasks" hidden></div>
+        <form id="chat-form" class="talk-form"><textarea id="chat-text" rows="1" aria-label="Your question" placeholder="Ask a question"></textarea><button id="chat-send" class="talk-send solid" aria-label="Ask" title="Ask"><svg class="to-send"><use href="#i-arrow-up"/></svg><svg class="to-stop"><use href="#i-square"/></svg></button></form>
       </div>
     </section>
   </aside>

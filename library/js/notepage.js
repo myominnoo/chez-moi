@@ -412,23 +412,30 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   });
   const writes = () => page.dataset.mode !== 'read';
   const turn = to => { look(to); (writes() ? area : view).focus(); };
-  // A clearer text for the selection, or for the full note.
-  // The panel asks for the text again at each new suggestion, because the person can write while it is open.
+  // Ask AI for the selection, or for the full note.
+  // The panel asks for the text again at each request, because the person can write while it is open.
   const improve = () => {
     typewriter.leave();
     const c = cur;
     refine.turn(() => {
       const { selectionStart: s, selectionEnd: e, value } = area, part = writes() && s !== e && !!value.slice(s, e).trim();
+      const change = (all, words) => {
+        area.change(all);
+        reading();
+        toast(words, { label: 'Undo', run: () => { if (cur === c && area.value === all) { area.change(value); reading(); } } });
+        return true;
+      };
       return {
-        text: part ? value.slice(s, e) : value, whole: !part,
-        // Gives false when the note is different now. Then the panel stays open.
+        name: title.value, note: value, text: part ? value.slice(s, e) : value, whole: !part,
+        // Gives false when the note is different now. The person then asks again.
         put(next) {
           if (cur !== c || area.value !== value) { toast('The note changed at the same time. Ask for a new suggestion.'); return false; }
-          const all = part ? value.slice(0, s) + next + value.slice(e) : next;
-          area.change(all);
-          reading();
-          toast('The note has the new text.', { label: 'Undo', run: () => { if (cur === c && area.value === all) { area.change(value); reading(); } } });
-          return true;
+          return change(part ? value.slice(0, s) + next + value.slice(e) : next, 'The note has the new text.');
+        },
+        // Puts a text below the selected part, or at the end of the note.
+        add(text) {
+          const at = part ? e : value.length, before = value.slice(0, at).trimEnd(), after = value.slice(at).trimStart();
+          return change(`${before}${before && '\n\n'}${text}\n${after && `\n${after}`}`, 'The text is in the note.');
         },
       };
     });

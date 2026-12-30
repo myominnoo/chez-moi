@@ -488,12 +488,12 @@ async function ownNotes() {
     const moves = $('#notes-page').getAnimations({ subtree: true }).filter(a => !(a instanceof CSSTransition));
     return same([moves.length, b.children.length, b.offsetHeight <= 40, $$('#note-mode button').length], [0, 1, true, 2]);
   });
-  await check('the AI suggests a clearer text, and only a click uses it', async () => {
-    const real = window.fetch, said = [], was = area.value;
+  await check('Ask AI for a note suggests a clearer text and answers questions, and only a click changes the note', async () => {
+    const real = window.fetch, said = [], was = area.value, idle = () => until(() => !$('#refine .talk-send').classList.contains('busy'), 'the answer'), use = name => $$('#refine-log .row button').filter(b => b.textContent === name).at(-1), task = n => $$('#refine .talk-tasks button')[n].click();
     window.fetch = (url, how) => {
       if (/\/models/.test(url)) return Promise.resolve(Response.json({ data: [{ id: 'test-1b' }] }));
       if (!/chat\/completions/.test(url)) return real(url, how);
-      const { messages } = JSON.parse(how.body), part = /^"""\n([\s\S]*)\n"""$/.exec(messages[1].content)[1];
+      const { messages } = JSON.parse(how.body), part = /^"""\n([\s\S]*)\n"""$/.exec(messages.at(-1).content)?.[1] || 'The answer.';
       said.push(messages[0].content);
       // The second part loses its link, so the app must keep the old text.
       const text = part.replace('commence', 'start').replace('[[Lost]]', 'nothing');
@@ -502,22 +502,33 @@ async function ownNotes() {
     try {
       const code = '```\ncommence\n```\n', far = 'A line of words. '.repeat(90).trim();
       input(area, `We commence. [[Tea]]\n\n${code}\n${far} [[Lost]]`);
+      const before = area.value;
       $('#note-ai').click();
-      await until(() => !$('#refine-use').disabled, 'the suggestion');
-      const about = $('#refine-about').textContent;
-      $('#refine-style [value=fix]').click();
-      const other = $('#refine-about').textContent;
-      $('#refine-style [value=ste]').click();
-      await until(() => !$('#refine-use').disabled, 'the suggestion');
-      if (about === other || !other.includes('spelling')) return 'the panel does not tell what a choice does';
-      const shown = [$('#refine-out ins').textContent, $('#refine-out del').textContent], before = area.value.startsWith('We commence.');
-      // The panel is not a window: the note stays ready for text. A changed note does not take the old suggestion.
-      const is = area.value;
-      input(area, `${is}!`); $('#refine-use').click();
-      if ($('#refine').hidden || area.value !== `${is}!`) return 'an old suggestion went into a changed note';
-      input(area, is);
-      $('#refine-use').click();
-      return same([shown, before, area.value === `We start. [[Tea]]\n\n${code}\n${far} [[Lost]]`, said[0].includes('Use the active voice'), $('#refine-say').textContent.includes('kept one part')], [['start.', 'commence. '], true, true, true, true]);
+      await until(() => $('#refine-say').textContent, 'the model');
+      if (area.value !== before || said.length || !$('#refine-log').textContent.includes('Only the spelling')) return 'the panel does not tell what a task does, or it starts without a click';
+      task(0);
+      await until(() => use('Use this text'), 'the suggestion');
+      await idle();
+      const shown = [$('#refine-log ins').textContent, $('#refine-log del').textContent, area.value === before, said[0].includes('Use the active voice'), $('#refine-log').textContent.includes('kept one part')];
+      // A changed note does not take the old suggestion.
+      input(area, `${before}!`); use('Use this text').click();
+      if (area.value !== `${before}!`) return 'an old suggestion went into a changed note';
+      input(area, before);
+      use('Use this text').click();
+      const now = area.value, right = now === `We start. [[Tea]]\n\n${code}\n${far} [[Lost]]`;
+      // A question gets the note and the selected part. The answer goes below that part.
+      area.setSelectionRange(0, 9);
+      $('#refine-text').focus();
+      const quote = $('#refine-quote').textContent;
+      $('#refine-text').value = 'What starts?';
+      $('#refine-form').requestSubmit();
+      await until(() => use('Add to note'), 'the answer');
+      const got = said.at(-1).includes(far) && said.at(-1).includes('The person selected this part');
+      use('Add to note').click();
+      const added = area.value.startsWith('We start.\n\nThe answer.\n\n[[Tea]]');
+      // The conversation stays when the panel closes.
+      $('#refine-no').click(); $('#note-ai').click();
+      return same([shown, right, quote, got, added, $$('#refine-log .me').length], [['start.', 'commence. ', true, true, true], true, 'We start.', true, true, 2]);
     } finally { window.fetch = real; if (!$('#refine').hidden) $('#refine-no').click(); input(area, was); }
   });
   await check('the chat asks before a question goes to an online AI', async () => {
@@ -842,11 +853,11 @@ async function epub() {
     root.classList.add('is-full');
     await until(() => !seen('#reader>header') && !seen('#dock'), 'the hidden bars');
     const large = [stage.offsetWidth >= innerWidth - 12, stage.offsetHeight >= innerHeight - 12, seen('#corner-top')];
-    $('#corner-top').dispatchEvent(new PointerEvent('pointerenter'));
-    await until(() => seen('#reader>header') && !seen('#dock'), 'the title bar');
+    // Without a real pointer, a bar closes after half a second. A busy computer can miss that time, so the pointer comes again.
+    const on = q => $(q).dispatchEvent(new PointerEvent('pointerenter'));
+    await until(() => on('#corner-top') && seen('#reader>header') && !seen('#dock'), 'the title bar');
     await until(() => !seen('#reader>header'), 'the end of the title bar');
-    $('#corner-low').dispatchEvent(new PointerEvent('pointerenter'));
-    await until(() => seen('#dock'), 'the page bar');
+    await until(() => on('#corner-low') && seen('#dock'), 'the page bar');
     root.classList.remove('is-full');
     $('#reader').classList.remove('top', 'low');
     await until(() => stage.offsetHeight === was, 'the usual size');

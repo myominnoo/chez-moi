@@ -622,7 +622,7 @@ const notepage = initNotePage({
   steps: () => setup.open('apps'),
   marks: library.marks,
   openMark,
-  refine: initRefine({ toast, model: () => chat.chosen() }),
+  refine: initRefine({ toast, model: () => chat.chosen(), lost: () => chat.lost() }),
   show: () => {
     library.go({ place: 'notes' });
     if (book) $('#home').click();
@@ -669,7 +669,6 @@ const notes = initNotes({
   },
 });
 const chat = initChat({
-  toast,
   show: () => side('ask'),
   online: s => {
     $('#ai-line').hidden = !s;

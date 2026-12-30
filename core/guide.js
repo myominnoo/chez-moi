@@ -218,7 +218,8 @@ export const GUIDE = [
 - Write **[[** and a name to link to a different note or a book.
 - Drag the line between the list and the note to change their widths.
 - The typewriter (key T) is a full-screen page with only your note.
-- **Clearer text** (key I) lets the AI write a part again. You see the changes first.
+- **Ask AI** (key I) answers a question about the note, or about the part that you selected. You can add the answer to the note.
+- The three buttons above the question field suggest a clearer text. You see the changes first.
 - You can print a note, or save it as a PDF.
 - The folder **Journal** in Notes has one note for each day. The app writes its part, and your own text in the note stays.`,
     pictures: [
@@ -238,10 +239,11 @@ export const GUIDE = [
         'The page has only your note. The line that you write stays in the center.',
         'Press Esc, or select this button, to go back.',
       ]],
-      ['refine', 'Clearer text with AI', [
-        'Select a style.',
+      ['refine', 'Ask AI about a note', [
+        'Select a style for a clearer text.',
         'The old words and the new words show here.',
         'The note changes only after you select this button.',
+        'Or ask a question.',
       ]],
     ],
   },
