@@ -87,7 +87,7 @@ const BOOKS = '//books', natural = (a, b) => a.localeCompare(b, undefined, { num
 // openBook(path) opens a book of the Library. steps() shows how to make the home folder a vault. show() goes to this page. marks() gives the highlights of all books, and openMark(book, id) opens one.
 export function initNotePage({ folder, toast, openBook, steps, show: reveal, refine, marks, openMark }) {
   const page = $('#notes-page'), area = $('#note-area'), view = $('#note-read'), title = $('#note-title');
-  let cur = null, q = '', timer, saving = Promise.resolve(), mode = localStorage[MODE] === 'read' ? 'read' : 'edit', marked = [], from = null, urls = [], drawn = '';
+  let cur = null, turns = 0, q = '', timer, saving = Promise.resolve(), mode = localStorage[MODE] === 'read' ? 'read' : 'edit', marked = [], from = null, urls = [], drawn = '';
   const shown = [];
   // The folders that are closed in the list.
   const shut = new Set((() => { try { return JSON.parse(localStorage[SHUT] || '[]'); } catch { return []; } })());
@@ -104,24 +104,24 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   const unsaved = yes => { $('#note-say').textContent = yes ? 'Not saved' : ''; };
 
   /* Saving */
-  const file = t => cur.crlf ? t.replace(/\n/g, '\r\n') : t;
-  function flush() { clearTimeout(timer); return saving = saving.then(put, put); }
+  const file = (t, c) => c.crlf ? t.replace(/\n/g, '\r\n') : t;
+  function flush() { clearTimeout(timer); const c = cur, go = () => put(c); return saving = saving.then(go, go); }
   // Gives true when the file has the text.
-  async function put() {
-    const c = cur;
+  // c.last: the last text of a note that the person closed. If the save stops, the draft of close() stays.
+  async function put(c) {
     // During a move, the note has no correct path.
     await c?.moving;
     if (!c?.dirty) return true;
     if (c.clash) { stash(); return false; }
-    const text = area.value;
+    const text = cur === c ? area.value : c.last;
+    if (text == null) return true;
     try {
-      const got = await book.save(c.path, file(text), file(c.base));
-      if (cur !== c) return true;
-      if (!got.ok) { c.clash = got; stash(); clash(); return false; }
+      const got = await book.save(c.path, file(text, c), file(c.base, c));
+      if (!got.ok) { c.clash = got; stash(); if (cur === c) clash(); return false; }
       c.base = text;
-      c.dirty = area.value !== text;
+      c.dirty = (cur === c ? area.value : c.last ?? text) !== text;
       drafts(d => { delete d[c.path]; });
-      if (c.dirty) later(); else unsaved(false);
+      if (cur === c) { if (c.dirty) later(); else unsaved(false); }
       return true;
     } catch (e) { stash(); unsaved(true); trouble(e); return false; }
   }
@@ -142,7 +142,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     const act = (name, sign, fn) => { const b = button(name, sign); b.onclick = () => fn().catch(trouble); return b; };
     const words = el('p', '', c.clash.gone ? 'This note is not in its folder now. A different app moved it or gave it a new name. Your last text is still here.' : 'A different app changed this note while you wrote. Select the text to use. The app puts a copy of the other text in the Archive.');
     box.replaceChildren(words, ...c.clash.gone ? [
-      act('Save as a new note', 'file-plus', async () => { const was = c.path, text = area.value; const path = await book.create(title.value, file(text), c.dir); drafts(d => { delete d[was]; }); cur = null; await open(path); }),
+      act('Save as a new note', 'file-plus', async () => { const was = c.path, text = area.value; const path = await book.create(title.value, file(text, c), c.dir); drafts(d => { delete d[was]; }); cur = null; await open(path); }),
       act('Close it', 'x', async () => { await book.spare(`${title.value} (last text)`, area.value); drafts(d => { delete d[c.path]; }); cur = null; close(); }),
     ] : [
       act('Use my text', 'check', () => use(area.value, other, 'other text')),
@@ -154,12 +154,18 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   /* The open note */
   // edit, read: the view for this time. Without them, the note has the view that the person selected last.
   async function open(path, { edit = false, read = false } = {}) {
+    const turn = ++turns;
     if (cur?.path === path) { if (read) look('read', false); unfold(dirOf(path)); draw(); return page.classList.add('open'); }
     await flush();
+    const raw = await book.read(path);
+    // The person can write in the old note during the read.
+    while (cur?.dirty && await flush());
+    // The last click decides which note opens.
+    if (turn !== turns) return;
     refine.close();
     from = null;
     $('#note-marks').hidden = true;
-    const raw = await book.read(path), draft = drafts()[path];
+    const draft = drafts()[path];
     if (raw == null) { toast('That note is not in the folder now.'); return book.refresh(); }
     const text = raw.replace(/\r\n/g, '\n');
     cur = { path, crlf: raw.includes('\r\n'), base: draft?.base ?? text, dirty: !!draft, dir: dirOf(path), clash: null };
@@ -182,7 +188,9 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   // The highlights of one book, in the place of a note.
   async function openMarks(id) {
-    await flush();
+    const turn = ++turns;
+    while (await flush() && cur?.dirty);
+    if (turn !== turns) return;
     refine.close();
     cur = null;
     from = id;
@@ -195,7 +203,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   function close() {
     typewriter.leave();
     refine.close();
-    if (cur) { flush(); cur = null; }
+    if (cur) { if (cur.dirty) { stash(); cur.last = area.value; } flush(); cur = null; }
     from = null;
     $('#note-marks').hidden = true;
     page.classList.remove('open');
@@ -303,13 +311,13 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     // The note can have a link to itself.
     await outside();
     draw();
-    below();
+    if (cur) below();
     if (got.links) toast(`The app corrected the links in ${count(got.links, 'note')}.`);
   }
   title.onchange = () => {
-    const name = clean(title.value), was = titleOf(cur.path);
+    const c = cur, name = clean(title.value), was = titleOf(c.path);
     title.value = name || was;
-    if (name && name !== was) rename(join(cur.dir, `${name}.md`)).catch(e => { title.value = was; trouble(e); });
+    if (name && name !== was) rename(join(c.dir, `${name}.md`)).catch(e => { if (cur === c) title.value = was; trouble(e); });
   };
   title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); if (page.dataset.mode !== 'read') area.focus(); } };
   // A change from a different app shows here when the person has no text that is not saved.
@@ -678,7 +686,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   const fresh = () => add(undefined, '', true).catch(trouble);
   $('#note-new').onclick = $('#note-first').onclick = fresh;
-  $('#note-close').onclick = $('#marks-close').onclick = () => { const path = cur?.path || from; close(); $(`#note-list [data-path="${CSS.escape(path || '')}"] button`)?.focus(); };
+  $('#note-close').onclick = $('#marks-close').onclick = () => { const path = cur?.path || from; turns++; close(); $(`#note-list [data-path="${CSS.escape(path || '')}"] button`)?.focus(); };
   const toMove = () => ask('Move to a folder', cur.dir, d => rename(join(d, nameOf(cur.path))), true);
   $('#note-move').onclick = toMove;
   $('#note-obsidian').onclick = async () => { if (await flush().catch(trouble)) obsidian(book.full(cur.path)); };

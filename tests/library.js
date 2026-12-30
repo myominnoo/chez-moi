@@ -645,6 +645,32 @@ async function ownNotes() {
     await seen('Other');
     return same([say, part.length, part[0].startsWith('<!-- chez-moi:start'), shut, early, late, $('#note-written').hidden], ['Open the review', 7, true, true, false, true, true]);
   });
+  await check('a note keeps the last words when the person closes it, or opens a different one, immediately', async () => {
+    await put('Notes/Quick one.md', 'One');
+    await put('Notes/Quick two.md', 'Two');
+    dispatchEvent(new Event('focus'));
+    await seen('Quick one');
+    mode('edit');
+    input(area, 'One, closed');
+    $('#note-close').click();
+    await wait(400);
+    const closed = await body('Quick one.md');
+    await seen('Quick one');
+    input(area, 'One, then two');
+    // The words come while the app reads the other note.
+    row('Quick two').click();
+    await null;
+    input(area, 'One, then two, and more');
+    await until(() => $('#note-title').value === 'Quick two', 'the second note');
+    await wait(400);
+    const first = await body('Quick one.md');
+    // The last click decides which note is open.
+    row('Quick one').click();
+    row('Other')?.click();
+    row('Quick two').click();
+    await wait(500);
+    return same([closed, first, $('#note-title').value, area.value, await body('Quick two.md')], ['One, closed', 'One, then two, and more', 'Quick two', 'Two', 'Two']);
+  });
   await check('the links to a note are short, and “more” shows all of them', async () => {
     for (let i = 1; i < 10; i++) await put(`Notes/Many/Link ${i}.md`, '[[Goal]]');
     await put('Notes/Many/Goal.md', 'Goal');

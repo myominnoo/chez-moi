@@ -125,7 +125,8 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
   async function open(r, fresh = false) {
     if (!r) return;
     if (cur?.path !== r.path) {
-      if (!await flush() && cur) return;
+      // The person can write in the old one during the save.
+      do { if (!await flush() && cur) return; } while (cur?.dirty);
       fill(store.list().find(x => x.path === r.path) || r);
       p('main').scrollTop = 0;
     }
@@ -214,7 +215,7 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
       Object.assign(c, { path: r.path, name: r.name });
       if (cur === c) { name.value = r.name; localStorage[LAST] = r.path; facts(); }
       draw();
-    } catch (e) { name.value = c.name; trouble(e); }
+    } catch (e) { if (cur === c) name.value = c.name; trouble(e); }
   });
 
   /* The buttons */
