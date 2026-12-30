@@ -52,6 +52,10 @@ The line "To sort" in the side menu opens the list of the new items, the files a
 Folders has two parts:
 
 - **Columns**, as in Finder. A person can drag a file or a folder to a different folder. A folder opens when the pointer waits on it. A book in the Library goes to a different subject with its notes and its reading place. The preset folders stay, and the app tells the reason. A person can drag the line between two columns, and the app keeps the width. "Edit" changes the name and the folder, and "Suggest with AI" completes the two fields. The last column shows a preview of PDFs, images, text, audio, and video. The page shows HTML files as text, so nothing in them runs. Books open in the Library, and notes open in Obsidian. The search looks through all files.
+- **Structure**: the folders of the first two levels stay in their places, for example `02 Areas/21 Health`. This rule is also for project folders, and for Ask AI. The Inbox, the Archive, and folders that are not a part of the structure have only the first level.
+- **Tools** (`js/dirtools.js`): an open folder from the third level has buttons for a new name, an icon, a color, a different folder, and the Archive. The icons and colors are in `.chez-moi/folders.json`. An item from `21 Health` goes to `99 Archive/21 Health`.
+- **Hidden files**: a button, or the key `.`, shows them in the columns only. The search, the AI, and “To sort” do not use them, and the app does not move or change them.
+- **Previews**: a Markdown file shows with its format, its links, and its pictures. It is only for reading.
 - **Changes from other apps** show in the columns immediately (`core/watch.js`). Chrome reports them. Without this function in the browser, the app looks again when the person comes back to the window.
 - **History**: a list of all copies and moves, with undo. A button opens it in its own window, which is as large as the settings. A search finds a file, a folder, a description, or a date.
 
@@ -129,7 +133,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - **Obsidian**: the button is on all pages, and it always opens Obsidian. If the home folder is not a vault, a message leads to the steps.
 - **Full screen** (`core/full.js`): a browser ends full screen when it loads a new page. Thus, during full screen, the other page opens in a frame above the first page. The address does not change during this time. In an open book, the pages then use the full width and height. The two bars are small buttons in the corners, and they open when the pointer is on them (`library/js/corners.js`).
 - **Two pages**: an EPUB shows two separate sheets, each with its chapter and its page number. A setting changes this to one page.
-- **Shortcuts**: a person holds the Command key (Ctrl on Windows), and each control shows its keys (`core/hints.js`). The keys are in `data-keys`. The list in Help has a search.
+- **Shortcuts**: a person holds the Command key (Ctrl on Windows) for 3 seconds, and each control shows its keys (`core/hints.js`). The keys are in `data-keys`. The list in Help has a search.
 - A streak counts the days in a row with the goal. Today does not end a streak.
 - The timer is a time block without an end, so it continues when the page closes. A block ends at midnight, and the remaining time goes to the next day.
 - The timeline has one bar for each block, with the color of its area. The height follows the time, up to a limit. A bar at the top shows the part of each area. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.

@@ -1,8 +1,8 @@
-// While a person holds the Command key (Ctrl on Windows) alone, each control on the page shows its shortcut.
+// After a person holds the Command key (Ctrl on Windows) alone for 3 seconds, each control on the page shows its shortcut.
 // A control has its keys in data-keys, in the same form as the list in shortcuts.js.
 import { $$, el } from './dom.js';
 import { caps, mac } from './shortcuts.js';
-const HOLD = 350, KEY = mac ? 'Meta' : 'Control', layer = el('div');
+const HOLD = 3000, KEY = mac ? 'Meta' : 'Control', layer = el('div');
 let timer, on = false;
 layer.id = 'key-hints';
 layer.popover = 'manual';

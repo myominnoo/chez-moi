@@ -7,8 +7,9 @@ let watcher = null, job = 0;
 
 // near(): the open columns can be different. far(): the names in the folder changed, so a full scan is necessary.
 // busy(): true while the app must not change the page. Then the work waits.
+// all(): true when the page also shows hidden files. Their changes never start a full scan.
 // Gives a function that tells if the browser reports the changes now.
-export async function watch(handle, { near, far = () => {}, busy = () => false }) {
+export async function watch(handle, { near, far = () => {}, busy = () => false, all = () => false }) {
   watcher?.disconnect();
   watcher = null;
   const mine = ++job, timers = {}, due = {}, live = () => mine === job && !!watcher;
@@ -41,6 +42,7 @@ export async function watch(handle, { near, far = () => {}, busy = () => false }
       // After an error, Chrome sends no more reports. Then the focus of the window starts the scan.
       if (list.some(r => r.type === 'errored')) { w.disconnect(); watcher = null; return look(true); }
       const real = list.filter(r => !skip(r.relativePathComponents) || r.relativePathMovedFrom && !skip(r.relativePathMovedFrom));
+      if (!real.length && all() && list.some(r => !/\.crswap$/i.test(r.relativePathComponents.at(-1) || ''))) look(false);
       if (real.length) look(real.some(r => r.type !== 'modified'));
     });
     await w.observe(handle, { recursive: true });

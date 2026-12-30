@@ -79,11 +79,25 @@ asking = asker({
 });
 $('#folders-in').append(asking.box);
 $('#open-ask').onclick = () => asking.turn();
+// The hidden files show only in the columns. The search, the AI, and To sort do not use them.
+function drawHidden() {
+  const b = $('#show-hidden'), words = `${options.hidden ? 'Hide' : 'Show'} hidden files`;
+  b.setAttribute('aria-pressed', options.hidden);
+  b.setAttribute('aria-label', words);
+  b.title = `${words} (.)`;
+  b.replaceChildren(icon(options.hidden ? 'eye' : 'eye-off'));
+}
+$('#show-hidden').onclick = once(async () => {
+  await saveOptions({ hidden: !options.hidden });
+  drawHidden();
+  await browse.refresh();
+});
+drawHidden();
 // The path is in the row of the title.
 $('#folders h1').after(browse.crumbs);
 startDoing();
 startTrackers(() => panel.open('goals'), trouble);
-addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes'), () => to('recipes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || place === 'recipes' && ready() && { n: () => $('#recipe-new').click() } || place === 'folders' && ready() && { a: () => asking.turn() } }));
+addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes'), () => to('recipes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || place === 'recipes' && ready() && { n: () => $('#recipe-new').click() } || place === 'folders' && ready() && { a: () => asking.turn(), '.': () => $('#show-hidden').click() } }));
 
 /* The Library */
 // The current book and the reading time, from the files of the Library.
@@ -213,6 +227,7 @@ function follow() {
   watch(home.handle, {
     near: () => { if (home.open && place === 'folders' && !query) browse.refresh().catch(trouble); },
     far: () => { if (home.open) rescan().catch(trouble); },
+    all: () => options.hidden,
     busy: () => browse.busy() || !!sort.working(),
   });
 }
@@ -231,7 +246,7 @@ function draw() {
   else $('#sort').replaceChildren(el('p', 'note', 'Open your home folder first.'));
   drawPast().catch(trouble);
   if ($('#folders').hidden) return;
-  $('#open-past').hidden = $('#open-ask').hidden = !on;
+  $('#open-past').hidden = $('#open-ask').hidden = $('#show-hidden').hidden = !on;
   $('#folders-in').classList.toggle('ready', on);
   $('#folders').classList.toggle('wide', !query);
   browse.crumbs.hidden = !on || !!query;

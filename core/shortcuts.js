@@ -6,8 +6,8 @@ import { covered, fullscreen } from './full.js';
 import * as side from './side.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const LIST = [
-  ['All pages', [['Home', '1'], ['Folders', '2'], ['Library', '3'], ['Notes', '4'], ['Recipes', '5'], ['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Day, Sepia, or Night', 'L'], ['Full screen', 'F'], ['Menu with only icons', 'S'], ['Hide or show the menu', 'Shift+S'], ['Open Obsidian', 'O'], ['Select an AI model', 'Mod+;'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?'], ['Show the shortcuts on the page', 'Hold+Mod']]],
-  ['Folders', [['Ask AI to move files', 'A']]],
+  ['All pages', [['Home', '1'], ['Folders', '2'], ['Library', '3'], ['Notes', '4'], ['Recipes', '5'], ['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Day, Sepia, or Night', 'L'], ['Full screen', 'F'], ['Menu with only icons', 'S'], ['Hide or show the menu', 'Shift+S'], ['Open Obsidian', 'O'], ['Select an AI model', 'Mod+;'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?'], ['Show the shortcuts on the page: hold for 3 seconds', 'Mod']]],
+  ['Folders', [['Ask AI to move files', 'A'], ['Show or hide the hidden files', '.']]],
   ['Recipes', [['New recipe', 'N']]],
   ['Library', [['Reading history', 'R'], ['Organise the books', 'G'], ['The tab before, or the next tab', '[', ']']]],
   ['Notes', [['New note', 'N'], ['New folder', 'Shift+N'], ['Read', 'V'], ['Edit', 'E'], ['Change between Read and Edit', 'Mod+E'], ['Typewriter', 'T', 'Mod+Shift+Enter'], ['Leave the typewriter', 'Esc'], ['Clearer text with AI', 'I', 'Mod+J'], ['Move the note to a folder', 'M'], ['Print the note, or save it as PDF', 'Mod+P'], ['Move through the list', '↓', '↑'], ['Open or close a folder', '→', '←']]],

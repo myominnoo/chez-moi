@@ -22,7 +22,7 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="edit" class="dialog" 
 </form></dialog>`);
 
 // All folders that a file can go to: the folders that exist, and the folders of the catalog.
-function folders() {
+export function folders() {
   const out = new Set(Object.values(home.dirs));
   for (const p of PARTS) if (home.dirs[p.id] && !p.in) for (const n of names(p.id, home.subs)) out.add(join(home.dirs[p.id], n));
   for (const d of home.tree) out.add(d);

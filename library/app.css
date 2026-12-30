@@ -1406,7 +1406,8 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-pick[hidden], #library.unset #note-pick { display: none; }
 #note-pick button { flex: none; min-width: 44px; padding: 0; }
 #note-pick .solid { border-radius: 22px; }
-#note-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 10px; }
+/* The scroll bar ends before the round corners, and it does not touch the edge. */
+#note-list { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; margin: 16px 5px 16px 0; padding: 0 5px 0 10px; }
 #note-list button { min-height: 32px; font-size: 15px; font-weight: 400; }
 #note-list button:active { scale: none; }
 #note-list :is([data-note],[data-marks])>button:first-child { display: block; width: 100%; padding: 0 10px 0 32px; border-radius: 10px; text-align: left; }
@@ -1504,47 +1505,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-area .dashes:not(.on) { display: none; }
 #note-area .go { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in oklab,var(--accent) 40%,transparent); text-underline-offset: 3px; }
 #note-area .go:not(.on) { cursor: pointer; }
-#note-read { overflow-wrap: anywhere; outline: 0; }
-:is(#note-read,#note-area) sup { font-size: .72em; line-height: 0; vertical-align: super; color: var(--accent); }
-#note-read :is(.foot button,.foot-back) { display: inline; min-width: 0; min-height: 0; padding: 0 .2em; border-radius: 4px; background: none; color: var(--accent); font: inherit; }
-#note-read .footnotes { color: var(--soft); font-size: .88em; }
 #note-read[hidden] { display: none; }
-#note-read>*+* { margin-top: .8em; }
-#note-read :is(h2,h3,h4,h5,h6) { font: 600 1.05em/1.3 var(--note,var(--serif)); margin-top: 1.4em; }
-#note-read>:first-child { margin-top: 0; }
-#note-read [data-level="1"] { font-size: 1.5em; }
-#note-read [data-level="2"] { font-size: 1.28em; }
-#note-read [data-level="3"] { font-size: 1.12em; }
-#note-read :is(ul,ol) { padding-left: 1.5em; }
-#note-read ul { list-style: disc; }
-#note-read ol { list-style: decimal; }
-#note-read li+li, #note-read li>:is(ul,ol) { margin-top: .25em; }
-#note-read .task { display: flex; gap: 10px; list-style: none; margin-left: -1.4em; }
-#note-read .task>div { min-width: 0; }
-#note-read .task input { flex: none; width: 18px; height: 18px; margin: .3em 0 0; accent-color: var(--accent); }
-#note-read .task>input:checked~div { color: var(--soft); }
-#note-read blockquote { margin-inline: 0; padding: 2px 0 2px 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
-#note-read .callout { padding: 12px 18px; border-radius: 0 14px 14px 0; background: color-mix(in oklab,var(--accent) 8%,var(--card)); }
-#note-read :is(blockquote,li,td) p+p { margin-top: .6em; }
-:is(#note-read,#note-area) code { padding: .1em .35em; border-radius: 6px; background: var(--fill); font: .86em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
-#note-read pre { padding: 14px 18px; border-radius: 14px; background: var(--fill); overflow: auto; }
-#note-read pre code { padding: 0; background: none; white-space: pre; overflow-wrap: normal; }
-#note-read .table { overflow: auto; }
-#note-read table { border-collapse: collapse; font-size: .94em; }
-#note-read :is(th,td) { padding: 7px 14px; border: 1px solid var(--line); text-align: left; min-width: 70px; }
-#note-read th { font-weight: 600; background: var(--fill); }
-#note-read hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.6em; }
-:is(#note-read,#note-area) img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
-:is(#note-read,#note-area) mark { padding: 0 .15em; border-radius: 4px; background: color-mix(in oklab,#e8b93c 42%,transparent); color: inherit; }
-#note-read a, #note-read .to-note { color: var(--accent); }
-#note-read .to-note { display: inline; min-height: 0; padding: 0; border-radius: 4px; background: none; font: inherit; text-align: inherit; }
-#note-read .to-note { text-decoration: underline; text-decoration-color: color-mix(in oklab,var(--accent) 40%,transparent); text-underline-offset: 3px; }
-#note-read .to-note:hover { text-decoration-color: currentColor; }
-#note-read .to-note svg { display: inline; width: .95em; height: .95em; margin-right: .25em; vertical-align: -.1em; }
-#note-read .missing { opacity: .62; text-decoration-style: dashed; }
-.props { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 18px; margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--fill); font: 14px/1.5 var(--sans,system-ui); }
-.props dt { color: var(--soft); }
-.props dd { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; }
 #note-marks:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-marks .top { display: flex; align-items: center; gap: 4px; padding: 18px 24px 10px 30px; }
 #note-marks h2 { font: 600 26px/1.25 var(--serif); }
@@ -1552,6 +1513,14 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #marks-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 30px 30px; }
 #marks-in .note { max-width: 740px; }
 #note-back:not([hidden]) { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; max-height: 96px; overflow: auto; padding: 10px 30px 14px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+#note-links { padding: 6px; border-radius: 18px; scrollbar-width: none; }
+#note-links button { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; min-height: 40px; padding: 0 12px; border-radius: 12px; }
+#note-links svg { flex: none; width: 16px; height: 16px; color: var(--soft); }
+#note-links span { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 14px; }
+#note-links :is(b,small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#note-links b { flex: 0 1 auto; min-width: 0; font-weight: 400; font-size: 15px; }
+#note-links mark { background: none; color: inherit; font-weight: 700; }
+#note-links small { flex: none; max-width: 40%; margin: 0 0 0 auto; font-size: 13px; color: var(--soft); }
 #note-links [aria-selected=true] { background: var(--fill); }
 .note b { display: block; font-weight: 600; }
 

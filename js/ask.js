@@ -156,7 +156,7 @@ export function asker({ now, move, settings, onOpen }) {
 
   // One list of items and folders for the AI. A local model has a small context, so it gets a shorter list.
   function lists(keys, local, first) {
-    const { at, file, list } = now(), most = local ? 30 : 80, found = [...first && file ? [file] : [], ...matches([...files(), ...folders().filter(p => !fixed(p))], keys, most), ...first ? list.filter(p => p !== file) : []];
+    const { at, file, list } = now(), most = local ? 30 : 80, found = [...first && file ? [file] : [], ...matches([...files(), ...folders().filter(p => !fixed(p))], keys, most), ...first ? list.filter(p => p !== file && !fixed(p)) : []];
     const show = [...new Set(found)].slice(0, most), dirs = matches(folders(), keys, local ? 12 : 30), near = first && at ? [at] : [], isDir = new Set(folders());
     const wide = [...new Set([...near, ...dirs, ...dirs.slice(0, 4).flatMap(d => home.tree.filter(p => dirOf(p) === d).slice(0, 25))])].slice(0, local ? 40 : 100);
     const rules = [...new Set(wide.map(p => p.split('/').slice(0, 2).join('/')))].slice(0, 3).map(standardFor).filter(Boolean);

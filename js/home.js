@@ -9,15 +9,17 @@ import { useCatalog } from '../core/catalog.js';
 import { ARCHIVE, archiveAt, isStored, libraryRoot } from '../library/js/root.js';
 import { BEFORE, FILE, MEMORY, PRESET, readStandard } from './standard.js';
 import { GUIDES, guideText } from './guides.js';
-const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
+const LOG = '.chez-moi/history.json', FACES = '.chez-moi/folders.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
 export const hidden = name => SKIP.test(name);
+// True for a hidden item, and for all items in a hidden folder.
+export const inHidden = path => path.split('/').some(hidden);
 // The Mac shows these folders as one file.
 export const isBundle = name => BUNDLE.test(name);
 const alone = fn => navigator.locks.request('chez-moi-files', fn);
 
-export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, tree: [], standard: {}, guides: [], repos: 0, inboxDirs: 0, full: false, vault: null };
+export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, tree: [], standard: {}, faces: {}, guides: [], repos: 0, inboxDirs: 0, full: false, vault: null };
 export { able };
 
 export async function restore() {
@@ -139,7 +141,7 @@ export const inside = (part, sub) => { const at = `${join(home.dirs[part], sub)}
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
 export async function scan() {
   const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
-  const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), repos: 0, inboxDirs: 0, full: false, vault: null };
+  const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), faces: await readJSON(home.handle, FACES).catch(() => null) || {}, repos: 0, inboxDirs: 0, full: false, vault: null };
   next.guides = await guides(next.dirs.areas);
   next.vault = await vaultState(home.handle, next.dirs.inbox);
   const known = Object.values(next.dirs);
@@ -304,8 +306,13 @@ export const shelfPath = path => {
 };
 const seen = p => isStored(p) ? archiveAt(home.dirs) + p.slice(ARCHIVE.length) : join(home.dirs.library, p);
 // Tells why an item must stay in its place, or gives ''.
-export const fixed = path => {
+// The folders of the second level, such as "21 Health", are also the structure. The Inbox and the Archive have no such level.
+const LEVEL2 = ['projects', 'areas', 'resources'];
+export const fixed = (path, folder = home.tree.includes(path)) => {
+  const [top, ...rest] = path.split('/');
+  if (rest.length === 1 && LEVEL2.some(id => home.dirs[id] === top) && folder) return 'The folders of the first two levels are the structure, so this folder stays in its place.';
   const own = shelfPath(path);
+  if (inHidden(path)) return 'The app does not move hidden files, because other apps can need them.';
   return Object.values(home.dirs).includes(path) ? 'This folder is a part of the structure, so it stays in its place.'
     : own === null || !home.dirs.library ? '' : APART.test(own) ? 'The Library keeps its notes. Open the Library to change them.'
     : !isBook(path) ? 'The Library keeps its folders. You can move the books in them.' : '';
@@ -333,6 +340,22 @@ export async function unshelve(id) {
   const { root, undo } = await books(), { failed } = await undo(root, id);
   if (failed.length) throw new Error(failed[0].error);
 }
+// The icons and the colors that the person selected for folders: { path: { icon, hue } }. null removes one.
+const saveFaces = change => alone(async () => {
+  const all = (await readJSON(home.handle, FACES).catch(() => null)) || {};
+  change(all);
+  await write(home.handle, FACES, JSON.stringify(all));
+  home.faces = all;
+});
+export const setFace = (path, set) => saveFaces(all => {
+  const face = Object.fromEntries(Object.entries({ ...all[path], ...set }).filter(([, v]) => v != null));
+  if (Object.keys(face).length) all[path] = face; else delete all[path];
+});
+// A folder keeps its icon and its color in the new place. The old path also keeps them, for Undo.
+async function keepFaces(moved) {
+  const next = moved.flatMap(({ path, at }) => Object.entries(home.faces).filter(([p]) => `${p}/`.startsWith(`${path}/`)).map(([p, face]) => [at + p.slice(path.length), face]));
+  if (next.length) await saveFaces(all => Object.assign(all, Object.fromEntries(next)));
+}
 // Moves items to exact places. list: [{ path, to }]. The items outside the Library are one change in the history.
 // Gives { ids, books: the changes of the Library, moved: [{ path, at }], failed: [{ path, error }] }.
 export async function moveAll(list) {
@@ -351,6 +374,7 @@ export async function moveAll(list) {
     const item = await itemAt(path);
     if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
     if (inLibrary(dir) && !(item.folder ? item.books : isBook(item.name))) throw new Error('The Library is only for books.');
+    if (fixed(path, item.folder)) throw new Error(fixed(path, item.folder));
     rows.push({ item, to });
   } catch (e) { out.failed.push({ path, error: e.message }); }
   if (!rows.length) return out;
@@ -363,6 +387,7 @@ export async function moveAll(list) {
     const at = item.folder ? batch?.folders[dirs.findIndex(r => r.item === item)] : batch?.moves.find(m => m.from === item.path)?.to;
     if (at) out.moved.push({ path: item.path, at });
   }
+  await keepFaces(out.moved).catch(console.warn);
   return out;
 }
 // Moves one file or folder to a folder that the person selected. Gives { id, book, to }, or null when there is nothing to do.

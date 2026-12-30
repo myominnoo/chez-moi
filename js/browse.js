@@ -8,8 +8,11 @@ import { ALL, isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
-import { fixed, hidden, history, home, isBundle, shelfPath } from './home.js';
+import { dirTools, dress, hasTools } from './dirtools.js';
+import { fixed, hidden, history, inHidden, home, isBundle, shelfPath } from './home.js';
 import { isStored } from '../library/js/root.js';
+import { isPicture, render } from '../library/js/markdown.js';
+import { options } from '../core/options.js';
 const MOST = 1000, TEXT = 100000;
 const KINDS = [
   ['image', /\.(jpe?g|png|gif|webp|avif|bmp|svg|ico)$/i], ['pdf', /\.pdf$/i], ['audio', /\.(mp3|m4a|wav|aac|flac|ogg|opus)$/i], ['video', /\.(mp4|m4v|mov|webm)$/i],
@@ -28,7 +31,7 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
   crumbs.setAttribute('aria-label', 'Path');
   box.append(strip);
   // at: the open folder. file: the selected file, or ''.
-  let at = '', file = '', job = 0, url = '';
+  let at = '', file = '', job = 0, urls = [];
   // The width of each column, by its place from the left.
   let widths = [];
   try { widths = JSON.parse(localStorage.chezMoiColumns || '[]'); } catch {}
@@ -36,7 +39,7 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
 
   async function entries(path) {
     const out = [];
-    for await (const e of (await dirAt(home.handle, path)).values()) if (!hidden(e.name)) out.push({ name: e.name, path: join(path, e.name), folder: e.kind === 'directory' && !isBundle(e.name), bundle: e.kind === 'directory' && isBundle(e.name) });
+    for await (const e of (await dirAt(home.handle, path)).values()) if (!hidden(e.name) || options.hidden && !/\.crswap$/i.test(e.name)) out.push({ name: e.name, path: join(path, e.name), folder: e.kind === 'directory' && !isBundle(e.name), bundle: e.kind === 'directory' && isBundle(e.name) });
     return out.sort((a, b) => b.folder - a.folder || a.name.localeCompare(b.name, 'en', { numeric: true }));
   }
   const namesOf = list => list.map(e => `${e.folder ? '/' : ''}${e.name}`).join('\n');
@@ -89,7 +92,8 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
       const b = button('', e.folder ? sign.get(e.path) || 'folder' : 'file', 'entry');
       b.append(el('span', '', e.name), ...e.folder ? [icon('chevron-right')] : []);
       b.title = e.name;
-      if (e.folder) tint(b, e.path);
+      if (inHidden(e.path)) b.classList.add('dim');
+      if (e.folder) { tint(b, e.path); if (hasTools(e.path)) dress(b, e.path); }
       b.dataset.path = e.path;
       if (e.folder) b.dataset.folder = '1';
       b.draggable = true;
@@ -98,12 +102,25 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
       b.onclick = () => (e.folder ? open(e.path) : show(e.path, e.bundle)).catch(trouble);
       col.append(b);
     }
+    if (hasTools(path)) col.prepend(dirTools(path, { move, changed: repaint }));
     if (!list.length) col.append(el('p', 'note', 'This folder is empty.'));
     if (list.length > MOST) col.append(el('p', 'note', `The page shows the first ${MOST.toLocaleString('en')} items. Use the search to find the others.`));
     return col;
   }
+  // A new icon or color changes only the line of the folder.
+  function repaint(path) {
+    const b = [...strip.querySelectorAll('.entry')].find(b => b.dataset.path === path);
+    if (!b) return;
+    b.style.removeProperty('--h');
+    b.style.removeProperty('--c');
+    b.querySelector('svg').replaceWith(icon('folder'));
+    tint(b, path);
+    dress(b, path);
+  }
   function mark() {
     const now = file || at;
+    // Only the open folder shows its tools.
+    strip.querySelectorAll('.dir-tools').forEach(t => { t.hidden = t.parentElement.dataset.path !== at; });
     strip.querySelectorAll('.entry').forEach(b => {
       const on = now === b.dataset.path || now.startsWith(`${b.dataset.path}/`);
       b.classList.toggle('on', on);
@@ -143,7 +160,41 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
     enter(...cols.filter((c, i) => had[i] !== c.dataset.path));
     last();
   }
-  const free = () => { if (url) URL.revokeObjectURL(url); url = ''; };
+  const free = () => { for (const u of urls) URL.revokeObjectURL(u); urls = []; };
+  const keep = f => { const u = URL.createObjectURL(f); urls.push(u); return u; };
+  // The file that a link in a note names: a path from the note or from the top, or only a name, as in Obsidian.
+  function linked(target, dir) {
+    const flat = (dir ? `${dir}/${target}` : target).split('/').reduce((all, x) => x === '..' ? all.slice(0, -1) : x === '.' || !x ? all : [...all, x], []).join('/').toLowerCase(), end = target.replace(/^(\.{0,2}\/)+/, '').toLowerCase();
+    const is = want => f => { const p = f.path.toLowerCase(); return want(p) || want(p.replace(/\.md$/, '')); }, all = [...home.files, ...home.waiting.filter(f => !f.folder)];
+    return end && (all.find(is(p => p === flat)) || all.find(is(p => p === end)) || all.find(is(p => p.endsWith(`/${end}`))))?.path || '';
+  }
+  // The note with its format. It is only for reading, so a task does not change.
+  function note(text, dir) {
+    const page = el('div');
+    page.id = 'file-read';
+    page.tabIndex = 0;
+    page.append(...render(text, {
+      link(target) {
+        const to = target && linked(target, dir), b = el('button', `to-note${to || !target ? '' : ' missing'}`);
+        b.title = to || (target ? 'This file is not in the home folder' : 'A part of this note');
+        b.onclick = () => to ? show(to).catch(trouble) : target && toast('This file is not in the home folder.');
+        return b;
+      },
+      picture(src, name) {
+        const to = linked(src, dir), lost = () => el('span', 'soft', `Picture not found: ${src}`);
+        if (!to || !isPicture(to)) return lost();
+        const i = el('img');
+        i.alt = name && !/^\d+(x\d+)?$/.test(name) ? name : nameOf(src);
+        if (/^\d+/.test(name)) i.width = parseInt(name);
+        fileAt(home.handle, to).then(h => h.getFile()).then(f => { if (page.isConnected) i.src = keep(f); }).catch(() => i.replaceWith(lost()));
+        return i;
+      },
+      check() {},
+    }));
+    for (const c of page.querySelectorAll('input')) c.disabled = true;
+    if (!page.childNodes.length) page.append(el('p', 'soft', 'This note is empty.'));
+    return page;
+  }
   async function show(path, bundle = false) {
     const folder = dirOf(path);
     if (at !== folder || !strip.children.length) await open(folder);
@@ -157,9 +208,10 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
     if (kind === 'text') {
       const text = await f.slice(0, TEXT).text();
       if (mine !== job) return;
-      view.append(el('pre', '', text + (f.size > TEXT ? '\n…' : '')));
+      const all = text + (f.size > TEXT ? '\n…' : '');
+      view.append(/\.(md|markdown)$/i.test(name) ? note(all, folder) : el('pre', '', all));
     } else if (kind) {
-      url = URL.createObjectURL(kind === 'pdf' ? new Blob([f], { type: 'application/pdf' }) : f);
+      const url = keep(kind === 'pdf' ? new Blob([f], { type: 'application/pdf' }) : f);
       const e = el({ image: 'img', pdf: 'iframe', audio: 'audio', video: 'video' }[kind]);
       if (kind === 'image') e.alt = '';
       else e.title = name;
@@ -172,15 +224,15 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
       view.classList.add('none');
     }
     view.dataset.kind = kind;
-    const own = home.dirs.library ? shelfPath(path) : null, inLibrary = own !== null, archived = inLibrary && isStored(own), note = isNote(name) && noteLink(path);
+    const own = home.dirs.library ? shelfPath(path) : null, inLibrary = own !== null, archived = inLibrary && isStored(own), vaultLink = isNote(name) && !inHidden(path) && noteLink(path);
     if (archived) view.append(el('p', 'note', 'This item is in the archive of the Library. To use a book again, move it to a subject, or restore it in Organise.'));
     else if (inLibrary && /\.(epub|pdf)$/i.test(name)) {
       const b = button('Read in Library', 'library', 'solid');
       b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ book: own }); visit('library/'); };
       acts.append(b);
     }
-    if (note) {
-      const a = Object.assign(el('a', 'solid', ''), { href: note });
+    if (vaultLink) {
+      const a = Object.assign(el('a', 'solid', ''), { href: vaultLink });
       a.append(icon('notebook-pen'), 'Open in Obsidian');
       acts.append(a);
     }
@@ -190,7 +242,7 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
         b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ edit: own }); visit('library/'); };
         acts.append(b);
       }
-    } else if (f) {
+    } else if (f && !inHidden(path)) {
       const change = button('Edit', 'pencil'), ask = button('Suggest with AI', 'sparkles');
       change.dataset.edit = '';
       ask.dataset.edit = 'ai';
@@ -257,7 +309,7 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
   let held = '', over = null, timer = 0;
   // The folder below the pointer: a folder in a column, or the folder of the column.
   const spot = e => { const row = e.target.closest?.('.entry[data-folder]'), col = e.target.closest?.('.column:not(.preview)'); return row || col; };
-  const fits = to => { const dir = to?.dataset.path; return !!dir && dir !== held && dir !== dirOf(held) && !`${dir}/`.startsWith(`${held}/`); };
+  const fits = to => { const dir = to?.dataset.path; return !!dir && !inHidden(dir) && dir !== held && dir !== dirOf(held) && !`${dir}/`.startsWith(`${held}/`); };
   function aim(to) {
     if (over === to) return;
     clearTimeout(timer);
@@ -272,7 +324,7 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
     const b = e.target.closest?.('.entry');
     if (!b) return;
     // An item that must stay tells the reason.
-    const why = fixed(b.dataset.path);
+    const why = fixed(b.dataset.path, !!b.dataset.folder);
     if (why) { e.preventDefault(); return toast(why); }
     held = b.dataset.path;
     e.dataTransfer.setData(TYPE, held);
@@ -321,14 +373,17 @@ export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
     crumbs,
     box,
     // The open folder, the selected file, and the items of the open folder.
-    now: () => ({ at, file, list: [...columns().findLast(c => c.dataset.path === at)?.querySelectorAll('.entry') || []].map(b => b.dataset.path) }),
+    // A hidden item is not in it, because this goes to the AI.
+    now: () => ({ at: inHidden(at) ? '' : at, file: inHidden(file) ? '' : file, list: [...columns().findLast(c => c.dataset.path === at)?.querySelectorAll('.entry') || []].map(b => b.dataset.path).filter(p => !inHidden(p)) }),
     open,
     show,
     // True while the person drags an item or a line, so the columns must stay.
-    busy: () => !!held || strip.classList.contains('sizing'),
+    busy: () => !!held || strip.classList.contains('sizing') || !!strip.querySelector('.naming'),
     // After a change, the same place stays open. If it is not there now, the nearest folder above it opens.
     async refresh() {
       const gone = e => { if (e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e; return true; };
+      // Hidden files are off again: the page goes back to a place that shows.
+      if (!options.hidden) { if (inHidden(file)) file = ''; while (inHidden(at)) at = dirOf(at); }
       if (!await same().catch(gone)) return;
       let folder = at;
       if (file && !await show(file).catch(gone)) return;

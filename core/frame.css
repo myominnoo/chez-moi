@@ -447,3 +447,44 @@ body { height: 100dvh; overflow: hidden; }
 .models label input { flex: 1; min-width: 0; }
 .models ul { list-style: none; margin: 0; }
 .models .note { margin: 0; padding: 4px 20px 18px; }
+/* A note with its format: in Notes, and in the preview of Folders */
+:is(#note-read,#file-read) { overflow-wrap: anywhere; outline: 0; }
+:is(#note-read,#note-area,#file-read) sup { font-size: .72em; line-height: 0; vertical-align: super; color: var(--accent); }
+:is(#note-read,#file-read) :is(.foot button,.foot-back) { display: inline; min-width: 0; min-height: 0; padding: 0 .2em; border-radius: 4px; background: none; color: var(--accent); font: inherit; }
+:is(#note-read,#file-read) .footnotes { color: var(--soft); font-size: .88em; }
+:is(#note-read,#file-read)>*+* { margin-top: .8em; }
+:is(#note-read,#file-read) :is(h2,h3,h4,h5,h6) { font: 600 1.05em/1.3 var(--note,var(--serif)); margin-top: 1.4em; }
+:is(#note-read,#file-read)>:first-child { margin-top: 0; }
+:is(#note-read,#file-read) [data-level="1"] { font-size: 1.5em; }
+:is(#note-read,#file-read) [data-level="2"] { font-size: 1.28em; }
+:is(#note-read,#file-read) [data-level="3"] { font-size: 1.12em; }
+:is(#note-read,#file-read) :is(ul,ol) { padding-left: 1.5em; }
+:is(#note-read,#file-read) ul { list-style: disc; }
+:is(#note-read,#file-read) ol { list-style: decimal; }
+:is(#note-read,#file-read) li+li, :is(#note-read,#file-read) li>:is(ul,ol) { margin-top: .25em; }
+:is(#note-read,#file-read) .task { display: flex; gap: 10px; list-style: none; margin-left: -1.4em; }
+:is(#note-read,#file-read) .task>div { min-width: 0; }
+:is(#note-read,#file-read) .task input { flex: none; width: 18px; height: 18px; margin: .3em 0 0; accent-color: var(--accent); }
+:is(#note-read,#file-read) .task>input:checked~div { color: var(--soft); }
+:is(#note-read,#file-read) blockquote { margin-inline: 0; padding: 2px 0 2px 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
+:is(#note-read,#file-read) .callout { padding: 12px 18px; border-radius: 0 14px 14px 0; background: color-mix(in oklab,var(--accent) 8%,var(--card)); }
+:is(#note-read,#file-read) :is(blockquote,li,td) p+p { margin-top: .6em; }
+:is(#note-read,#note-area,#file-read) code { padding: .1em .35em; border-radius: 6px; background: var(--fill); font: .86em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
+:is(#note-read,#file-read) pre { padding: 14px 18px; border-radius: 14px; background: var(--fill); overflow: auto; }
+:is(#note-read,#file-read) pre code { padding: 0; background: none; white-space: pre; overflow-wrap: normal; }
+:is(#note-read,#file-read) .table { overflow: auto; }
+:is(#note-read,#file-read) table { border-collapse: collapse; font-size: .94em; }
+:is(#note-read,#file-read) :is(th,td) { padding: 7px 14px; border: 1px solid var(--line); text-align: left; min-width: 70px; }
+:is(#note-read,#file-read) th { font-weight: 600; background: var(--fill); }
+:is(#note-read,#file-read) hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.6em; }
+:is(#note-read,#note-area,#file-read) img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+:is(#note-read,#note-area,#file-read) mark { padding: 0 .15em; border-radius: 4px; background: color-mix(in oklab,#e8b93c 42%,transparent); color: inherit; }
+:is(#note-read,#file-read) a, :is(#note-read,#file-read) .to-note { color: var(--accent); }
+:is(#note-read,#file-read) .to-note { display: inline; min-width: 0; min-height: 0; padding: 0; border-radius: 4px; background: none; font: inherit; text-align: inherit; }
+:is(#note-read,#file-read) .to-note { text-decoration: underline; text-decoration-color: color-mix(in oklab,var(--accent) 40%,transparent); text-underline-offset: 3px; }
+:is(#note-read,#file-read) .to-note:hover { text-decoration-color: currentColor; }
+:is(#note-read,#file-read) .to-note svg { display: inline; width: .95em; height: .95em; margin-right: .25em; vertical-align: -.1em; }
+:is(#note-read,#file-read) .missing { opacity: .62; text-decoration-style: dashed; }
+.props { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 18px; margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--fill); font: 14px/1.5 var(--sans,system-ui); }
+.props dt { color: var(--soft); }
+.props dd { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; }

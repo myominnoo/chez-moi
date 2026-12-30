@@ -330,7 +330,11 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
       b.role = 'option';
       b.id = `note-link-${i}`;
       b.tabIndex = -1;
-      words.append(el('b', '', h.name), el('small', '', h.hint));
+      // The letters that the person typed are strong.
+      const at = key ? fold(h.name).indexOf(key) : -1, same = fold(h.name).length === h.name.length && at >= 0, title = el('b', '', same ? h.name.slice(0, at) : h.name);
+      if (same) title.append(el('mark', '', h.name.slice(at, at + key.length)), h.name.slice(at + key.length));
+      b.title = h.name;
+      words.append(title, el('small', '', h.hint));
       b.append(sign(h.sign), words);
       b.onpointerdown = e => e.preventDefault();
       b.onclick = () => pick(i, m[1].length);
@@ -339,7 +343,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     popup.typed = m[1].length;
     choose(0);
     if (!popup.matches(':popover-open')) popup.showPopover();
-    place(popup, area.caret(), 300, hits.length * 52 + 12);
+    place(popup, area.caret(), 440, hits.length * 40 + 14);
   }
   function choose(i) { popup.now = (i + hits.length) % hits.length; options().forEach((b, k) => b.setAttribute('aria-selected', k === popup.now)); options()[popup.now].scrollIntoView({ block: 'nearest' }); area.setAttribute('aria-activedescendant', `note-link-${popup.now}`); }
   function pick(i, typed) {

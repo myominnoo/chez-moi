@@ -880,8 +880,53 @@
     click(entry('02 Areas/Diary'));
     await until('the note', () => entry('02 Areas/Diary/2026.md'));
     click(entry('02 Areas/Diary/2026.md'));
-    await until('the preview', () => $('.preview pre'));
-    check('A preview shows the text, and a note opens in Obsidian', $('.preview pre').textContent === 'See ![[link_me.pdf]]' && $('.preview a').getAttribute('href') === 'obsidian://open?vault=Sample&file=02%20Areas%2FDiary%2F2026.md');
+    await until('the preview', () => $('#file-read'));
+    check('A preview shows the note with its format, and a note opens in Obsidian', $('#file-read').textContent === 'See link_me.pdf' && !!$('#file-read .to-note') && $('.preview a').getAttribute('href') === 'obsidian://open?vault=Sample&file=02%20Areas%2FDiary%2F2026.md');
+    {
+      await put('Mine/Format.md', '# Big\n\n- [x] done\n- **bold**\n\n[[2026]] and [[Nothing here]]\n\n<img src=x onerror="window.bad=1">');
+      click($('.crumb')); await until('the top', () => cols() === 1);
+      click('#show-hidden');
+      check('The hidden files show in Folders', !!await until('the hidden file', () => entry('.hidden')) && entry('.hidden').classList.contains('dim') && $('#show-hidden').getAttribute('aria-pressed') === 'true');
+      click(entry('.hidden')); await until('the hidden preview', () => $('.preview')?.dataset.path === '.hidden');
+      check('The app does not change a hidden file', !$('.preview [data-edit]'));
+      click('#show-hidden');
+      check('The hidden files go away again', !!await until('no hidden file', () => !entry('.hidden') && entry('Mine')));
+      click(entry('Mine')); await until('the note in Mine', () => entry('Mine/Format.md')); click(entry('Mine/Format.md'));
+      const page = await until('the note with its format', () => $('#file-read [data-level="1"]') && $('#file-read'));
+      check('A Markdown file shows with its format', page.querySelector('strong').textContent === 'bold' && page.querySelector('input').disabled && page.querySelectorAll('.missing').length === 1 && !page.querySelector('img') && !window.bad, page.innerHTML);
+      click(page.querySelector('.to-note'));
+      check('A link in the preview opens the other note', !!await until('the other note', () => $('.preview')?.dataset.path === '02 Areas/Diary/2026.md'));
+      await (await root.getDirectoryHandle('Mine')).removeEntry('Format.md');
+    }
+    {
+      const trip = '02 Areas/Diary/Trip', tool = name => $(`.dir-tools:not([hidden]) [aria-label="${name}"]`), at = async p => { click($('.crumb')); await until('the top', () => cols() === 1); let d = ''; for (const n of p.split('/')) { d = d ? `${d}/${n}` : n; click(await until(d, () => entry(d))); await until(`the column of ${d}`, () => [...document.querySelectorAll('.column')].some(c => c.dataset.path === d)); } };
+      await put(`${trip}/a.txt`, 'trip');
+      click('#rescan');
+      await at('02 Areas/Diary');
+      await until('the trip', () => entry(trip));
+      check('A folder of the second level has no tools', !$('.dir-tools:not([hidden])'));
+      entry('02 Areas/Diary').dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() }));
+      check('A folder of the second level stays in its place', !$('.columns.moving') && $('.toast').textContent.includes('first two levels'));
+      await at(trip);
+      check('A folder of the third level has five tools', $('.dir-tools:not([hidden])')?.querySelectorAll('button').length === 5);
+      click(tool('Change the icon')); click('.faces [aria-label=Travel]');
+      await until('the icon', () => entry(trip).querySelector('use').getAttribute('href').endsWith('i-plane'));
+      click(tool('Change the color')); click('.faces [aria-label=Teal]');
+      check('A folder gets its own icon and color', !!await until('the color', () => entry(trip).style.getPropertyValue('--h') === '190') && JSON.parse(await read('.chez-moi/folders.json'))[trip].icon === 'plane');
+      click(tool('Rename this folder'));
+      $('.naming input').value = 'Trip north';
+      $('.naming').requestSubmit();
+      await until('the new name', () => entry(`${trip} north`) && !entry(trip));
+      check('A new name keeps the files, the icon, and the color', await read(`${trip} north/a.txt`) === 'trip' && entry(`${trip} north`).style.getPropertyValue('--h') === '190' && entry(`${trip} north`).querySelector('use').getAttribute('href').endsWith('i-plane'));
+      click(await until('the archive tool', () => tool('Move to the Archive')));
+      check('The Archive tool keeps the name of the subject', !!await until('the archive', () => read('99 Archive/Diary/Trip north/a.txt')));
+      await until('the message', () => $('.toast').textContent.includes('99 Archive') && labelled('Undo'));
+      click(labelled('Undo'));
+      check('Undo moves the folder back', !!await until('the folder', () => read(`${trip} north/a.txt`)));
+      await until('the end of the undo', () => $('.toast').textContent.includes('moved back'));
+      await (await (await root.getDirectoryHandle('02 Areas')).getDirectoryHandle('Diary')).removeEntry('Trip north', { recursive: true });
+      click('#rescan');
+    }
     await put('Mine/page.html', '<script>window.bad = 1</script><b>x</b>');
     await (async () => { click($('.crumb')); await until('the top', () => cols() === 1); click(entry('Mine')); await until('Mine', () => entry('Mine/page.html')); click(entry('Mine/page.html')); await until('the page', () => $('.preview pre')?.textContent.startsWith('<script>')); })();
     check('A web page shows as text and does not run', !window.bad && !$('.preview iframe'));
@@ -1066,7 +1111,7 @@
       check('The history has a search', some > 0 && some < all && none === 0 && $('#past').textContent === 'No change matches.' && await words('') === all, [some, all]);
     }
     // The newest change is from Ask AI, and it is undone.
-    const undos = () => [...document.querySelectorAll('.past>button')].slice(1, 13);
+    const undos = () => [...document.querySelectorAll('.past>button')].slice(1, 15);
     // The app ignores a click during a scan. Click again until a new message shows.
     const oldToast = $('.toast').textContent;
     await until('undone', () => { if (undos().at(-1).textContent === 'Undone') return true; if ($('.toast').textContent === oldToast) click(undos().at(-1)); });

@@ -16,8 +16,8 @@ h1 { font: 600 28px/1.2 var(--serif); }
   #top { height: 52px; overflow: hidden; }
   #top>* { line-height: 52px; white-space: nowrap; }
   #top+#setup+#doing { margin-top: 0; }
-  :is(#open-past,#open-ask) { padding: 0; }
-  :is(#open-past,#open-ask) span { display: none; }
+  :is(#open-past,#open-ask,#show-hidden) { padding: 0; }
+  :is(#open-past,#open-ask,#show-hidden) span { display: none; }
 }
 /* The path goes to a line of its own. */
 @media (min-width: 1000px) and (max-width: 1199px) {
@@ -25,7 +25,7 @@ h1 { font: 600 28px/1.2 var(--serif); }
   .top .crumbs { order: 1; flex-basis: calc(100% + var(--pre) + var(--post)); margin: 0 calc(-1*var(--post)) 0 calc(-1*var(--pre) - 10px); }
 }
 /* On a narrow window, the History button is a usual quiet button. */
-@media (max-width: 999px) { :is(#open-past,#open-ask) { min-height: 44px; border-radius: var(--r-button); background: none; box-shadow: inset 0 0 0 1px var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (max-width: 999px) { :is(#open-past,#open-ask,#show-hidden) { min-height: 44px; border-radius: var(--r-button); background: none; box-shadow: inset 0 0 0 1px var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 #hello-now { color: var(--soft); font-variant-numeric: tabular-nums; }
 /* The activities: buttons that start something now. */
 #doing { margin-top: 22px; container-type: inline-size; }
@@ -164,9 +164,29 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .sizing iframe { pointer-events: none; }
 .column>.note { margin: 8px 12px; }
 .entry { width: 100%; min-height: 38px; padding: 0 10px; justify-content: flex-start; border-radius: 10px; text-align: left; font-size: 14px; }
+/* The tools of the open folder, from the third level */
+.dir-tools { position: sticky; top: -8px; z-index: 1; display: flex; gap: 2px; margin: -8px -8px 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
+.dir-tools[hidden] { display: none; }
+.dir-tools button { flex: 0 1 38px; min-width: 0; min-height: 34px; padding: 0; border-radius: 10px; color: var(--soft); }
+.dir-tools button:is(:hover,[aria-expanded=true]) { background: var(--fill); color: var(--ink); }
+.dir-tools svg { width: 17px; height: 17px; }
+.naming { flex: 1; min-width: 0; display: flex; gap: 6px; }
+.naming input { flex: 1; min-width: 0; min-height: 34px; padding: 0 10px; border-radius: 10px; font-size: 14px; }
+.naming button.solid { color: var(--on); }
+.faces { padding: 8px; }
+.faces:popover-open { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+.faces button { min-width: 0; min-height: 40px; padding: 0; border-radius: 12px; }
+.faces button:hover { background: var(--fill); }
+.faces svg { width: 19px; height: 19px; }
+.faces [aria-pressed=true] { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.faces .dot::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: oklch(var(--tone) var(--c,.15) var(--h)); }
+.entry.dim { color: var(--soft); }
+#show-hidden { min-width: 44px; padding: 0; }
+#show-hidden[aria-pressed=true] { color: var(--accent); }
 .entry span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry svg { flex: none; width: 17px; height: 17px; color: var(--soft); }
-:root:not([data-theme=dark]) { .columns { --tone: .5; } .crumbs { --tone: .43; } }
+.faces { --tone: .76; }
+:root:not([data-theme=dark]) { .columns, .faces { --tone: .5; } .crumbs { --tone: .43; } }
 /* The color of a PARA folder: its icon, and its row while it is open. */
 .entry[style*="--h"] svg:first-child { color: oklch(var(--tone) var(--c,.15) var(--h)); }
 .entry[style*="--h"].on { background: oklch(var(--tone) var(--c,.15) var(--h) / .14); }
@@ -185,6 +205,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .view img, .view video { max-width: 100%; max-height: 100%; object-fit: contain; min-height: 0; }
 .view iframe { width: 100%; height: 100%; border: 0; }
 .view audio { width: calc(100% - 32px); }
+#file-read { place-self: stretch; min-height: 0; overflow: auto; padding: 18px 22px 28px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); border-radius: inherit; font: 15px/1.6 var(--serif); --note: var(--serif); }
 .view pre { place-self: stretch; margin: 0; padding: 14px; overflow: auto; font: 13px/1.5 ui-monospace,Menlo,monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 899px) {
   /* One column at a time. The path above goes back. */
@@ -298,7 +319,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #review header { display: flex; align-items: center; gap: 4px; padding: 14px 14px 12px 24px; border-bottom: 1px solid var(--line); }
 #review header h2 { margin: 0; }
 #review-count { margin: 0 auto 0 12px; }
-#review-body { container: review/inline-size; flex: 1; min-height: 0; overflow: hidden auto; scrollbar-gutter: stable both-edges; overscroll-behavior: contain; padding: 36px 32px 40px; }
+#review-body { container: review/size; flex: 1; min-height: 0; overflow: hidden auto; scrollbar-gutter: stable both-edges; overscroll-behavior: contain; padding: 36px 32px 40px; }
 #review-tabs { flex: none; width: min(640px,100% - 32px); margin: 20px auto 0; }
 #review-tabs button { gap: 8px; min-height: 42px; padding: 0 8px; color: var(--soft); transition: color .3s; }
 #review-tabs [aria-selected=true] { color: var(--ink); }
@@ -550,7 +571,14 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #sleep { grid-area: sleep; }
 #graph { grid-area: graph; }
 @container review (min-width: 700px) { .part[data-habit=day] { grid-template: "ring slot" auto "sleep slot" 1fr "graph graph" auto / minmax(0, 320px) minmax(0, 1fr); } }
-@container review (min-width: 1040px) { .part[data-habit=day] { grid-template: "ring slot graph" auto "sleep slot graph" 1fr / minmax(0, 360px) minmax(0, 1fr) var(--panel); } }
+@container review (min-width: 940px) { .part[data-habit=day] { grid-template: "ring slot graph" auto "sleep slot graph" 1fr / minmax(0, 360px) minmax(0, 1fr) var(--panel); }
+  /* On a low window the ring is smaller, so the page does not scroll. */
+  .day-ring .ring-24 { width: clamp(220px,100cqh - 285px,min(360px,100%)); }
+  /* Only the list of the blocks scrolls, and the sums above it stay. */
+  #graph { position: sticky; top: 0; display: flex; flex-direction: column; max-height: 100cqh; padding: 24px 0 0; overflow: hidden; }
+  #graph .sums { flex: none; padding: 0 24px; }
+  #graph ol { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; margin: 0 6px 14px 0; padding: 0 14px 6px 24px; } }
+@container review (min-width: 940px) and (max-width: 1039px) { .part[data-habit=day] { grid-template-columns: 300px minmax(0, 1fr) 300px; } .part #sleep { padding-inline: 14px; } }
 /* The sleep has its own color, in the ring and in its card. Thus it is different from the time blocks. */
 .part[data-habit=day] { --night: oklch(.47 .1 282); }
 [data-theme=dark] .part[data-habit=day] { --night: oklch(.7 .1 282); }
@@ -568,7 +596,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .day-ring { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .day-ring [hidden] { display: none; }
 #slot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-@media (max-width: 599px) { #slot-size button { font-size: 13px; } #slot-size [aria-pressed=true] { font-weight: 500; } }
+@media (max-width: 599px) { #slot #slot-size { grid-template-columns: repeat(7, minmax(0, 1fr)); } #slot-size button { font-size: 13px; } #slot-size [aria-pressed=true] { font-weight: 500; } }
 .slot-head { display: flex; align-items: center; gap: 4px; min-height: 40px; }
 .tool { flex: none; width: 40px; min-width: 40px; min-height: 40px; padding: 0; }
 .tool[hidden] { display: none; }
@@ -576,9 +604,11 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 #slot-hint { font-size: 13px; }
 #slot-size button:not([value="0"]) { cursor: grab; touch-action: none; }
 #slot-when { flex: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
-#slot-size { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+#slot-size { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 6px; }
 #slot-size button { white-space: nowrap; min-width: 0; min-height: 42px; padding: 0; border-radius: 21px; background: var(--fill); font-size: 14px; transition: background-color .3s,color .3s; }
 #slot-size [aria-pressed=true] { background: color-mix(in srgb,var(--accent) 18%,transparent); color: var(--accent); font-weight: 600; }
+#slot-size.plus button:not([value="0"])::before { content: "+"; margin-right: 2px; color: var(--accent); font-weight: 600; }
+#slot-size.plus button { gap: 0; font-size: 13px; letter-spacing: -.2px; }
 #slot-say { color: var(--accent); }
 .slot-end { display: flex; gap: 8px; }
 .slot-end input { flex: 1; min-width: 0; }

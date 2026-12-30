@@ -82,7 +82,11 @@ function drawGraph() {
     }
     rows.append(li);
   }
-  inside('#graph').replaceChildren(sums(all), rows);
+  // The list keeps its place when only the numbers change.
+  const box = inside('#graph'), top = box.dataset.day === shown ? box.querySelector('ol')?.scrollTop : 0;
+  box.dataset.day = shown;
+  box.replaceChildren(sums(all), rows);
+  if (top) rows.scrollTop = top;
 }
 
 /* The ring and the form */
@@ -270,6 +274,12 @@ function startRing() {
     b.onpointercancel = () => end(true);
   };
   inside('#slot-size').onclick = e => { const b = e.target.closest('button'); if (b && !pulled) setSize(+b.value, e.shiftKey); };
+  // With the Shift key, each length has a plus sign. Shift in the text field is only a capital letter, unless the pointer is on the lengths.
+  const plus = on => sizes.classList.toggle('plus', on);
+  addEventListener('keydown', e => { if (e.key === 'Shift' && dayBox.offsetParent) plus(sizes.matches(':hover') || !/^(input|textarea|select)$/.test(e.target.localName || '')); });
+  addEventListener('keyup', e => { if (e.key === 'Shift') plus(false); });
+  addEventListener('blur', () => plus(false));
+  sizes.addEventListener('pointerover', e => plus(e.shiftKey));
   what.oninput = () => { say.textContent = ''; };
   // Each block and each timer must have a description.
   const words = () => { const v = what.value.trim(); if (!v) { say.textContent = 'Write what you did.'; what.focus(); } return v; };
