@@ -2,7 +2,7 @@
 import './window.js';
 import './version.js';
 import { settings, toast } from '../lib/shared-ui/js/index.js';
-import { CATALOG } from './catalog.js';
+import { CATALOG, dirName } from './catalog.js';
 import { $, el } from './dom.js';
 import { homeFolder } from './folders.js';
 import { initLookup } from './lookup.js';
@@ -39,11 +39,12 @@ export function initSettings({ library, change, ai, before }) {
     const saved = all.map(k => /^chez-moi-(\d+(?:\.\d+)+)$/.exec(k)?.[1]).filter(Boolean).sort(order).at(-1);
     $('#set-version').textContent = `Version ${now}. ${!saved ? 'Not saved for use offline yet.' : order(saved, now) > 0 ? `Version ${saved} is ready. Reload the page to use it.` : saved === now ? 'Saved for use offline.' : 'The app saves it for use offline now.'}`;
   }
-  const show = { ai, folders, about: version, apps: async () => checkVault(await homeFolder()) };
+  // The person can change the catalog in the folder standard, so the list is new each time.
+  const numbers = () => $('#numbers').replaceChildren(...CATALOG.flatMap(c => [el('dt', '', dirName(c)), el('dd', '', c.about)]));
+  const show = { ai, folders: () => { numbers(); return folders(); }, about: version, apps: async () => checkVault(await homeFolder()) };
   const setup = settings($('#settings'), { before, onPart: name => Promise.resolve(show[name]?.()).catch(trouble) });
   onSteps(() => setup.open('apps'));
   setup.refresh = () => { if (setup.isOpen && setup.part === 'folders') folders().catch(trouble); };
-  $('#numbers').append(...CATALOG.flatMap(c => [el('dt', '', `${c.code} ${c.name}`), el('dd', '', c.about)]));
   // The height. A number that is not possible stays in the field, and the app does not save it.
   $('#set-height').value = options.height || '';
   $('#set-height').onchange = e => { if (e.target.reportValidity()) saveOptions({ height: e.target.value ? +e.target.value : '' }).then(() => document.dispatchEvent(new Event('height'))).catch(trouble); };

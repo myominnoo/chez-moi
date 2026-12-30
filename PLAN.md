@@ -173,7 +173,7 @@ The time counts while a book is open, the window is in front, and the person use
 
 ## Folder catalog and names
 
-The catalog is in `core/catalog.js`. Areas have the numbers 20 to 29, and Resources have the numbers 30 to 39. The numbers have two digits, so they do not look like the Dewey numbers in the Library.
+The usual catalog is in `core/catalog.js`, and the usual rules for names are in `js/naming.js`. A person can change both in `Folder standard.md`. Areas have the numbers 20 to 29, and Resources have the numbers 30 to 39. The numbers have two digits, so they do not look like the Dewey numbers in the Library.
 
 1. The AI selects a folder name from the catalog, or a project. It also gives a short title. A local model can write only names that are in the list.
 2. The app adds the number and makes the path. It makes a folder when the first file goes there.
@@ -202,13 +202,17 @@ The folders below each subject are in `Folder standard.md`, in the home folder. 
 6. The owner is in the path only when the description asks for it: `owner: Name`. The owner comes after the type.
 7. If the standard does not have a subject, the folders that are in it are the types.
 8. Undo also removes the new folders that are empty.
+9. A heading such as `### 22 Money` is a subject, and the line below it tells the AI what goes there. The part "File names" has the form, the date, the most words and letters, and the rules for the AI.
+10. A value that is not possible gets the usual one. A part without subjects gets the usual subjects.
+11. The browser keeps a copy of a changed catalog, so Settings shows it on all pages.
+12. A new version replaces the file only if it has the usual text of the version before (`BEFORE` in `js/standard.js`). If you change the usual text, write the fingerprint of the old text there.
 
-Test on 12 made-up files with the full path (2026-12-29, before “Bills” moved from Home to Money):
+Test on 12 made-up files with the full path (2026-12-29):
 
 | Model | Correct path |
 |---|---|
-| Qwen4 35B, 1-bit | 11 of 12 |
-| LFM3 Omni 2B | 9 of 12 |
+| Qwen4 35B, 1-bit | 12 of 12 |
+| LFM3 Omni 2B | 9 or 10 of 12 |
 
 Test on 36 made-up file names (2026-12-28):
 

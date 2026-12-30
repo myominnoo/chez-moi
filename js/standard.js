@@ -1,15 +1,26 @@
-// The folder standard: the folders below each subject of the catalog. It is a file in the home folder that a person can change.
+// The folder standard: the subjects of the catalog, the folders below each subject, and the rules for file names.
+// It is a file in the home folder that a person can change.
 // Each AI gets the same rules, and the app makes the path. Thus the folders look the same with each AI.
 import { fold } from '../core/disk.js';
-import { CATALOG } from '../core/catalog.js';
+import { dirName, USUAL } from '../core/catalog.js';
 import { PARTS, plain } from '../core/folders.js';
-import { clean } from './naming.js';
+import { clean, DATES, USUAL as NAMES } from './naming.js';
 export const FILE = 'Folder standard.md';
 // The most levels, with "02 Areas" as the first one.
 export const LEVELS = 6;
+// The fingerprint of the text that version 0.21.0 wrote. The app replaces the file only if the person did not change it.
+export const BEFORE = 'c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237';
+// The text of each subject comes from the catalog.
 export const PRESET = `# Folder standard
 
-Chez Moi and its AI use this file to select a folder. You can change it. If you delete the file, the app makes it again with the usual text.
+Chez Moi and its AI use this file to select a folder and to write a file name. You can change it. If you delete the file, the app makes it again with the usual text.
+
+How to write a subject:
+
+- \`### 22 Money\` is a folder in Areas or in Resources. Keep the number, because the app finds the folder by it.
+- The line below it tells the AI what goes there.
+- You can add a subject, or remove one. Use each number one time. The number 30 is for the Library.
+- If you remove a subject here, its folder and its files stay.
 
 How to write a line:
 
@@ -25,6 +36,24 @@ Rules:
 2. If a name or a year is not known, the path stops before it. There is no folder with the name Other.
 3. A folder that is already there is used again.
 4. The owner is in the path only when you ask for it. Write \`owner: Name\` in the description. The owner comes after the type, for example Passport / Name.
+
+## File names
+
+- Form: \`${NAMES.form}\`
+- Date: \`${NAMES.date}\`
+- Most words: ${NAMES.words}
+- Most letters: ${NAMES.letters}
+
+The AI gets these rules for the title:
+
+${NAMES.rules.map((r, i) => `${i + 1}. ${r}`).join('\n')}
+
+You can change the values and the rules:
+
+> - The form can also be \`{Title} {Date}\`, or \`{Date}_{Title}\`.
+> - The date can be ${DATES.map(d => `\`${d}\``).join(', ')}.
+> - The app adds a date only if the old name or your description has it.
+> - A book always gets the name Author - Title, and a note keeps its name.
 
 ## Projects
 
@@ -125,7 +154,7 @@ Rules:
 
 ### 39 Ideas
 - {Topic}
-`;
+`.replace(/^### (\d\d) .+$/gm, (line, code) => `${line}\n${USUAL.find(c => c.code === code).about}\n`);
 
 // "22 Money" and "Money" are equal, but "2025" and "2026" are not.
 const same = (a, b) => fold(a) === fold(b) || !!plain(fold(a)) && plain(fold(a)) === plain(fold(b));
@@ -136,29 +165,45 @@ const read1 = line => line.split('/').map(t => {
   if (/^year$/i.test(inside)) return { year: true };
   return inside.includes(',') ? { list: inside.split(',').map(n => clean(n, 60)).filter(Boolean) } : { slot: clean(inside, 40) };
 }).filter(p => p.year || p.list?.length || p.slot || p.text).slice(0, LEVELS - 2);
-// Gives { projects: { '': [lines] }, areas: { '22 Money': [lines] }, … }.
+const VALUES = { form: 'form', date: 'date', 'most words': 'words', 'most letters': 'letters' };
+// Gives { projects: { '': [lines] }, areas: { '22 Money': [lines] }, …, catalog: [{ part, dir, about }], names: { form, date, words, letters, rules } }.
 export function readStandard(text) {
-  const out = {};
-  let part = null, name = '', code = false;
+  const out = { catalog: [], names: { rules: [] } };
+  let part = null, name = '', code = false, files = false, now = null;
   for (const line of String(text).split(/\r?\n/)) {
     if (/^\s*```/.test(line)) code = !code;
     if (code) continue;
-    const h = /^(#{2,3})\s+(.+?)\s*$/.exec(line), item = /^\s*[-*+]\s+(.+?)\s*$/.exec(line);
-    if (h?.[1] === '##') { part = PARTS.find(p => p.id !== 'library' && p.id !== 'archive' && p.name.toLowerCase() === plain(h[2]))?.id; name = ''; if (part) out[part] = { ...out[part] }; }
-    else if (h) name = part ? clean(h[2], 60) : '';
-    else if (item && part && (name || part === 'projects')) { const p = read1(item[1]); if (p.length) (out[part][name] ??= []).push(p); }
+    const h = /^(#{1,3})\s+(.+?)\s*$/.exec(line), item = /^\s*(?:[-*+]|(\d+)[.)])\s+(.+?)\s*$/.exec(line);
+    if (h && h[1] !== '###') {
+      files = plain(h[2]) === 'file names';
+      part = PARTS.find(p => p.id !== 'library' && p.id !== 'archive' && p.name.toLowerCase() === plain(h[2]))?.id;
+      name = '';
+      now = null;
+      if (part) out[part] = { ...out[part] };
+    } else if (h) {
+      name = part ? clean(h[2], 60) : '';
+      now = null;
+      if (name && part !== 'projects') { out.catalog.push(now = { part, dir: name, about: '' }); out[part][name] ??= []; }
+    } else if (item && files) {
+      const v = /^([\p{L} ]+):\s*(.+)$/u.exec(item[2]), key = !item[1] && VALUES[v?.[1].trim().toLowerCase()];
+      if (key) out.names[key] = v[2].replace(/`/g, '').trim();
+      else out.names.rules.push(item[2]);
+    } else if (item && !item[1] && part && (name || part === 'projects')) {
+      const p = read1(item[2]);
+      if (p.length) (out[part][name] ??= []).push(p);
+    } else if (now && !item && /^\s*[^\s>|]/.test(line)) now.about = `${now.about} ${line.trim()}`.trim().slice(0, 200);
   }
+  // A file from before 0.22.0 has no text for the subjects.
+  for (const c of out.catalog) c.about ||= USUAL.find(u => u.part === c.part && dirName(u) === c.dir)?.about || '';
   return out;
 }
-// Subjects in the file that the catalog does not have. The app offers them as folders.
-export const ownSubjects = standard => Object.fromEntries(Object.entries(standard).map(([part, all]) => [part, Object.keys(all).filter(n => n && !CATALOG.some(c => c.part === part && (n.startsWith(`${c.code} `) || same(c.name, n))))]));
 
 // The lines for one folder of the second level. A folder that the file does not have gets the folders that are in it now.
 export function linesFor(standard, part, sub, inside = []) {
   if (part === 'library' || !sub) return [];
   if (part === 'projects') return standard.projects?.[''] || [];
   const all = standard[part] || {}, code = /^\d+(?=\s)/.exec(sub)?.[0], hit = Object.keys(all).find(n => code && n.startsWith(`${code} `)) || Object.keys(all).find(n => same(n, sub));
-  return hit ? all[hit] : inside.filter(p => !/(^|\/)(19|20)\d\d(\/|$)/.test(p)).slice(0, 40).map(p => p.split('/').slice(0, LEVELS - 2).map(text => ({ text })));
+  return hit && all[hit].length ? all[hit] : inside.filter(p => !/(^|\/)(19|20)\d\d(\/|$)/.test(p)).slice(0, 40).map(p => p.split('/').slice(0, LEVELS - 2).map(text => ({ text })));
 }
 // The name of a line for the AI: its first names without braces, or the names of its braces.
 export const keyOf = line => { const n = line.findIndex(p => !p.text), fixed = line.slice(0, n < 0 ? undefined : n); return fixed.length ? fixed.map(p => p.text).join(' / ') : line.map(p => p.slot || p.list?.join(', ') || 'Year').join(' / '); };
@@ -173,7 +218,7 @@ export function ownerIn(about) {
 }
 // The description without the request for the owner, so the request does not go into the file name.
 export const withoutOwner = about => { const o = ownerIn(about); return o ? about.replace(/[,;.\s]*\bowner\b(?:\s*[:=]|\s+is)?\s*/i, ' ').replace(o, '').replace(/\s+([,;.])/g, '$1').trim() : about; };
-const yearIn = text => /(?<!\d)(?:19|20)\d\d(?!\d)/.exec(String(text ?? ''))?.[0];
+const yearIn = text => /(?<!\d)(?:19|20)\d\d(?=(?:(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))?(?!\d))/.exec(String(text ?? ''))?.[0];
 
 // Makes the path below one subject. got: { names: [], year } from the AI. inside: the folders that are in the subject now.
 // The app uses a name only if the file, its text, or the description has it, so the AI cannot make up a folder.

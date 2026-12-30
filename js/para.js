@@ -2,7 +2,7 @@
 import { extOf } from '../core/disk.js';
 import { isBook, isNote } from '../core/folders.js';
 import { byWords, NONE, options, partName } from '../core/catalog.js';
-import { clean, nameFor, NAMING, unclear } from './naming.js';
+import { clean, nameFor, naming, unclear } from './naming.js';
 
 const EBOOK = /^(epub|mobi|azw3?|fb2|djvu|cbz|cbr)$/, TYPES = { 34: 'jpg jpeg png gif webp heic svg tif tiff', 35: 'mp3 m4a wav aac flac mp4 mov mkv avi webm', 37: 'dmg pkg' };
 const typeOf = name => extOf(name).slice(1).toLowerCase();
@@ -14,7 +14,7 @@ export function guess(name, subs, { folder = false, about = '', fresh = false } 
   return to ? { part: to.part, sub: to.sub, name: fresh && to.part !== 'library' ? nameFor(name, '', { folder, about }) : name, why: word ? `The name${about ? ' or the description' : ''} has a word for ${to.name}.` : code === '30' ? 'This type of file is a book.' : `This type of file goes in ${to.name}.`, by: word ? 'File name' : 'File type', sure: false } : null;
 }
 
-export const SYSTEM = `You sort files. For each file, select one folder from the catalog. The app makes the folder and the file name.
+const SYSTEM = () => `You sort files. For each file, select one folder from the catalog. The app makes the folder and the file name.
 
 For each file, give:
 - "n": the number of the file.
@@ -23,7 +23,7 @@ For each file, give:
 - "title": a short, clear title. Obey the rules below.
 - "sure": true when the name shows clearly what the file is. If not, false.
 
-${NAMING}
+${naming()}
 
 How to select the folder:
 1. If the file is for one of the projects in the catalog, use that project.
@@ -54,7 +54,7 @@ const START = `
 
 "start" is text from the first pages of the file. Use it for "what", "folder", and "title", because the name can be unclear. "sure" is true when the text shows clearly what the file is. If the name is only a code, write the title from "start".
 For example, {"n":1,"name":"a81f3c02-en.pdf","start":"City of Bergen. How to sort waste at home"} gets "title":"Bergen waste sorting guide".`;
-export const system = files => SYSTEM + (files.some(f => f.about || f.folder) ? ABOUT : '') + (files.some(f => f.start) ? START : '');
+export const system = files => SYSTEM() + (files.some(f => f.about || f.folder) ? ABOUT : '') + (files.some(f => f.start) ? START : '');
 const anyFolder = files => files.some(f => f.folder);
 
 export function question(files, subs) {

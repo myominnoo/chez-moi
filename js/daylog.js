@@ -2,7 +2,7 @@
 // In the timeline, the height of a bar follows the length of its time.
 import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { $, el, icon as sign } from '../core/dom.js';
-import { CATALOG } from '../core/catalog.js';
+import { USUAL } from '../core/catalog.js';
 import { day, span, step } from '../core/streak.js';
 import { trouble } from '../core/ui.js';
 import { DAY, ring as makeRing } from './ring.js';
@@ -25,7 +25,7 @@ function choices(select, value) {
 }
 // Each area always has the same color.
 function hue(area) {
-  const c = CATALOG.find(c => c.part === 'areas' && c.name === area);
+  const c = USUAL.find(c => c.part === 'areas' && c.name === area);
   if (c) return (c.code - 20) * 36 + 20;
   let h = 7;
   for (const x of area) h = (h * 31 + x.codePointAt(0)) >>> 0;

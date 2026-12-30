@@ -588,6 +588,27 @@
       for (const n of ['one.pdf', 'two.pdf']) await (await root.getDirectoryHandle('00 Inbox')).removeEntry(n);
       check('Undo removes only the new folders that are empty', JSON.stringify([deep, kept, left]) === JSON.stringify(['x', [false, true, 'x'], [false, true]]) || [deep, kept, left]);
     }
+    {
+      const S = await import('/js/standard.js'), C = await import('/core/catalog.js'), N = await import('/js/naming.js'), disk = await import('/js/home.js'), was = S.readStandard(S.PRESET);
+      C.useCatalog(was.catalog);
+      check('The usual standard file has the usual catalog and name rules', C.CATALOG.length === C.USUAL.length && C.CATALOG.every((c, i) => c === C.USUAL[i]) && !localStorage.chezMoiCatalog && JSON.stringify(was.names.rules) === JSON.stringify(N.USUAL.rules) && was.names.form === N.USUAL.form && +was.names.words === 8 || was.names);
+      const save = async text => { const w = await (await root.getFileHandle(S.FILE, { create: true })).createWritable(); await w.write(text); await w.close(); await disk.scan(); };
+      const mine = S.PRESET.replace('### 38 Places\n', '### 41 Garden\n').replace(C.USUAL.find(c => c.code === '38').about, 'plants, seeds, and soil').replace('`{Date} {Title}`', '`{Title}_{Date}`').replace('`YYYY-MM-DD`\n', '`YYYYMMDD`\n').replace('Most words: 8', 'Most words: 4').replace('1. Write what', '1. Write in French.\n2. Write what');
+      await save(mine);
+      const P = await import('/js/para.js'), ask = P.question([{ name: 'a.pdf', size: 1, changed: 1 }], disk.home.subs), told = P.system([{}]);
+      check('A changed file keeps its text, and the AI gets its subjects and rules', await read(S.FILE) === mine && ask.includes('- Garden: plants, seeds, and soil') && !ask.includes('- Places') && told.includes('- Write in French.') && told.includes('Use 2 to 4 words.') || [ask.slice(0, 1500), told.slice(0, 900)]);
+      const names = [N.nameFor('scan_2024-03-15.pdf', 'Seeds for the small garden behind it'), N.nameFor('Seeds for the small_20240315.pdf', 'Seeds for the small'), N.nameFor('x.pdf', 'Seed list')];
+      check('The app makes file names with the changed form', names.join('|') === 'Seeds for the small_20240315.pdf|Seeds for the small_20240315.pdf|Seed list.pdf' || names);
+      $('#settings').showModal();
+      click('#settings [data-part=ai]');
+      click('#settings [data-part=folders]');
+      await until('the changed list', () => $('#numbers').textContent.includes('41 Gardenplants'));
+      $('#settings').close();
+      await save(`${S.PRESET.replace('`{Date} {Title}`', '`{Title}/../{Date}`').replace('Most words: 8', 'Most words: 900')}`);
+      check('A value that is not possible gets the usual one', N.nameFor('x 2024-03-15.pdf', 'Letter from the bank') === '2024-03-15 Letter from the bank.pdf' && P.system([{}]).includes('Use 2 to 8 words.'));
+      await save(S.PRESET);
+      check('The usual rules are in use again', C.CATALOG.every((c, i) => c === C.USUAL[i]) && N.nameFor('x 2024-03-15.pdf', 'Letter') === '2024-03-15 Letter.pdf');
+    }
     // Books need no description. A PDF can also be a book.
     throwIn([fileEntry('letter.pdf', 'pdf')]);
     await until('the PDF', () => $('#about'));

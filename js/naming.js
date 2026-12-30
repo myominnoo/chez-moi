@@ -2,15 +2,39 @@
 // to each answer. Thus the names look the same with each AI. Nothing here touches the page or the files.
 import { extOf, safeName } from '../core/disk.js';
 import { isNote } from '../core/folders.js';
-const LONG = 80, MOST = 8;
 
-// The part of the instructions for the AI.
-export const NAMING = `Rules for "title":
-- Write what the file is, in 2 to 8 words, in the language of the old name. Start with the subject.
-- Use a capital letter only for the first word and for names, for example "Camera user guide".
-- Keep the names of people and companies. Keep numbers that have a meaning, such as a year, a version, or an account.
-- Do not copy a code that a computer made, such as "a81f3c02-en". Write what the file is.
-- Do not write the date, the file type, "_", or words such as "copy" and "download". The app adds the date.`;
+// The usual rules. The person can change them in the folder standard (js/standard.js).
+export const USUAL = {
+  form: '{Date} {Title}', date: 'YYYY-MM-DD', words: 8, letters: 80,
+  rules: [
+    'Write what the file is, in the language of the old name. Start with the subject.',
+    'Use a capital letter only for the first word and for names, for example "Camera user guide".',
+    'Keep the names of people and companies. Keep numbers that have a meaning, such as a year, a version, or an account.',
+    'Do not copy a code that a computer made, such as "a81f3c02-en". Write what the file is.',
+  ],
+};
+// The app can find these forms of a date in a name again.
+export const DATES = ['YYYY-MM-DD', 'YYYY_MM_DD', 'YYYY.MM.DD', 'YYYYMMDD', 'YYYY-MM'];
+let use = USUAL;
+// Uses the rules from the file. A value that is not possible gets the usual one.
+export function useNames({ form, date, words, letters, rules } = {}) {
+  const parts = String(form ?? '').split(/\{(?:date|title)\}/i), one = re => (String(form ?? '').match(re) || []).length, within = (n, low, high, usual) => Number.isInteger(+n) && n >= low && n <= high ? +n : usual;
+  use = {
+    form: one(/\{title\}/gi) === 1 && one(/\{date\}/gi) < 2 && parts.every(p => /^[\s_.,–-]{0,3}$/.test(p)) ? form : USUAL.form,
+    date: DATES.find(d => d === String(date ?? '').toUpperCase()) || USUAL.date,
+    words: within(words, 3, 15, USUAL.words), letters: within(letters, 20, 85, USUAL.letters),
+    rules: rules?.length ? rules.slice(0, 15).map(r => r.slice(0, 300)) : USUAL.rules,
+  };
+}
+// The part of the instructions for the AI. The app needs the last two lines, so the file does not have them.
+export const naming = () => `Rules for "title":
+${[...use.rules, `Use 2 to ${use.words} words.`, 'Do not write the date, the file type, "_", or words such as "copy" and "download". The app adds the date.'].map(r => `- ${r}`).join('\n')}`;
+// found: "2024-03-15", or "2024-03" without a day.
+function build(found, words) {
+  const [y, m, d] = found?.split('-') || [], day = !y ? '' : d ? use.date.replace('YYYY', y).replace('MM', m).replace('DD', d) : `${y}-${m}`;
+  // Without a date or a title, the sign between them goes too.
+  return day && words ? use.form.replace(/\{(date|title)\}/gi, (_, k) => k.toLowerCase() === 'date' ? day : words) : words || day;
+}
 
 // One part of a path. A name from AI or from a field cannot leave its folder or hide a file.
 export const clean = (text, max = 100) => safeName(String(text ?? '').normalize('NFC'), max, '\\u007f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069').trim();
@@ -53,9 +77,9 @@ function oneCase(words, text, own) {
   const small = new Set(parts(text).filter(w => /^\p{Ll}/u.test(w))), mixed = parts(own).slice(1).some(w => /^\p{Ll}/u.test(w)), kept = new Set(mixed ? parts(own) : []);
   return words.replace(/(?<=[\s(])\p{Lu}\p{Ll}+(?![\p{L}\p{M}\p{N}])/gu, w => small.has(w.toLowerCase()) && !kept.has(w) ? w.toLowerCase() : w);
 }
-const short = text => text.length <= LONG ? text : text.slice(0, LONG + 1).replace(/\s+\S*$/, '').slice(0, LONG);
+const short = text => text.length <= use.letters ? text : text.slice(0, use.letters + 1).replace(/\s+\S*$/, '').slice(0, use.letters);
 // A small model can write a sentence. The title has its first words.
-const brief = text => { const w = text.replace(/\.\s+/g, ' ').split(' '); return w.length <= MOST ? w.join(' ') : w.slice(0, MOST).join(' ').replace(/(\s+(a|an|the|of|and|or|for|in|on|to|with|by|from))+$/i, '').replace(/[,;(–-]+$/, ''); };
+const brief = text => { const w = text.replace(/\.\s+/g, ' ').split(' '); return w.length <= use.words ? w.join(' ') : w.slice(0, use.words).join(' ').replace(/(\s+(a|an|the|of|and|or|for|in|on|to|with|by|from))+$/i, '').replace(/[,;(–-]+$/, ''); };
 // True when the name of the file does not say what it is, so only the text or a description can give a title.
 export const unclear = (old, folder = false) => !says(tidy(old.slice(0, old.length - (folder ? 0 : extOf(old).length)).replace(DATE, ' ')));
 
@@ -92,6 +116,6 @@ export function nameFor(old, title, { folder = false, about = '', start = '', wh
   words = /\p{L}/u.test(words) ? short(oneCase(words, `${about} ${start}`, `${about} ${says(rest) ? rest : ''}`)) : rest;
   // A name such as "iPhone" keeps its small letter.
   words = words.replace(/^\p{Ll}(?!\p{Lu})/u, c => c.toUpperCase());
-  const name = [found?.date, words].filter(Boolean).join(' ');
+  const name = build(found?.date, words);
   return folder ? clean(name) || old : rename(old, name);
 }

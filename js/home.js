@@ -4,8 +4,9 @@ import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, taken, wr
 import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
-import { clean, deep, rename } from './naming.js';
-import { FILE, ownSubjects, PRESET, readStandard } from './standard.js';
+import { clean, deep, rename, useNames } from './naming.js';
+import { useCatalog } from '../core/catalog.js';
+import { BEFORE, FILE, PRESET, readStandard } from './standard.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
@@ -78,11 +79,18 @@ async function whole(dir, path, empty = false) {
   const { size, changed } = real.length ? await look(await find(dir, real[0]), path) : { size: 0, changed: 0 };
   return { path, name: dir.name, folder: true, size, changed, paths: files, bare, total: real.length, inside: real.slice(0, 15), books: !!real.length && real.every(isBook) };
 }
+// True if the file has the text of an earlier version, and the person did not change it.
+const usual = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('') === BEFORE;
 // The folder standard of the person. The app makes the file when it is not there. A file that it cannot read changes nothing.
 async function standard() {
   try {
     const h = await find(home.handle, FILE);
-    if (h) return readStandard(await (await h.getFile()).text());
+    if (h) {
+      const text = await (await h.getFile()).text();
+      if (!await usual(text)) return readStandard(text);
+      await write(home.handle, FILE, PRESET);
+      return readStandard(PRESET);
+    }
     if ((await locate(home.handle)).areas) await write(home.handle, FILE, PRESET);
   } catch (e) { console.warn(FILE, e); }
   return readStandard(PRESET);
@@ -123,13 +131,13 @@ export async function scan() {
       }
     }
   }
-  const own = ownSubjects(next.standard);
   for (const p of PARTS) if (next.dirs[p.id] && !p.in) {
     const dir = await home.handle.getDirectoryHandle(next.dirs[p.id]);
     next.subs[p.id] = (await list(dir)).filter(e => e.kind === 'directory' && !SKIP.test(e.name) && !BUNDLE.test(e.name) && join(next.dirs[p.id], e.name) !== next.dirs.library).map(e => e.name);
-    next.subs[p.id].push(...(own[p.id] || []).filter(n => !next.subs[p.id].some(s => fold(s) === fold(n))));
     await walk(dir, next.dirs[p.id], p.id);
   }
+  useCatalog(next.standard.catalog);
+  useNames(next.standard.names);
   Object.assign(home, next);
 }
 // The text at the start of a file in the home folder, for the AI. The app reads it only when the person permits it.
