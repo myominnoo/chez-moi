@@ -3,6 +3,7 @@
 import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { visit } from '../core/full.js';
 import { count, el, smooth } from '../core/dom.js';
+import { grip } from '../core/grip.js';
 import { dirAt, dirOf, extOf, fileAt, join, nameOf } from '../core/disk.js';
 import { ALL, isNote, partOf, PARTS } from '../core/folders.js';
 import { enter } from '../core/frame.js';
@@ -24,7 +25,7 @@ const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} K
 
 // The path of each folder from the top to this one.
 const chainOf = path => path.split('/').filter(Boolean).reduce((all, name) => [...all, join(all.at(-1), name)], ['']);
-const TYPE = 'text/x-chez-moi', WAIT = 800, WIDE = 250, LEAST = 140, WIDEST = 720, STEP = 20;
+const TYPE = 'text/x-chez-moi', WAIT = 800, WIDE = 250, LEAST = 140, WIDEST = 720;
 
 // tools: { noteLink(path): a link to Obsidian, or '', move(path, dir), edit(path, now), undo(ids), inbox(paths) }
 export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }) {
@@ -45,37 +46,12 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     return out.sort((a, b) => b.folder - a.folder || a.name.localeCompare(b.name, 'en', { numeric: true }));
   }
   const namesOf = list => list.map(e => `${e.folder ? '/' : ''}${e.name}`).join('\n');
-  // The line after a column. A drag changes the width, the arrow keys also change it, and a double click fits the longest name.
-  function grip(col, i) {
-    const g = el('div', 'grip'), put = (w, keep = true) => {
-      w = Math.round(Math.max(LEAST, Math.min(WIDEST, w)));
-      col.style.setProperty('--wide', `${w}px`);
-      g.setAttribute('aria-valuenow', w);
-      widths[i] = w;
-      if (keep) localStorage.chezMoiColumns = JSON.stringify(widths);
-    };
-    for (const [k, v] of Object.entries({ role: 'separator', 'aria-orientation': 'vertical', 'aria-label': `Width of the column ${col.getAttribute('aria-label')}`, 'aria-valuemin': LEAST, 'aria-valuemax': WIDEST })) g.setAttribute(k, v);
-    g.tabIndex = 0;
-    g.title = 'Drag to change the width. Double-click to fit the names';
-    put(widths[i] || WIDE, false);
-    g.onpointerdown = e => {
-      if (e.button) return;
-      e.preventDefault();
-      const x = e.clientX, was = col.offsetWidth;
-      g.setPointerCapture(e.pointerId);
-      strip.classList.add('sizing');
-      g.onpointermove = m => put(was + m.clientX - x, false);
-      g.onpointerup = g.onpointercancel = () => { g.onpointermove = g.onpointerup = g.onpointercancel = null; strip.classList.remove('sizing'); put(col.offsetWidth); };
-    };
-    g.ondblclick = () => put(col.offsetWidth + fit(col));
-    g.onkeydown = e => { const by = { ArrowLeft: -STEP, ArrowRight: STEP }[e.key]; if (by) { e.preventDefault(); e.stopPropagation(); put(col.offsetWidth + by); } };
-    return g;
-  }
-  // The change of the width that gives the longest name its exact space.
-  function fit(col) {
-    const r = document.createRange(), room = [...col.querySelectorAll('.entry span')].map(s => { r.selectNodeContents(s); return s.clientWidth - r.getBoundingClientRect().width; });
-    return room.length ? -Math.floor(Math.min(...room)) + 2 : 0;
-  }
+  // The line after a column.
+  const line = (col, i) => grip({
+    part: col, box: strip, label: `Width of the column ${col.getAttribute('aria-label')}`, least: LEAST, most: WIDEST, width: widths[i] || WIDE,
+    put(w, keep) { col.style.setProperty('--wide', `${w}px`); widths[i] = w; if (keep) localStorage.chezMoiColumns = JSON.stringify(widths); },
+    names: () => [...col.querySelectorAll('.entry span')],
+  });
   // The color of a path is the color of its PARA folder.
   const tint = (b, path) => {
     const p = ALL.find(p => p.hue != null && home.dirs[p.id] === path.split('/')[0]);
@@ -83,7 +59,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     b.style.setProperty('--h', p.hue);
     if (p.gray) b.style.setProperty('--c', .02);
   };
-  const row = cols => cols.flatMap((c, i) => [c, grip(c, i)]);
+  const row = cols => cols.flatMap((c, i) => [c, line(c, i)]);
   function column(path, list) {
     const col = el('div', 'column'), sign = signs();
     col.names = namesOf(list);
@@ -300,7 +276,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
       if (c.names === namesOf(lists[i])) return;
       const next = column(c.dataset.path, lists[i]), top = c.scrollTop, on = c.contains(document.activeElement) && document.activeElement.dataset.path, had = new Set(c.names.split('\n'));
       next.style.setProperty('--wide', c.style.getPropertyValue('--wide'));
-      c.nextElementSibling.replaceWith(grip(next, i));
+      c.nextElementSibling.replaceWith(line(next, i));
       c.replaceWith(next);
       next.scrollTop = top;
       if (on) [...next.querySelectorAll('.entry')].find(b => b.dataset.path === on)?.focus({ preventScroll: true });

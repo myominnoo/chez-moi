@@ -3,6 +3,7 @@ import { $, $$, count, el, icon } from '../../core/dom.js';
 import { faceOf } from './notedirs.js';
 import { dirOf, fold, join, nameOf } from '../../core/disk.js';
 import { enter } from '../../core/frame.js';
+import { grip } from '../../core/grip.js';
 import { visit } from '../../core/full.js';
 import { noteLink } from '../../core/obsidian.js';
 import { mod, named } from '../../core/shortcuts.js';
@@ -18,7 +19,7 @@ import { clean, initNotebook, titleOf } from './notebook.js';
 import { initTypewriter } from './typewriter.js';
 import { vault } from './vault.js';
 import { watch } from '../../core/watch.js';
-const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut';
+const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut', WIDTH = 'chezMoiNotesList';
 // Each tool: the icon, the name, the keys, and what it does. null is a space between two groups.
 const TOOLS = [
   ['undo-2', 'Undo', '', a => a.undo()], ['redo-2', 'Redo', '', a => a.redo()], null,
@@ -446,6 +447,11 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $$('#note-mode button').forEach(b => b.onclick = () => { look(b.value); if (b.value !== 'read') area.focus(); });
 
   /* The list */
+  $('#note-side').after(grip({
+    part: $('#note-side'), box: $('#notes-in'), label: 'Width of the list of notes', least: 180, most: 560, width: +localStorage[WIDTH] || 260,
+    put(w, keep) { $('#note-side').style.setProperty('--wide', `${w}px`); if (keep) localStorage[WIDTH] = w; },
+    names: () => $$('#note-list b'),
+  }));
   // A changed note is a new object, so the small letters of a note stay correct.
   const folded = new WeakMap(), textOf = n => folded.get(n) ?? folded.set(n, fold(`${n.path} ${n.text}`)).get(n);
   const has = (n, words) => words.every(w => textOf(n).includes(w)), titled = (n, words) => words.every(w => fold(n.path).includes(w)), wordsOf = t => fold(t).split(/\s+/).filter(Boolean);

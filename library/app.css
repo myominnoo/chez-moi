@@ -1186,8 +1186,8 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 }
 
 /* Motion. Opening uses a soft spring; closing is quicker. */
-#full, #chat-send { display: inline-grid; }
-#full svg, #chat-send svg { grid-area: 1/1; transition: opacity .25s,transform .55s var(--spring); }
+:is(#full,#note-full):not([hidden]), #chat-send { display: inline-grid; }
+:is(#full,#note-full,#chat-send) svg { grid-area: 1/1; transition: opacity .25s,transform .55s var(--spring); }
 .to-window, .to-stop { opacity: 0; transform: rotate(-80deg) scale(.4); }
 .is-full .to-window, .busy .to-stop { opacity: 1; transform: none; }
 .is-full .to-full, .busy .to-send { opacity: 0; transform: rotate(80deg) scale(.4); }
@@ -1286,7 +1286,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 }
 @media (max-width:699px) {
   :is(#type-lock,#type-focus) { display: inline-flex; }
-  #b-focus:not(.going), #b-focus.going~#full { display: none; }
+  #b-focus:not(.going), #b-focus.going~#full:not([hidden]) { display: none; }
   .viewset, #reader>header [data-light], #b-set, #b-obsidian, #b-lock, #undo span, #b-zoom span, #session span, #chapter {
     display: none;
   }
@@ -1339,7 +1339,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
   #rest button:not(#rest-x) { flex: 1; }
 }
 @media (max-width:399px) {
-  #full { display: none; }
+  #full:not([hidden]) { display: none; }
 }
 @media (max-width:430px) {
   #mark .row button { padding: 0 3px; min-width: 29px; }
@@ -1379,13 +1379,16 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 }
 /* The subjects are for the books. */
 [data-place=notes]>#side-nav #folder { visibility: hidden; min-height: 0; flex-basis: 0; overflow: hidden; }
-/* Notes: the list at the left, and the open note at the right. Each has its own scroll. */
+/* Notes: one panel, with the list at the left, a line that a person can drag, and the open note at the right. Each part has its own scroll. */
 /* Do not use :has() with an attribute or a state here. The browser then examines the page again at each key in a note. */
 #library[data-place=notes]:not(.unset)>#shelf-scroll { padding-bottom: 20px; overflow: hidden; display: flex; flex-direction: column; }
+/* In full screen, the panel goes near the edges of the window, and all the tools stay. */
+@media (min-width: 700px) { .is-full #library[data-place=notes]:not(.unset)>#shelf-scroll { padding: calc(var(--t) + 74px) 12px 12px calc(var(--l) + var(--side) + 12px); } }
 #notes-page:not([hidden]) { flex: 1; min-height: 0; display: flex; }
-#notes-in:not([hidden]) { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: clamp(220px,22%,290px) minmax(0,1fr); gap: 20px; }
+#notes-in:not([hidden]) { position: relative; flex: 1; min-width: 0; display: flex; overflow: hidden; border-radius: var(--r-panel); background: var(--card); box-shadow: 0 0 0 .5px var(--line); }
 #notes-need { flex: 1; min-width: 0; }
-#note-side, #note-main { min-height: 0; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); }
+#note-side, #note-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+#note-side { flex: 0 0 min(var(--wide,260px),50%); }
 /* The buttons for the list are in the row above it. */
 #note-pick[hidden], #library.unset #note-pick { display: none; }
 #note-pick button { flex: none; min-width: 44px; padding: 0; }
@@ -1530,8 +1533,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #refine .ends { display: flex; gap: 8px; }
 #refine .ends button { flex: 1; }
 @media (min-width:1280px) {
-  #notes-page.refines #notes-in { grid-template-columns: clamp(220px,22%,290px) minmax(0,1fr) 360px; }
-  #refine:not([hidden]) { position: static; width: auto; box-shadow: 0 0 0 .5px var(--line); }
+  #refine:not([hidden]) { position: static; flex: none; width: 360px; border-radius: 0; border-left: 1px solid var(--line); box-shadow: none; }
 }
 #send { --w: 480px; }
 #send-find { width: 100%; margin: 10px 0 8px; }
@@ -1549,8 +1551,8 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
   :is(#note-close,#marks-close) { display: inline-flex; }
   #note-marks .top { padding-left: 12px; }
   #note-head { padding-left: 12px; }
-  #notes-in:not([hidden]) { grid-template-columns: minmax(0,1fr); }
-  #notes-page.open #note-side, #notes-page:not(.open) #note-main { display: none; }
+  #note-side { flex: 1; }
+  #notes-page.open #note-side, #notes-page:not(.open) #note-main, #notes-in>.grip { display: none; }
 }
 @media (max-width:699px) {
   #note-head { padding: 6px 8px 0; }
@@ -1568,7 +1570,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 .typewriter body { visibility: hidden; }
 .typewriter :is(#note-main,.toast,dialog,[popover]) { visibility: visible; }
 .typewriter #note-main { position: fixed; inset: 0; z-index: 30; border-radius: 0; box-shadow: none; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%,var(--wood),color-mix(in oklab,var(--wood) 60%,#000)); }
-.typewriter :is(#note-close,#note-mode,#note-ai,#note-more,#note-tools,#note-back,#refine) { display: none; }
+.typewriter :is(#note-close,#note-full,#note-mode,#note-ai,#note-more,#note-tools,#note-back,#refine) { display: none; }
 .typewriter #note-head { position: absolute; inset: 0 0 auto; z-index: 2; padding: 18px 24px; background: linear-gradient(color-mix(in oklab,var(--wood) 80%,#000),#0000); transition: opacity .5s var(--glide); }
 .typewriter #note-head { justify-content: flex-end; gap: 12px; }
 .typewriter #note-title { position: absolute; z-index: 3; left: 24px; top: 14px; width: min(420px,55%); margin: 0; font-size: 18px; transition: opacity .5s var(--glide); }

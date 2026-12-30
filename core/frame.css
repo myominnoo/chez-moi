@@ -492,3 +492,10 @@ body { height: 100dvh; overflow: hidden; }
 .vacant { padding: 36px 28px; border-radius: var(--r-tile); background: var(--card); color: var(--ink); box-shadow: 0 0 0 .5px var(--line); display: grid; gap: 14px; justify-items: start; }
 .vacant h2 { font: 600 22px var(--serif); }
 .vacant .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* The line between two parts, with grip.js. */
+.grip { position: relative; z-index: 1; flex: none; width: 11px; margin: 0 -5px; cursor: col-resize; touch-action: none; }
+.grip::after { content: ""; position: absolute; inset: 0 5px; width: 1px; background: var(--line); transition: background .2s, box-shadow .2s; }
+.grip:is(:hover,:focus-visible)::after, .sizing .grip:active::after { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.grip:focus-visible { outline: none; }
+.sizing { cursor: col-resize; -webkit-user-select: none; user-select: none; }
+.sizing iframe { pointer-events: none; }

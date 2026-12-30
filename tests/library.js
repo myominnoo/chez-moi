@@ -633,6 +633,20 @@ async function ownNotes() {
     await until(() => !dir(), 'the Archive again');
     return same([gone, closed, text, other], ['', true, 'My new text', `Text of ${had[2]}`]);
   });
+  await check('the list and the note are one panel, with a line that changes the width, and full screen hides nothing', async () => {
+    const g = $('#notes-in>.grip'), side = $('#note-side'), box = $('#notes-in'), root = document.documentElement;
+    if (!g.offsetWidth) return true;
+    const move = by => g.dispatchEvent(new KeyboardEvent('keydown', { key: by, bubbles: true, cancelable: true })), was = side.offsetWidth;
+    move('ArrowRight');
+    const wide = side.offsetWidth, kept = +localStorage.chezMoiNotesList;
+    move('ArrowLeft');
+    const joined = Math.abs(side.getBoundingClientRect().right - $('#note-main').getBoundingClientRect().left) < 2, usual = box.offsetWidth * box.offsetHeight;
+    const shown = () => ['#side-nav', '#note-list', '#note-mode', '#note-more', '#find', '#note-pick'].filter(s => $(s).checkVisibility({ visibilityProperty: true })).join(), before = shown();
+    root.classList.add('is-full');
+    const full = box.offsetWidth * box.offsetHeight, after = shown();
+    root.classList.remove('is-full');
+    return same([wide - was, kept - wide, joined, full > usual, after, before.includes('#note-list')], [20, 0, true, true, before, true]);
+  });
   await check('the typewriter shows only the note, keeps the typing line, and has switches', async () => {
     const root = document.documentElement, button = $('#note-type'), set = (k, v) => $(`#settings [data-set=${k}] [value=${v}]`).click(), face = () => getComputedStyle(area).fontFamily;
     await seen('Other');

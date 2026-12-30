@@ -216,6 +216,7 @@ export const GUIDE = [
     text: `- Notes are plain Markdown files, and Obsidian opens the same files.
 - **Edit** shows the format while you write. **Read** shows the finished note.
 - Write **[[** and a name to link to a different note or a book.
+- Drag the line between the list and the note to change their widths.
 - The typewriter (key T) is a full-screen page with only your note.
 - **Clearer text** (key I) lets the AI write a part again. You see the changes first.
 - You can print a note, or save it as a PDF.
@@ -291,7 +292,7 @@ export const GUIDE = [
     note: '09 Settings and shortcuts',
     text: `- **Appearance**: Day, Sepia, or Night, and animations. The size of the text is in **Reading**.
 - **Side menu**: drag its edge to the left for icons only. Drag one more time to hide it. The key S does the same.
-- **Full screen** (key F) stays when you open a different page.
+- **Full screen** (key F) stays when you open a different page. In Notes, all the tools stay too.
 - **Obsidian** (key O) opens your vault. Settings, Apps has the steps.
 - **Open** and **Show in Finder** need the bridge. Double-click **Start Chez Moi** in the folder of the app to start it.`,
     pictures: [

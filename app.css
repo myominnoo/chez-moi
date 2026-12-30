@@ -151,12 +151,6 @@ small { font-size: 14px; color: var(--soft); }
 .columns { flex: 1; display: flex; min-height: 320px; overflow: auto hidden; border-radius: var(--r-panel); background: var(--card); box-shadow: 0 0 0 .5px var(--line); overscroll-behavior-x: contain; }
 .column { flex: none; width: var(--wide,250px); padding: 8px; overflow: hidden auto; overscroll-behavior: auto contain; }
 /* The line between two columns. The area for the pointer is wider than the line. */
-.grip { position: relative; z-index: 1; flex: none; width: 11px; margin: 0 -5px; cursor: col-resize; touch-action: none; }
-.grip::after { content: ""; position: absolute; inset: 0 5px; width: 1px; background: var(--line); transition: background .2s, box-shadow .2s; }
-.grip:is(:hover,:focus-visible)::after, .sizing .grip:active::after { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.grip:focus-visible { outline: none; }
-.sizing { cursor: col-resize; -webkit-user-select: none; user-select: none; }
-.sizing iframe { pointer-events: none; }
 .column>.note { margin: 8px 12px; }
 .entry { width: 100%; min-height: 38px; padding: 0 10px; justify-content: flex-start; border-radius: 10px; text-align: left; font-size: 14px; }
 /* The tools of the open folder, from the third level */

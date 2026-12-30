@@ -418,14 +418,13 @@ reader.addEventListener('counted', e => {
   if (book && reader.shown === book) shelf.patch(bookId, { count: e.detail });
 });
 addEventListener('resize', scale);
-if (!canFull()) $('#full').hidden = true;
-$('#full').onclick = fullscreen;
+const fulls = [$('#full'), $('#note-full')];
+for (const b of fulls) { b.hidden = !canFull(); b.onclick = fullscreen; }
 const drawFull = () => {
   const on = isFull();
   root.classList.toggle('is-full', on);
   const name = on ? 'Leave full screen' : 'Full screen';
-  $('#full').title = `${name} (F)`;
-  $('#full').setAttribute('aria-label', name);
+  for (const b of fulls) { b.title = `${name} (F)`; b.setAttribute('aria-label', name); }
 };
 onFull(drawFull);
 drawFull();
