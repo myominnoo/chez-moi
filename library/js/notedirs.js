@@ -1,4 +1,4 @@
-// The icon and the color of a folder with notes. The app selects them from the name, so there is nothing to set up.
+// The icon and the color of a folder with notes. The app selects them from the name. A person can select a different icon.
 import { nameOf, dirOf } from '../../core/disk.js';
 import { plain } from '../../core/folders.js';
 import { HUE } from '../../core/palette.js';
@@ -25,9 +25,14 @@ const PRESETS = [
 const HUES = [250, 150, 300, 35, 200, 340, 85, 180], other = name => HUES[[...name].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7) % HUES.length];
 const preset = path => { const name = plain(nameOf(path)).replace(/[_-]+/g, ' '); return PRESETS.find(p => p.words.test(name)); };
 // A folder without a preset has the color of the folder that it is in. Gives { icon, hue, gray }.
-export function faceOf(path) {
+export function usualFace(path) {
   const own = preset(path);
   if (own) return own;
   const over = dirOf(path);
-  return { icon: 'folder', ...over ? { hue: faceOf(over).hue, gray: faceOf(over).gray } : { hue: other(plain(path)) } };
+  return { icon: 'folder', ...over ? { hue: usualFace(over).hue, gray: usualFace(over).gray } : { hue: other(plain(path)) } };
+}
+// picked: { icon, hue } from the person. A color below 0 is gray.
+export function faceOf(path, picked = {}) {
+  const usual = usualFace(path);
+  return { icon: picked.icon || usual.icon, ...picked.hue == null ? { hue: usual.hue, gray: usual.gray } : { hue: Math.max(0, picked.hue), gray: picked.hue < 0 } };
 }

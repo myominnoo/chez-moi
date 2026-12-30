@@ -8,7 +8,8 @@ import { freshen, load, onDays, setReading } from './days.js';
 import { startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
 import { eatRecipe } from './food.js';
-import { drawRecipes, loadRecipes, onRecipes, startRecipes } from './recipes.js';
+import { drawRecipes, readyRecipes, startRecipes } from './recipepage.js';
+import { loadRecipes, onRecipes } from './recipes.js';
 import { drawReview, openReview, startReview } from './review.js';
 import { drawTimer } from './timer.js';
 let shown = day(), today = day();
@@ -43,6 +44,7 @@ export function drawTrackers(seconds) {
 export async function loadTrackers() {
   await load();
   await loadRecipes();
+  await readyRecipes();
   // A link in a note of the Library opens its day.
   const k = sessionStorage.homeDay;
   delete sessionStorage.homeDay;

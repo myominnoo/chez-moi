@@ -151,9 +151,11 @@ Use the **+** button, or drop the files on the page. The original files always s
 
 - [ ] There are three recipes. `Lentil soup` has the energy, the nutrients, and a link.
 - [ ] Open `Tomato pasta`. It has no energy. **(AI)** Ask for an estimate.
-- [ ] Change the number of servings, and save. The line `tags: soup` in `Lentil soup` stays in the file.
+- [ ] The app moved the three notes from `33 Recipes` to `Notes/Recipes`.
+- [ ] Change the number of servings with the buttons. The energy of one serving changes. The line `tags: soup` in `Lentil soup` stays in the file.
 - [ ] Add one serving of a recipe to today. It is in the Food tab.
-- [ ] Make a new recipe with N. Then delete it. It goes to the Archive, and you can undo this.
+- [ ] Add two links, and remove one of them.
+- [ ] Make a new recipe with N. Then archive it with the three dots, and undo this.
 
 ## 10. Settings and all pages
 

@@ -1406,7 +1406,13 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-list small { color: var(--soft); font-size: 13px; }
 #note-list [aria-current=true] { background: var(--fill); }
 /* The folders open and close. A line shows which rows are in a folder. */
-#note-list .dir>div { display: flex; align-items: center; }
+#note-list .dir>div { position: relative; display: flex; align-items: center; }
+/* The icon is a button of its own, above the button of the folder. */
+#note-list .sign { position: absolute; left: 28px; top: 0; min-width: 26px; padding: 0; }
+#note-list .sign:hover { background: var(--fill); }
+#note-list .dir>div:has(>.sign)>button:first-child>svg { margin-right: 25px; }
+#note-list form { flex: 1; min-width: 0; }
+#note-list form input { width: 100%; min-height: 32px; padding: 0 10px; border-radius: 10px; font-size: 15px; font-weight: 600; }
 #note-list .dir>div>button:first-child { flex: 1; min-width: 0; justify-content: flex-start; gap: 8px; padding: 0 10px 0 8px; border-radius: 10px; }
 #note-list .dir>div small { margin-left: auto; }
 #note-list .dir>div svg { flex: none; width: 16px; height: 16px; color: var(--soft); transition: rotate .4s var(--spring); }
@@ -1460,45 +1466,6 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-edit:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-area, #note-read { flex: 1; min-height: 0; width: 100%; overflow: auto; overscroll-behavior: contain; padding: 6px max(30px,100% - 790px) 40px 30px; font: 17px/var(--note-lines,1.65) var(--note,var(--serif)); letter-spacing: var(--note-letters,normal); word-spacing: var(--note-words,normal); }
-#note-area { position: relative; outline: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
-#note-area.empty::before { content: attr(data-placeholder); position: absolute; color: var(--soft); pointer-events: none; }
-/* The editor: a sign of Markdown (.m) shows only when the cursor touches its part (.on). */
-#note-area .m:not(.on, .on>.m, .line.on .m) { display: none; }
-#note-area .m { color: var(--soft); font-weight: 400; font-style: normal; }
-#note-area .h { padding-top: .5em; font-weight: 600; line-height: 1.35; }
-#note-area .line:first-child { padding-top: 0; }
-#note-area .h1 { font-size: 1.5em; }
-#note-area .h2 { font-size: 1.28em; }
-#note-area .h3 { font-size: 1.12em; }
-#note-area .item { padding-left: calc(1.4em*(1 + var(--deep,0))); text-indent: -1.4em; }
-#note-area .item>* { text-indent: 0; }
-#note-area .space { font-size: 0; }
-#note-area :is(.number,.dot) { position: relative; display: inline-block; min-width: 1.4em; color: var(--soft); }
-#note-area .dot { color: #0000; }
-#note-area .dot::before { content: "•"; position: absolute; left: .3em; color: var(--soft); }
-#note-area .box:not(.on) { display: inline-block; width: 18px; height: 18px; margin: -3px 9px 0 0; border: 1.5px solid var(--soft); border-radius: 5px; font-size: 0; vertical-align: middle; cursor: pointer; }
-#note-area .box:not(.on)[data-on=true] { border-color: var(--accent); background: var(--accent); }
-#note-area .box:not(.on)[data-on=true]::after { content: ""; display: block; width: 5px; height: 9px; margin: 1px 0 0 5px; border: solid var(--card); border-width: 0 2px 2px 0; rotate: 42deg; }
-#note-area .done { color: var(--soft); }
-#note-area .quote { padding-left: 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
-#note-area .call { font-weight: 600; }
-/* The part of the app in a note of the Journal. */
-#note-area .own { margin-inline: -12px; padding-inline: 12px; background: color-mix(in oklab,var(--accent) 7%,transparent); }
-#note-area .own.item { padding-left: calc(12px + 1.4em*(1 + var(--deep,0))); }
-#note-area .seam { min-height: 8px; font-size: 13px; color: var(--soft); }
-#note-area .seam.from { border-radius: 12px 12px 0 0; }
-#note-area .seam.to { border-radius: 0 0 12px 12px; }
-#note-area .rule:not(.on) { height: 1.65em; background: linear-gradient(var(--line),var(--line)) 50%/100% 1px no-repeat; }
-#note-area :is(.code,.front) { padding-inline: 18px; background: var(--fill); font: .86em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
-#note-area :is(.first,.front:first-child) { padding-top: 6px; border-radius: 14px 14px 0 0; }
-#note-area :is(.last,.front.edge:not(:first-child)) { padding-bottom: 6px; border-radius: 0 0 14px 14px; }
-#note-area .edge:not(.on) { min-height: 12px; }
-#note-area .row:not(.on) { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); border-bottom: 1px solid var(--line); font-size: .94em; }
-#note-area .row:not(.on) .cell { padding: 6px 10px; white-space: normal; }
-#note-area .top:not(.on) { font-weight: 600; background: var(--fill); border-radius: 10px 10px 0 0; }
-#note-area .dashes:not(.on) { display: none; }
-#note-area .go { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in oklab,var(--accent) 40%,transparent); text-underline-offset: 3px; }
-#note-area .go:not(.on) { cursor: pointer; }
 #note-read[hidden] { display: none; }
 #note-marks:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #note-marks .top { display: flex; align-items: center; gap: 4px; padding: 18px 24px 10px 30px; }

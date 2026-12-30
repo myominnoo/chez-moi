@@ -67,6 +67,7 @@
     <symbol id="i-ungroup" viewBox="0 0 24 24"><rect x="11" y="14" width="10" height="7" rx="2"/><rect x="3" y="3" width="10" height="7" rx="2"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
     <symbol id="i-notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
+    <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
   </defs>
 </svg>
 
@@ -95,9 +96,23 @@
   </section>
 
   <section id="recipes" hidden>
-    <div class="top"><h1>Recipes</h1><input id="recipe-find" type="search" placeholder="Find a recipe or an ingredient" aria-label="Find a recipe" autocomplete="off"><button class="solid" id="recipe-new" data-keys="N"><svg aria-hidden="true"><use href="#i-plus"/></svg>New recipe</button></div>
+    <div class="top"><h1>Recipes</h1><button class="solid" id="recipe-new" data-keys="N" aria-label="New recipe" title="New recipe (N)"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New recipe</span></button></div>
     <div id="recipe-none" class="soft" role="status"></div>
-    <ul id="recipe-list"></ul>
+    <div id="recipes-in" hidden>
+      <div id="recipe-side"><input id="recipe-find" type="search" placeholder="Find a recipe or an ingredient" aria-label="Find a recipe" autocomplete="off"><ul id="recipe-list"></ul><p id="recipe-miss" class="soft" role="status" hidden>No recipe has these words.</p></div>
+      <div id="recipe-main">
+        <p id="recipe-blank" class="soft">Select a recipe.</p>
+        <article id="recipe" aria-label="Recipe" hidden>
+          <div id="recipe-head"><button id="recipe-back" aria-label="Back to the list" title="Back to the list"><svg aria-hidden="true"><use href="#i-chevron-left"/></svg></button><input id="recipe-name" aria-label="Name of the recipe" maxlength="100" autocomplete="off" spellcheck="false"><span id="recipe-say" role="status"></span><button class="solid" id="recipe-eat"><svg aria-hidden="true"><use href="#i-plus"/></svg>Add to today</button><button id="recipe-more" aria-label="More" title="More"><svg aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div>
+          <div id="recipe-clash" role="alert" hidden></div>
+          <div id="recipe-facts">
+            <div id="recipe-web"><ul id="recipe-links" aria-label="Links"></ul><button id="recipe-plus" class="quiet"><svg aria-hidden="true"><use href="#i-plus"/></svg>Link</button><form id="recipe-link" novalidate hidden><input type="url" aria-label="Address of a web page or a video" placeholder="https://" autocomplete="off"><button class="solid">Add</button><button type="button" id="recipe-cancel" aria-label="Cancel" title="Cancel"><svg aria-hidden="true"><use href="#i-x"/></svg></button><p id="recipe-wrong" role="alert"></p></form></div>
+          </div>
+          <section class="recipe-energy" aria-labelledby="recipe-one"><div class="bar"><h3 id="recipe-one">One serving</h3><button class="quiet" id="recipe-ask"></button></div><p id="recipe-energy" role="status"></p><div id="recipe-macros"></div><p id="recipe-eaten" class="soft"></p></section>
+          <div id="recipe-text" role="textbox" aria-multiline="true" tabindex="0" aria-label="Ingredients and steps" data-placeholder="Write the ingredients and the steps." spellcheck="true"></div>
+        </article>
+      </div>
+    </div>
   </section>
   </div>
   <nav id="side-nav" class="g" aria-label="Main">

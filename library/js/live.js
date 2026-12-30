@@ -111,7 +111,8 @@ function build({ t, kind, more, own = '' }, picture) {
   return line;
 }
 
-// how: { picture(target, name) gives an element, follow(data, element) opens a link, check(line) changes a task }.
+// how: { picture(target, name) gives an element, follow(data, element) opens a link, check(line) changes a task,
+// scroller: the element that scrolls, if it is not the editor }.
 export function liveEditor(box, how) {
   let text = '', s = 0, e = 0, back = false, lines = [], starts = [0], open = [], past = [], next = [], last = { time: 0 }, composing = false, held = false;
   const lineAt = at => { let a = 0, b = starts.length - 1; while (a < b) { const m = a + b + 1 >> 1; if (starts[m] <= at) a = m; else b = m - 1; } return a; };
@@ -200,9 +201,9 @@ export function liveEditor(box, how) {
   }
   function show() {
     if (!focused()) return;
-    const r = rect(), b = box.getBoundingClientRect(), gap = 24;
-    if (r.top < b.top + gap) box.scrollTop -= b.top + gap - r.top;
-    else if (r.bottom > b.bottom - gap) box.scrollTop += r.bottom - b.bottom + gap;
+    const roll = how.scroller || box, r = rect(), b = roll.getBoundingClientRect(), gap = 24;
+    if (r.top < b.top + gap) roll.scrollTop -= b.top + gap - r.top;
+    else if (r.bottom > b.bottom - gap) roll.scrollTop += r.bottom - b.bottom + gap;
   }
 
   /* Changes */

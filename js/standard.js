@@ -9,7 +9,7 @@ export const FILE = 'Folder standard.md';
 // The most levels, with "02 Areas" as the first one.
 export const LEVELS = 6;
 // The fingerprints of the texts that earlier versions wrote. The app replaces the file only if the person did not change it.
-export const BEFORE = ['7c5cd2f8641cba9f2c70ae092429b337c0f0d2980d4a313962157256dd289426', '223999c5e8de904bdd55e47e44c0eb53e75fd7d1cf2ac4a53afdf600e3f9cd36', 'c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237', '886ece2843872412a78643ca365500a255acbb10c24148d1c7f4036a8c999d0b'];
+export const BEFORE = ['e1598c74a6c293f1f6d2074f43f0a51e94a99413e19cebf3ed493b8d4a008ca1', '7c5cd2f8641cba9f2c70ae092429b337c0f0d2980d4a313962157256dd289426', '223999c5e8de904bdd55e47e44c0eb53e75fd7d1cf2ac4a53afdf600e3f9cd36', 'c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237', '886ece2843872412a78643ca365500a255acbb10c24148d1c7f4036a8c999d0b'];
 // How each AI selects a folder. A file without the part "Sorting" gets these rules. last: the folders that are only for files without a specific subject.
 const SORTING = {
   rules: [
@@ -37,6 +37,7 @@ How to write a subject:
 - You can add a subject, or remove one. Use each number one time. The number 30 is for the Library.
 - If you remove a subject here, its folder and its files stay.
 - The Journal is not a subject. The app writes one note for each day in Notes / Journal, in the Library.
+- The page Recipes keeps its recipes in Notes / Recipes, in the Library. The subject 33 is for other files about food, for example a page of a cookbook.
 
 How to write a line:
 

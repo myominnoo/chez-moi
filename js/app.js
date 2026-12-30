@@ -24,7 +24,7 @@ import { drawBook, newNote, startDoing } from './doing.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
-import { drawRecipes } from './recipes.js';
+import { drawRecipes } from './recipepage.js';
 import { watch } from '../core/watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, needsHome, once, queued, trouble } from '../core/ui.js';

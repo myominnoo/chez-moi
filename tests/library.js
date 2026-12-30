@@ -347,7 +347,7 @@ async function ownNotes() {
   await check('each folder of notes has an icon and a color from its name', async () => {
     const { faceOf } = await import('/library/js/notedirs.js'), of = p => { const f = faceOf(p); return `${f.icon} ${f.hue}`; }, other = faceOf('subtest');
     await until(() => $('#note-list .dir .badge'), 'a folder');
-    return same([of('Health'), of('21 Health'), of('Work/Meetings'), of('Health/Tea'), other.icon, faceOf('subtest').hue === other.hue, $('#note-list .dir button').style.getPropertyValue('--h')], ['heart-pulse 15', 'heart-pulse 15', 'briefcase 250', 'folder 15', 'folder', true, '15']);
+    return same([of('Health'), of('21 Health'), of('Work/Meetings'), of('Health/Tea'), other.icon, faceOf('subtest').hue === other.hue, $('#note-list .dir .sign').style.getPropertyValue('--h')], ['heart-pulse 15', 'heart-pulse 15', 'briefcase 250', 'folder 15', 'folder', true, '15']);
   });
   await check('the subjects and the notes have rows of the same height', async () => {
     const tall = e => getComputedStyle(e).minHeight;
@@ -615,6 +615,23 @@ async function ownNotes() {
     await until(() => !$(`#note-list [data-note="${file}"]`), 'the archive');
     await seen('Other');
     return same([say, part.length, part[0].startsWith('<!-- chez-moi:start'), early, late, $('#note-written').hidden], ['Open the review', 5, true, false, true, true]);
+  });
+  await check('a person can select the icon of a folder, and change its name with a double click', async () => {
+    const at = d => $(`#note-list [data-path="${d}/"]>div`), sign = d => $('.sign use', at(d)).getAttribute('href'), name = async (d, v) => { $('button', at(d)).dispatchEvent(new MouseEvent('click', { detail: 2, bubbles: true })); await until(() => $('form', at(d)), 'the field'); input($('form input', at(d)), v); $('form', at(d)).requestSubmit(); };
+    await put('Notes/Trips/Old/Map.md', 'A map');
+    await put('Notes/Trip links.md', '[[03 Resources/30 Library/Notes/Trips/Old/Map]] and [[Map]]');
+    dispatchEvent(new Event('focus'));
+    await until(() => at('Trips'), 'the folder');
+    const usual = sign('Trips');
+    $('.sign', at('Trips')).click();
+    $$('.faces button').find(b => b.title === 'Photos').click();
+    await until(() => sign('Trips') === '#i-camera', 'the icon');
+    await name('Trips', 'Holidays 2026');
+    await until(() => at('Holidays 2026') && !at('Trips'), 'the new name');
+    await until(async () => (await body('Trip links.md')).includes('Holidays'), 'the links');
+    const links = await body('Trip links.md'), icon = sign('Holidays 2026'), moved = await body('Holidays 2026/Old/Map.md');
+    await seen('Other');
+    return same([usual, icon, moved, links, (await paths()).some(p => p.startsWith('Notes/Trips'))], ['#i-plane', '#i-camera', 'A map', '[[03 Resources/30 Library/Notes/Holidays 2026/Old/Map]] and [[Map]]', false]);
   });
   await check('a note moves to a folder, and Archive can be undone', async () => {
     await seen('Other');

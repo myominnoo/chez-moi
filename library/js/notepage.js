@@ -1,9 +1,12 @@
 // The page Notes: the list of the notes, and one open note with its editor and its Read view. The list also has the highlights of the books.
 import { $, $$, count, el, icon } from '../../core/dom.js';
-import { faceOf } from './notedirs.js';
+import { faceOf, usualFace } from './notedirs.js';
+import { iconList, keepFaces, pickFace, readFaces, setFace } from '../../core/faces.js';
+import { homeFolder } from '../../core/folders.js';
 import { dirOf, fold, join, nameOf } from '../../core/disk.js';
 import { enter } from '../../core/frame.js';
 import { grip } from '../../core/grip.js';
+import { GUIDE_DIR } from '../../core/guide.js';
 import { visit } from '../../core/full.js';
 import { noteLink } from '../../core/obsidian.js';
 import { mod, named } from '../../core/shortcuts.js';
@@ -19,7 +22,7 @@ import { clean, initNotebook, titleOf } from './notebook.js';
 import { initTypewriter } from './typewriter.js';
 import { vault } from './vault.js';
 import { watch } from '../../core/watch.js';
-import { DAY, inPart, JOURNAL, kindOf, label, START } from '../../core/written.js';
+import { DAY, inPart, JOURNAL, kindOf, label, RECIPES, START } from '../../core/written.js';
 const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut', WIDTH = 'chezMoiNotesList';
 // Each tool: the icon, the name, the keys, and what it does. null is a space between two groups.
 const TOOLS = [
@@ -209,13 +212,14 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   // The review of a day is on Home.
   const review = k => void flush().then(() => { sessionStorage.homeDay = k; visit('../'); });
+  const recipe = path => void flush().then(() => { sessionStorage.recipeGo = path; visit('../#recipes'); });
   // The label of a note that the app writes. kind: what the app does with the open note.
   function tell() {
     const box = $('#note-written'), kind = kindOf(cur.path, area.value), k = titleOf(cur.path);
     if (kind === cur.kind) return;
     cur.kind = kind;
     box.hidden = !kind;
-    box.replaceChildren(...kind ? [label(kind, kind === 'day' && (() => review(k)))] : []);
+    box.replaceChildren(...kind ? [label(kind, { day: () => review(k), recipe: () => recipe(cur.path) }[kind])] : []);
   }
   // The app writes its part of the Journal again, so it tells the person one time what occurs with a change there.
   function warn() {
@@ -526,6 +530,49 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     }
     return [li];
   }
+  /* The icons and the names of the folders. Folders uses the same icons. */
+  let faces = {};
+  const loadFaces = async () => { const h = await homeFolder(); if (h && await folder.access() === 'granted') { faces = await readFaces(h); draw(); } };
+  const pickIcon = (b, d) => {
+    const usual = usualFace(d).icon, at = book.full(d);
+    pickFace(b, `Icon of ${nameOf(d)}`, iconList(faceOf(d, faces[at]).icon), icon => homeFolder().then(h => setFace(h, at, { icon: icon === usual ? null : icon })).then(all => { faces = all; draw(); $(`#note-list [data-path="${CSS.escape(`${d}/`)}"] .sign`)?.focus(); }).catch(trouble));
+  };
+  // The app finds these folders by their names.
+  const FIXED = [JOURNAL, RECIPES, GUIDE_DIR];
+  function nameDir(d) {
+    if (FIXED.includes(d)) return toast(`Chez Moi finds “${d}” by its name, so this name stays.`);
+    const head = $(`#note-list [data-path="${CSS.escape(`${d}/`)}"]>div`), old = [...head.childNodes], form = el('form'), field = Object.assign(el('input'), { value: nameOf(d), maxLength: 120, autocomplete: 'off', spellcheck: false });
+    let open = true;
+    const end = focus => { if (!open) return; open = false; form.replaceWith(...old); if (focus) old[0].focus(); };
+    field.setAttribute('aria-label', 'New name of the folder');
+    form.append(field);
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const name = clean(field.value);
+      if (!name) return toast('Write a name for the folder.');
+      end(true);
+      if (name !== nameOf(d)) moveDir(d, name).catch(trouble);
+    };
+    field.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); end(true); } };
+    field.onblur = () => end(false);
+    head.replaceChildren(form);
+    field.focus();
+    field.select();
+  }
+  async function moveDir(d, name) {
+    if (!await flush()) return;
+    // The icon goes first, so the folder always shows it.
+    faces = await keepFaces(await homeFolder(), [{ path: book.full(d), at: book.full(join(dirOf(d), name)) }]);
+    const to = await book.renameDir(d, name), now = p => p === d || p.startsWith(`${d}/`) ? to + p.slice(d.length) : p;
+    if (cur) { const path = now(cur.path); if (path !== cur.path) Object.assign(cur, { path, dir: dirOf(path) }); }
+    const was = [...shut];
+    shut.clear();
+    was.forEach(p => shut.add(now(p)));
+    keepShut();
+    if (cur) { await outside(); below(); }
+    draw();
+    toast(`The new name is “${name}”.`, { label: 'Undo', run: () => moveDir(to, nameOf(d)).catch(trouble) });
+  }
   const toggleDir = (d, path) => { if (!shut.delete(d)) shut.add(d); keepShut(); draw(); $(`#note-list [data-path="${CSS.escape(path)}"] button`)?.focus(); };
   async function dropDir(d) {
     if (d === JOURNAL && !await sure({ title: 'Archive the Journal?', text: 'Chez Moi writes one note for each day in this folder. It makes the folder again when a review changes.', yes: 'Archive' })) return;
@@ -540,11 +587,18 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   // The folders come first, then the notes. A closed folder makes no rows.
   function level(base, list, dirs) {
     const under = dirs.filter(d => dirOf(d) === base).map(d => {
-      const li = el('li', 'dir'), head = el('div'), b = el('button'), plus = el('button', 'plus'), inside = list.filter(n => n.dir === d || n.dir.startsWith(`${d}/`)), isOpen = !shut.has(d);
+      const li = el('li', 'dir'), head = el('div'), b = el('button'), face = el('button', 'sign'), plus = el('button', 'plus'), inside = list.filter(n => n.dir === d || n.dir.startsWith(`${d}/`)), isOpen = !shut.has(d);
       li.dataset.path = `${d}/`;
-      b.append(sign('chevron-right'), badge(b, faceOf(d)), el('b', '', nameOf(d)), el('small', '', inside.length || ''));
+      b.append(sign('chevron-right'), el('b', '', nameOf(d)), el('small', '', inside.length || ''));
       b.setAttribute('aria-expanded', isOpen);
-      b.onclick = () => toggleDir(d, `${d}/`);
+      b.title = `${nameOf(d)}. Double-click to change the name (F2)`;
+      // The first click opens or closes the folder, so a double click puts it back.
+      b.onclick = e => { if (e.detail < 3) toggleDir(d, `${d}/`); if (e.detail === 2) nameDir(d); };
+      b.onkeydown = e => { if (e.key === 'F2') { e.preventDefault(); nameDir(d); } };
+      face.append(badge(face, faceOf(d, faces[book.full(d)])));
+      face.title = 'Change the icon';
+      face.setAttribute('aria-label', `Change the icon of ${nameOf(d)}`);
+      face.onclick = () => pickIcon(face, d);
       plus.append(sign('file-plus'));
       plus.title = `New note in ${nameOf(d)}`;
       plus.setAttribute('aria-label', plus.title);
@@ -554,7 +608,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
       bin.title = `Delete ${nameOf(d)}. It goes to the Archive.`;
       bin.setAttribute('aria-label', bin.title);
       bin.onclick = () => { bin.disabled = true; dropDir(d).catch(trouble).finally(() => { bin.disabled = false; }); };
-      head.append(b, plus, bin);
+      head.append(b, face, plus, bin);
       li.append(head);
       if (isOpen) { const ul = el('ul'); ul.append(...level(d, inside, dirs)); if (ul.firstChild) li.append(ul); }
       return li;
@@ -565,7 +619,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     if (!on()) return;
     const all = book.all(), dirs = book.dirs(), words = wordsOf(q), list = (q ? all.filter(n => has(n, words)) : [...all]).sort((a, b) => natural(a.title, b.title));
     const found = marked.map(m => ({ ...m, notes: m.notes.filter(n => words.every(w => fold(`${m.title} ${n.quote} ${n.note || ''}`).includes(w))) })).filter(m => m.notes.length).sort((a, b) => natural(a.title, b.title));
-    const face = JSON.stringify([list.map(n => [n.path, n.title]), found.map(m => [m.id, m.title]), !q && dirs, [...shut], !!q]);
+    const face = JSON.stringify([list.map(n => [n.path, n.title]), found.map(m => [m.id, m.title]), !q && dirs, [...shut], !!q, faces]);
     if (face !== drawn) {
       drawn = face;
       flip($('#note-list'), 'path', () => $('#note-list').replaceChildren(...q ? list.map(noteRow) : level('', list, dirs), ...bookRows(found)));
@@ -580,7 +634,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   const loadMarks = () => marks().then(list => { marked = list; draw(); });
   $('#note-list').onkeydown = e => {
     if (mod(e) || e.shiftKey || e.altKey) return;
-    const all = $$('#note-list button:not(.plus)'), at = all.indexOf(e.target.closest('button')), b = all[at], isOpen = b?.getAttribute('aria-expanded');
+    const all = $$('#note-list button:not(.plus,.sign)'), at = all.indexOf(e.target.closest('button')), b = all[at], isOpen = b?.getAttribute('aria-expanded');
     const act = { ArrowDown: () => all[at + 1]?.focus(), ArrowUp: () => all[at - 1]?.focus(), ArrowRight: () => isOpen === 'false' ? b.click() : isOpen && all[at + 1]?.focus(), ArrowLeft: () => isOpen === 'true' ? b.click() : b.closest('ul').closest('.dir')?.querySelector('button').focus() }[e.key];
     if (at < 0 || !act) return;
     e.preventDefault();
@@ -683,7 +737,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     listen().catch(console.warn);
     if (first) { enter($('#note-side'), $('#note-main')); await refresh(); }
   }
-  const refresh = async () => { try { await book.refresh(); await outside(); } catch (e) { trouble(e); } };
+  const refresh = async () => { loadFaces().catch(console.warn); try { await book.refresh(); await outside(); } catch (e) { trouble(e); } };
   // The browser reports a change of a different app. A browser without this function looks again after some seconds.
   let live = null, watched = null;
   const again = () => { if (on() && page.offsetParent) refresh(); };

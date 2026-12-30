@@ -10,7 +10,8 @@ import { ai } from './ai.js';
 import { all, bestOf, change, eaten, energy, kcal, litersOf, meals, newId, now, of, rangeOf } from './days.js';
 import { home } from './home.js';
 import { analyse, nutrients, panel, permitFood } from './nutrition.js';
-import { openRecipe, recipeOf, recipes, serving } from './recipes.js';
+import { openRecipe } from './recipepage.js';
+import { addRecipe, recipeOf, recipes, serving } from './recipes.js';
 import { suggester } from './suggest.js';
 export { answer } from './nutrition.js';
 const PHOTOS = '.chez-moi/photos', KEEP = 1280, SEND = 768, MOST = 3, urls = new Map(), jobs = new Map();
@@ -239,13 +240,14 @@ export function food(box, k) {
     return t;
   }
   // A meal can have one recipe. A meal can also become a new recipe.
+  const make = (r, link) => addRecipe(r).then(got => { link(got); toast(`The recipe “${got.name}” is in Recipes.`, { label: 'Open', run: () => openRecipe(got) }); }).catch(trouble);
   function choose(anchor, m) {
     const at = recipeOf(m.recipe), link = r => edit(m.id, x => { x.recipe = { id: r.id, name: r.name }; });
     menu(anchor, {
       label: 'Recipe',
       options: [...at ? [{ value: 'open', icon: 'book-open', name: `Open ${at.name}` }] : [], ...m.recipe ? [{ value: 'none', icon: 'x', name: 'Remove the link' }] : [], { value: 'new', icon: 'plus', name: 'New recipe from this meal' }, ...recipes().filter(r => r !== at).slice(0, 40).map(r => ({ value: r, name: r.name }))],
       onPick: v => v === 'open' ? openRecipe(at) : v === 'none' ? edit(m.id, x => { delete x.recipe; })
-        : v === 'new' ? openRecipe({ name: m.name || m.items.map(i => i.name).join(', ').slice(0, 80), body: `## Ingredients\n\n${m.items.map(i => `- ${[i.portion, i.name].filter(Boolean).join(' ')}`).join('\n')}\n\n## Steps\n\n1. `, low: energy(m.items)?.[0], high: energy(m.items)?.[1], best: energy(m.items)?.[2], n: nutrients(m.items) }, link) : link(v),
+        : v === 'new' ? make({ name: m.name || m.items.map(i => i.name).join(', ').slice(0, 80), body: `## Ingredients\n\n${m.items.map(i => `- ${[i.portion, i.name].filter(Boolean).join(' ')}`).join('\n')}\n\n## Steps\n\n1. `, low: energy(m.items)?.[0], high: energy(m.items)?.[1], best: energy(m.items)?.[2], n: nutrients(m.items) }, link) : link(v),
     });
   }
   function meal(m) {

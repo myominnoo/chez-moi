@@ -83,6 +83,33 @@ export function initNotebook({ folder, changed }) {
       return path;
     });
   }
+  // A folder with all its files. A web app cannot move a folder, so carry() moves it file by file.
+  // Then it removes the empty folders. The browser refuses to remove a folder that has something in it.
+  async function parcel(home, path) {
+    const files = [], subs = [''], again = async () => { await reading?.catch(() => {}); await refresh(); };
+    async function walk(d, base) {
+      for await (const h of d.values()) if (h.kind === 'file') files.push(base + h.name); else { subs.push(base + h.name); await walk(h, `${base}${h.name}/`); }
+    }
+    async function clear(path) {
+      for (const s of [...subs].reverse()) { const p = join(path, s); await (await dirAt(home, dirOf(p)).catch(() => null))?.removeEntry(nameOf(p)).catch(() => {}); }
+    }
+    // If one file cannot move, the files before it go back.
+    async function carry(from, to) {
+      const done = [];
+      try {
+        for (const s of subs) await dirAt(home, join(to, s), true);
+        for (const p of files) { await move(home, join(from, p), join(to, p)); done.push(p); }
+      } catch (e) {
+        for (const p of done) await move(home, join(to, p), join(from, p)).catch(console.warn);
+        await clear(to);
+        throw e;
+      } finally { await again(); }
+      await clear(from);
+      await again();
+    }
+    await walk(await dirAt(home, path), '');
+    return { files, carry };
+  }
   return {
     refresh, resolve, create, all, full, nameFor,
     // All the folders, also a folder that has only folders.
@@ -134,6 +161,21 @@ export function initNotebook({ folder, changed }) {
       tell();
       return { path: to, links: n };
     }),
+    // A new name for a folder. The links that have the path of the folder change too.
+    renameDir: (dir, name) => lock(async () => {
+      const home = await homeFolder(), to = join(dirOf(dir), name), same = fold(to) === fold(dir);
+      if (!same && await taken(home, full(to))) throw Object.assign(new Error(`A folder with the name “${name}” is already there.`), { plain: true });
+      const deep = t => t.includes('/'), now = path => path.startsWith(`${dir}/`) ? to + path.slice(dir.length) : path, hits = new Map();
+      for (const n of list) for (const t of n.links.filter(deep)) { const at = resolve(t, n.path)?.note?.path; if (at?.startsWith(`${dir}/`)) hits.set(`${n.path}\n${t}`, now(at)); }
+      const jobs = list.filter(n => n.links.some(t => hits.has(`${n.path}\n${t}`))).map(n => ({ note: n, path: now(n.path) })), { carry } = await parcel(home, full(dir));
+      // If only the capital letters change, the disk finds this same folder. Thus use a temporary name first.
+      const spare = same && await free(home, full(`${dir} (moving)`), undefined, true);
+      if (spare) await carry(full(dir), spare);
+      await carry(spare || full(dir), full(to));
+      await correct(jobs, (t, note) => { const at = hits.get(`${note.path}\n${t}`); return at && (MD.test(t) ? full(at) : full(at).replace(MD, '')); });
+      tell();
+      return to;
+    }),
     addDir: dir => lock(async () => { await dirAt(root(), at(dir), true); dirs = [...new Set([...dirs, dir])].sort(); tell(); }),
     // Moves the note to the Archive. Gives a function that moves it back.
     archive: path => lock(async () => {
@@ -143,34 +185,9 @@ export function initNotebook({ folder, changed }) {
       tell();
       return () => lock(async () => { const again = await free(home, from); await move(home, to, again); await refresh(); return again.slice(full('').length + 1); });
     }),
-    // Moves a folder with all its files to the Archive. A web app cannot move a folder, so it moves file by file.
-    // Then it removes the empty folders. The browser refuses to remove a folder that has something in it.
-    // Gives { count: the number of notes, undo }.
+    // Moves a folder with all its files to the Archive. Gives { count: the number of notes, undo }.
     archiveDir: dir => lock(async () => {
-      const home = await homeFolder(), files = [], subs = [''];
-      async function walk(d, base) {
-        for await (const h of d.values()) if (h.kind === 'file') files.push(base + h.name); else { subs.push(base + h.name); await walk(h, `${base}${h.name}/`); }
-      }
-      // If one file cannot move, the files before it go back.
-      async function carry(from, to) {
-        const done = [];
-        try {
-          for (const s of subs) await dirAt(home, join(to, s), true);
-          for (const p of files) { await move(home, join(from, p), join(to, p)); done.push(p); }
-        } catch (e) {
-          for (const p of done) await move(home, join(to, p), join(from, p)).catch(console.warn);
-          await clear(to);
-          throw e;
-        } finally { await again(); }
-        await clear(from);
-        await again();
-      }
-      async function clear(path) {
-        for (const s of [...subs].reverse()) { const p = join(path, s); await (await dirAt(home, dirOf(p)).catch(() => null))?.removeEntry(nameOf(p)).catch(() => {}); }
-      }
-      const again = async () => { await reading?.catch(() => {}); await refresh(); };
-      const from = full(dir);
-      await walk(await dirAt(home, from), '');
+      const home = await homeFolder(), from = full(dir), { files, carry } = await parcel(home, from);
       const to = await free(home, join(where.archive || '99 Archive', NOTES, dir), undefined, true), count = files.filter(p => MD.test(p)).length;
       await carry(from, to);
       return { count, undo: () => lock(async () => carry(to, await free(home, from, undefined, true))) };

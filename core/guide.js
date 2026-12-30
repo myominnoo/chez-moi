@@ -221,6 +221,7 @@ export const GUIDE = [
 - **Ask AI** (key I) answers a question about the note, or about the part that you selected. You can add the answer to the note.
 - The three buttons above the question field suggest a clearer text. You see the changes first.
 - You can print a note, or save it as a PDF.
+- Select the icon of a folder to change it. Double-click a folder to change its name.
 - The folder **Journal** in Notes has one note for each day. The app writes the part with a background, and your own text in the note stays.
 - A label at the top of a note tells that the app writes it or reads it, and what a change does.`,
     pictures: [
@@ -251,21 +252,19 @@ export const GUIDE = [
   {
     name: 'Recipes',
     note: '07 Recipes',
-    text: `- Each recipe is a note in Resources, with its links, servings, and nutrients.
-- Select **New recipe** (key N) to write one. You can edit each recipe, or delete it to the Archive.
-- One click adds a serving to the food of today. The Food tab also suggests recipes while you type.`,
+    text: `- Each recipe is a note in **Notes / Recipes**, so you see it in Notes and in Obsidian too.
+- The names are at the left, and the open recipe is at the right. The app saves each change itself.
+- Select **New recipe** (key N) to write one. The three dots move a recipe to the Archive.
+- **Servings** is the number of portions that the full recipe makes. If you change it, the energy of one serving changes, and the ingredients stay the same.
+- **Add to today** puts one serving in the food of today. The Food tab also suggests recipes while you type.`,
     pictures: [
-      ['recipes', 'The recipes', [
-        'Make a new recipe.',
-        'Select the name to read the recipe or to change it.',
-        'The energy and the nutrients of one serving.',
+      ['recipes', 'The page Recipes', [
+        'The names of the recipes, with a search.',
+        'The number of servings.',
+        'Each link is separate. The button adds one more.',
+        'The energy and the nutrients of one serving. The AI estimates them.',
+        'Write the ingredients and the steps, as in Notes.',
         'Add one serving to the food of today.',
-      ]],
-      ['recipe', 'One recipe', [
-        'The name, and the number of servings.',
-        'Links to web pages or videos.',
-        'The ingredients and the steps.',
-        'The AI estimates the energy of one serving.',
       ]],
     ],
   },
