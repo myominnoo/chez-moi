@@ -24,6 +24,20 @@ export function sentences(text, lang) {
   return out;
 }
 
+// True when a point is in one of the rectangles, or nearer than slop.
+export const near = (rects, x, y, slop) =>
+  rects.some(r => x >= r.left - slop && x <= r.right + slop && y >= r.top - slop && y <= r.bottom + slop);
+// Paints the highlights of a window: the colors, the lines below the notes, and the active passage above them.
+export function paint(win, marks, active, range) {
+  const reg = win.CSS.highlights, put = (name, list, level) => {
+    const rs = list.map(range).filter(Boolean);
+    if (rs.length) reg.set(name, Object.assign(new win.Highlight(...rs), { priority: level }));
+  };
+  reg.clear();
+  for (const c of COLORS) put('q-' + c, marks.filter(m => m.color === c && !(active && m.id === active.id)), 0);
+  put('q-note', marks.filter(m => m.note), 1);
+  if (active) put('q-active', [active], 2);
+}
 // The characters s to e of the text in an element, as a range. Without so many characters, it is null.
 export function rangeIn(root, s, e) {
   const doc = root.ownerDocument, w = doc.createTreeWalker(root, 4), r = doc.createRange();
@@ -382,9 +396,7 @@ export class Reader extends Turner {
     return { i: this.index, s, e, quote: t.slice(s, e).replace(/\s+/g, ' ') };
   }
   touches(s, e, x, y, slop) {
-    return [...(this.range(s, e)?.getClientRects() || [])].some(
-      r => x >= r.left - slop && x <= r.right + slop && y >= r.top - slop && y <= r.bottom + slop
-    );
+    return near([...(this.range(s, e)?.getClientRects() || [])], x, y, slop);
   }
   block(node) {
     let el = node.nodeType === 1 ? node : node.parentElement;
@@ -431,20 +443,9 @@ export class Reader extends Turner {
     this.tint(c.frame, c.flow);
   }
   tint(frame, flow) {
-    const { active } = this, win = frame.contentWindow, reg = win.CSS?.highlights;
-    if (!reg) return;
-    reg.clear();
-    const paint = (name, list, level) => {
-      const rs = list.map(m => this.range(m.s, m.e, flow)).filter(Boolean);
-      if (rs.length) {
-        const h = new win.Highlight(...rs);
-        h.priority = level;
-        reg.set(name, h);
-      }
-    };
-    for (const c of COLORS) paint('q-' + c, this.marks.filter(m => m.color === c), 0);
-    paint('q-note', this.marks.filter(m => m.note), 1);
-    if (active?.i === this.index) paint('q-active', [active], 2);
+    const { active } = this, win = frame.contentWindow;
+    if (!win.CSS?.highlights) return;
+    paint(win, this.marks, active?.i === this.index && active, m => this.range(m.s, m.e, flow));
   }
   shows(i) { return i === this.index; }
   // Where a passage sits on the visible page, in window coordinates.

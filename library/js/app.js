@@ -6,6 +6,7 @@ import * as store from './store.js';
 import * as shelf from './shelf.js';
 import * as prefs from '../../core/prefs.js';
 import { flush } from './vault.js';
+import { mark as fingerprint } from '../../core/disk.js';
 import { initFolder } from './folder.js';
 import { initLibrary } from './library.js';
 import { initNotes } from './annotate.js';
@@ -824,8 +825,7 @@ async function addFiles(files, { here, show } = {}) {
   for (const f of files) {
     try {
       const b = await open(f);
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()));
-      const id = [...hash.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('');
+      const id = await fingerprint(f);
       if (await store.get(id)) await store.patch(id, { name: f.name });
       else await store.add({
         id,

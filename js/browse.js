@@ -11,7 +11,7 @@ import { button, trouble } from '../core/ui.js';
 import { dirTools, dress, hasTools } from './dirtools.js';
 import { bookPath, fixed, hidden, history, inHidden, home, isBundle, shelfPath, isProject, loose, OWN, TOP } from './home.js';
 import { isStored } from '../library/js/root.js';
-import { isPicture, render } from '../library/js/markdown.js';
+import { image, isPicture, render } from '../library/js/markdown.js';
 import { options } from '../core/options.js';
 const MOST = 1000, TEXT = 100000;
 const KINDS = [
@@ -22,6 +22,8 @@ const KINDS = [
 const kindOf = name => KINDS.find(([, test]) => test.test(name))?.[0] || '';
 const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(2)} GB`;
 
+// The path of each folder from the top to this one.
+const chainOf = path => path.split('/').filter(Boolean).reduce((all, name) => [...all, join(all.at(-1), name)], ['']);
 const TYPE = 'text/x-chez-moi', WAIT = 800, WIDE = 250, LEAST = 140, WIDEST = 720, STEP = 20;
 
 // tools: { noteLink(path): a link to Obsidian, or '', move(path, dir), edit(path, now), undo(ids), inbox(paths) }
@@ -143,7 +145,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
   const last = () => strip.scrollTo({ left: strip.scrollWidth, behavior: smooth() });
   // Keeps the columns that stay, so only a new column has motion.
   async function open(path) {
-    const mine = ++job, chain = path.split('/').filter(Boolean).reduce((all, name) => [...all, join(all.at(-1), name)], ['']), cols = [];
+    const mine = ++job, chain = chainOf(path), cols = [];
     for (const p of chain) {
       const list = await entries(p);
       if (mine !== job) return;
@@ -183,9 +185,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
       picture(src, name) {
         const to = linked(src, dir), lost = () => el('span', 'soft', `Picture not found: ${src}`);
         if (!to || !isPicture(to)) return lost();
-        const i = el('img');
-        i.alt = name && !/^\d+(x\d+)?$/.test(name) ? name : nameOf(src);
-        if (/^\d+/.test(name)) i.width = parseInt(name);
+        const i = image(src, name);
         fileAt(home.handle, to).then(h => h.getFile()).then(f => { if (page.isConnected) i.src = keep(f); }).catch(() => i.replaceWith(lost()));
         return i;
       },
@@ -288,7 +288,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
   // Draws only the columns that changed, so the scroll, the focus, and the preview stay. Gives true when the place is different,
   // and then the columns must open again.
   async function same() {
-    const cols = columns(), side = cols.at(-1)?.matches('.preview') ? cols.pop() : null, chain = at.split('/').filter(Boolean).reduce((all, name) => [...all, join(all.at(-1), name)], ['']);
+    const cols = columns(), side = cols.at(-1)?.matches('.preview') ? cols.pop() : null, chain = chainOf(at);
     if (!cols.length || cols.map(c => c.dataset.path).join('\n') !== chain.join('\n') || (side?.dataset.path || '') !== file) return true;
     const mine = job, lists = [];
     for (const p of chain) lists.push(await entries(p));

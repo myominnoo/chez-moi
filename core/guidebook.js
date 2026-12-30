@@ -1,6 +1,6 @@
 // Writes the guide as notes with pictures in Notes, so Obsidian and Folders show it also. The app writes only over its own text and its own
 // pictures. A note that the person changed stays, and a note that the person removed does not come back by itself.
-import { dirAt, find, free, join, mark, move, readJSON, taken, write } from './disk.js';
+import { find, free, join, mark, move, readJSON, taken, write } from './disk.js';
 import { GUIDE, GUIDE_DIR, guideNote } from './guide.js';
 import { PICTURES } from './pictures.js';
 const SAVED = '.chez-moi/guide.json', OLD = 'Chez Moi guide.md';

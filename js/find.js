@@ -2,7 +2,7 @@
 import { $, count, el, icon as sign } from '../core/dom.js';
 import { dirOf, nameOf } from '../core/disk.js';
 import { partOf } from '../core/folders.js';
-import { closable, button, line, trouble } from '../core/ui.js';
+import { closable, button, line } from '../core/ui.js';
 import { changeList } from '../core/changes.js';
 import * as disk from './home.js';
 import { home } from './home.js';

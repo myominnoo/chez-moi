@@ -1,7 +1,7 @@
 // Shows a PDF's pages as they were designed: one or two at a time, fitted to the window or zoomed in.
 // Offers the same methods and events as Reader, so notes, Ask AI and the slider work the same way on both.
 import { el } from '../../core/dom.js';
-import { COLORS, rangeIn, sentences } from './reader.js';
+import { near, paint, rangeIn, sentences } from './reader.js';
 import { textLayer, tidy } from './pdf.js';
 import { calm, GLIDE } from '../../lib/shared-ui/js/index.js';
 import { Fold, sheet, Turner } from './turn.js';
@@ -609,9 +609,7 @@ export class Pages extends Turner {
     return [...(this.range(l, s, e)?.getClientRects() || [])].filter(r => r.width > .5 && r.height > .5);
   }
   touches(l, s, e, x, y, slop) {
-    return this.rects(l, s, e).some(
-      r => x >= r.left - slop && x <= r.right + slop && y >= r.top - slop && y <= r.bottom + slop
-    );
+    return near(this.rects(l, s, e), x, y, slop);
   }
   trim(l, s, e) {
     while (s < e && /\s/.test(l.text[s])) s++;
@@ -644,24 +642,8 @@ export class Pages extends Turner {
   setMarks(marks, active) {
     this.every = marks;
     this.marks = marks.filter(m => this.shows(m.i));
-    const reg = CSS.highlights;
-    if (!reg || !this.flow) return;
-    reg.clear();
-    const paint = (name, list, level) => {
-      const rs = list.map(m => this.range(this.at(m.i), m.s, m.e)).filter(Boolean);
-      if (rs.length) {
-        const h = new Highlight(...rs);
-        h.priority = level;
-        reg.set(name, h);
-      }
-    };
-    for (const c of COLORS) paint(
-      'q-' + c,
-      this.marks.filter(m => m.color === c && !(active && m.id === active.id)),
-      0
-    );
-    paint('q-note', this.marks.filter(m => m.note), 1);
-    if (active && this.shows(active.i)) paint('q-active', [active], 2);
+    if (!CSS.highlights || !this.flow) return;
+    paint(window, this.marks, active && this.shows(active.i) && active, m => this.range(this.at(m.i), m.s, m.e));
   }
   // Where a passage sits, in window coordinates, as if the page had finished sliding.
   spot(s, e, i) {
@@ -707,10 +689,7 @@ export class Pages extends Turner {
     else this.emit('middle');
   }
   under(x, y) {
-    return this.leaves.find(l => {
-      const r = l.box.getBoundingClientRect();
-      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-    });
+    return this.leaves.find(l => near([l.box.getBoundingClientRect()], x, y, 0));
   }
   bind() {
     const { box } = this, free = () => document.getSelection().isCollapsed;

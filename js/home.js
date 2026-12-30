@@ -240,6 +240,8 @@ async function log(change) {
   const batches = (await readJSON(home.handle, LOG))?.batches || [];
   await write(home.handle, LOG, JSON.stringify({ version: 1, batches: change(batches).slice(-KEEP) }, null, 1));
 }
+// Keeps only the moves that were possible in one change of the history.
+const cut = (id, moves) => log(b => b.flatMap(x => x.id !== id ? [x] : moves.length ? [{ ...x, moves }] : []));
 const inLibrary = path => !!home.dirs.library && `${path}/`.startsWith(`${home.dirs.library}/`);
 // The place for one item in the home folder, or '' when its folder is not there. item: { name, folder, books }.
 export function target(item, r) {
@@ -286,7 +288,7 @@ export const add = (rows, { keep = false, progress } = {}) => alone(async () => 
     }
     progress?.(done.length, jobs.length);
   }
-  if (!keep && done.length < jobs.length) await log(b => b.flatMap(x => x.id !== id ? [x] : done.length ? [{ ...x, moves: moves(done) }] : []));
+  if (!keep && done.length < jobs.length) await cut(id, moves(done));
   const has = a => done.some(j => j.item === a.item), all = a => jobs.every(j => j.item !== a.item || done.includes(j));
   // An item with a failed file stays in the list only if none of its files are there. Thus a second try does not make a second copy.
   for (const a of added) if (has(a) || all(a)) gone.add(a.item.path);
@@ -332,7 +334,7 @@ export const apply = rows => alone(async () => {
     console.warn(j.from, j.to, e);
     failed.push({ path: j.from, error: e.message });
   }
-  if (done.length < jobs.length) await log(b => b.flatMap(x => x.id !== id ? [x] : done.length ? [{ ...x, moves: moves(done) }] : []));
+  if (done.length < jobs.length) await cut(id, moves(done));
   // Folders without files have nothing to move, so the app makes them in the new place.
   for (const b of bare) await dirAt(home.handle, b.to, true);
   const items = new Set([...done, ...bare].map(j => j.item));

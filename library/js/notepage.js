@@ -11,7 +11,7 @@ import { button, trouble as report } from '../../core/ui.js';
 import { needFolder } from './need.js';
 import { flip, menu, place } from '../../lib/shared-ui/js/index.js';
 import { liveEditor } from './live.js';
-import { render, toggle } from './markdown.js';
+import { image, render, toggle } from './markdown.js';
 import { htmlOf } from './rich.js';
 import { printNote } from './print.js';
 import { clean, initNotebook, titleOf } from './notebook.js';
@@ -42,16 +42,21 @@ function around(a, left, right = left) {
   a.setSelectionRange(s + left.length, e + left.length);
 }
 const SIGNS = /^(#{1,6}\s+|[-*+] (\[[ xX]\] )?|\d+[.)] |> ?)/;
+// The full lines of the selection.
+function span({ selectionStart: s, selectionEnd: e, value: v }) {
+  const from = v.lastIndexOf('\n', s - 1) + 1, end = v.indexOf('\n', e), to = end < 0 ? v.length : end;
+  return { from, to, all: v.slice(from, to).split('\n') };
+}
 function lines(a, has, sign) {
-  const { selectionStart: s, selectionEnd: e, value: v } = a, from = v.lastIndexOf('\n', s - 1) + 1, end = v.indexOf('\n', e), to = end < 0 ? v.length : end, all = v.slice(from, to).split('\n'), off = all.every(l => has.test(l));
+  const { from, to, all } = span(a), off = all.every(l => has.test(l));
   const next = all.map((l, i) => off ? l.replace(has, '') : has.test(l) ? l : sign(i) + l.replace(SIGNS, '')).join('\n');
   type(a, from, to, next);
   if (all.length > 1) a.setSelectionRange(from, from + next.length);
 }
 // Changes the lines to a heading of this level. 0 gives the usual text.
 function headed(a, n) {
-  const { selectionStart: s, selectionEnd: e, value: v } = a, from = v.lastIndexOf('\n', s - 1) + 1, end = v.indexOf('\n', e), to = end < 0 ? v.length : end;
-  type(a, from, to, v.slice(from, to).split('\n').map(l => (n ? `${'#'.repeat(n)} ` : '') + l.replace(n ? SIGNS : /^#{1,6}\s+/, '')).join('\n'));
+  const { from, to, all } = span(a);
+  type(a, from, to, all.map(l => (n ? `${'#'.repeat(n)} ` : '') + l.replace(n ? SIGNS : /^#{1,6}\s+/, '')).join('\n'));
 }
 // A link to a web page. A selected address becomes the target, and selected words become the name.
 function web(a) {
@@ -210,9 +215,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   // Each view releases its own pictures.
   const pictures = list => (src, name) => {
-    const i = el('img');
-    i.alt = name && !/^\d+(x\d+)?$/.test(name) ? name : nameOf(src);
-    if (/^\d+/.test(name)) i.width = parseInt(name);
+    const i = image(src, name);
     book.picture(src, cur.path).then(f => {
       if (!f) return i.replaceWith(el('span', 'soft', `Picture not found: ${src}`));
       list.push(i.src = URL.createObjectURL(f));

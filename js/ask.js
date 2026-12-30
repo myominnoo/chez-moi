@@ -6,7 +6,7 @@ import { complete, isLocal, label, owner } from '../core/ai.js';
 import { jsonOf, permit, unclear } from '../core/consent.js';
 import { dirOf, extOf, fold, join, nameOf, stemOf } from '../core/disk.js';
 import { $, count, el, smooth } from '../core/dom.js';
-import { PARTS, partOf } from '../core/folders.js';
+import { PARTS } from '../core/folders.js';
 import { options } from '../core/options.js';
 import { button } from '../core/ui.js';
 import { ai } from './ai.js';
@@ -18,7 +18,7 @@ const TURNS = 5, PAST = 8, MOST = 40, TEXT = 700;
 /* The search for the items and the folders */
 const LESS = new Set('a an all and any are at be below by can could do file files find folder folders for from get go has have i in inside into is it its item items like look make me move my named new of on or organise organize please put rename should sort subfolder that the them then there these they this those to under up want we what where which with you your'.split(' '));
 const wordsOf = text => [...new Set(fold(text).match(/[\p{L}\p{M}\p{N}]+/gu) || [])];
-export const keysOf = text => wordsOf(text).filter(w => w.length > 1 && !LESS.has(w));
+const keysOf = text => wordsOf(text).filter(w => w.length > 1 && !LESS.has(w));
 // "prescription" also finds "Prescriptions", and "taxes" finds "Tax".
 const near = (a, b) => a === b || a.length > 2 && b.length > 2 && (b.startsWith(a) || a.startsWith(b) && a.length - b.length < 4);
 // The best paths for the words. A word in the name is worth more than a word in the folders above it.

@@ -1,6 +1,6 @@
 // The notes of the person: plain Markdown files in the folder "Notes" of the Library. Obsidian opens the same files.
 // The app never writes over a change from a different app, and it never deletes a note. A removed note goes to the Archive.
-import { dirAt, dirOf, fileAt, find, fold, free, join, move, nameOf, safeName, stemOf, taken, write } from '../../core/disk.js';
+import { dirAt, dirOf, fileAt, find, fold, free, join, move, nameOf, safeName, stemOf, taken, webPath, write } from '../../core/disk.js';
 import { homeFolder, locate } from '../../core/folders.js';
 import { owner } from './notefile.js';
 import { brief, links, relink } from './markdown.js';
@@ -189,7 +189,7 @@ export function initNotebook({ folder, changed }) {
       if (await correct(list.map(note => ({ note, path: note.path })).filter(j => j.note.links.some(next)), next)) tell();
     }),
     // A link to a book. Some signs in a file name are not possible in the short form.
-    bookLink: (path, title) => /[[\]#^|]/.test(nameOf(path)) ? `[${title.replace(/[[\]]/g, '')}](${encodeURI(join(where.library, path)).replace(/[#()]/g, c => `%${c.charCodeAt().toString(16)}`)})` : `[[${nameOf(path)}|${title.replace(/[[\]|]/g, ' ').replace(/\s+/g, ' ').trim()}]]`,
+    bookLink: (path, title) => /[[\]#^|]/.test(nameOf(path)) ? `[${title.replace(/[[\]]/g, '')}](${webPath(join(where.library, path))})` : `[[${nameOf(path)}|${title.replace(/[[\]|]/g, ' ').replace(/\s+/g, ' ').trim()}]]`,
     // A picture: beside the note, in the notes, in the home folder, or in the Inbox, where Obsidian puts new pictures.
     async picture(src, from) {
       const home = await homeFolder(), name = src.replace(/^(\.\/)+/, '');

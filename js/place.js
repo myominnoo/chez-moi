@@ -19,7 +19,7 @@ export function lineFor(line, lines, file, last) {
 }
 // The deepest place in a path that has a name of its own, for example "Eyes/Lake Clinic" in "Eyes/Lake Clinic/2025".
 // Gives { line, end, name }, with the number of the last level.
-export function anchorIn(lines, path) {
+function anchorIn(lines, path) {
   const parts = path.split('/');
   for (const line of lines) {
     let end = -1;

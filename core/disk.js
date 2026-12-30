@@ -2,6 +2,8 @@
 export const nameOf = path => path.split('/').pop();
 export const dirOf = path => path.split('/').slice(0, -1).join('/');
 export const join = (...parts) => parts.filter(Boolean).join('/');
+// The path as the address of a Markdown link.
+export const webPath = path => encodeURI(path).replace(/[#()]/g, c => `%${c.charCodeAt().toString(16)}`);
 export const extOf = name => name.match(/.(\.[^.\s/]{1,12})$/)?.[1] || '';
 export const stemOf = name => name.slice(0, name.length - extOf(name).length);
 // Mac and Windows folders see these two names as equal.

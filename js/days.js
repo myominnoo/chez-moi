@@ -1,6 +1,6 @@
 // The record of each day: sleep, exercise, diet, the journal, and the time blocks. One file in the home folder has one month.
 // The app also writes each day to a note in the Journal, so Obsidian shows it.
-import { dirAt, find, join, readJSON, write } from '../core/disk.js';
+import { dirAt, find, join, readJSON, webPath, write } from '../core/disk.js';
 import { goals } from '../core/goals.js';
 import { day, met, rule, span, step, streak } from '../core/streak.js';
 import { doneOf, fullOf, MOVES, planOf, setsOf } from './exercise.js';
@@ -134,7 +134,7 @@ export function row(id) {
 /* The note */
 const line = text => String(text).replace(/<!--|-->/g, '').replace(/\s+/g, ' ').trim();
 // The full path finds the correct note when two notes have the same title.
-const noteLink = path => /[[\]#^|]/.test(path) ? `[note](${encodeURI(path).replace(/[#()]/g, c => `%${c.charCodeAt().toString(16)}`)})` : `[[${path.replace(/\.md$/i, '')}|note]]`;
+const noteLink = path => /[[\]#^|]/.test(path) ? `[note](${webPath(path)})` : `[[${path.replace(/\.md$/i, '')}|note]]`;
 const empty = r => !slept(r) && !['exercise', 'weight', 'diet', 'journal'].some(id => TRACKERS[id].part(r) > 0) && !r.blocks?.length;
 function text(k) {
   const r = of(k), d = r.diet || {}, j = r.journal || {}, out = ['## Day', ''], blocks = (r.blocks || []).filter(b => b.to).sort((a, b) => a.from.localeCompare(b.from));

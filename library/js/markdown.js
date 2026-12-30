@@ -1,5 +1,6 @@
 // Shows Markdown as Obsidian writes it. It makes each element itself and never parses HTML, so nothing in a note can run.
 import { el } from '../../core/dom.js';
+import { nameOf } from '../../core/disk.js';
 const CODE = /(^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\2[`~]*[ \t]*$|$(?![\s\S]))|`+[^`\n]+`+)/m;
 const WIKI = /(!?)\[\[([^[\]\n]+)\]\]/g, INLINE_LINK = /\]\((<[^>\n]+>|[^\s()<>]+)\)/g;
 export const FRONT = /^---[ \t]*\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\n|$)/;
@@ -19,6 +20,13 @@ export const split = inner => { const [, target, part = '', name = ''] = /^([^#^
 export const plain = url => { const u = url.replace(/^<|>$/g, ''); try { return decodeURIComponent(u); } catch { return u; } };
 const remote = url => /^[a-z][a-z\d+.-]*:/i.test(url);
 export const isPicture = name => /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(name);
+// The element for a picture of a note. The name can be a width, as in Obsidian.
+export function image(src, name) {
+  const i = el('img');
+  i.alt = name && !/^\d+(x\d+)?$/.test(name) ? name : nameOf(src);
+  if (/^\d+/.test(name)) i.width = parseInt(name);
+  return i;
+}
 export const properties = text => text.match(FRONT)?.[1] ?? '';
 export const content = text => text.replace(FRONT, '');
 
