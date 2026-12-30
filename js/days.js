@@ -36,7 +36,7 @@ export async function change(k, fn) {
     const days = (await readJSON(home.handle, path))?.days || {}, rec = days[k] ||= {};
     fn(rec);
     // A new goal does not change the days before it.
-    rec.goals = { sleep: goals.sleep, move: goals.move, plants: goals.plants, water: goals.water };
+    rec.goals = { sleep: goals.sleep, move: goals.move, liters: goals.liters };
     await write(home.handle, path, JSON.stringify({ version: 1, days }, null, 1));
     months.set(month, days);
     known = null;
@@ -59,13 +59,22 @@ const words = r => Object.values(r.journal || {}).filter(Boolean).length;
 const goal = (r, name) => (r.goals || goals)[name] ?? goals[name];
 // Meals. An old day has only the number of meals.
 export const meals = r => (r.meals || []).length + (r.diet?.meals || 0);
-// The energy of some items as [low, high], or null when no item has a number.
+// The best estimate of one food. An older food has only its range.
+export const bestOf = i => i.best ?? (i.low + i.high) / 2;
+// The energy of some items as [low, high, best], or null when no item has a number. One guess is too high and the next one is too low,
+// so the range of the sum is smaller than the sum of the ranges: it is the root of the sum of the squares.
 export function energy(items) {
-  const known = items.filter(i => i.high != null);
-  return known.length ? [known.reduce((n, i) => n + i.low, 0), known.reduce((n, i) => n + i.high, 0)] : null;
+  const known = items.filter(i => i.high != null), best = known.reduce((n, i) => n + bestOf(i), 0), off = side => Math.hypot(...known.map(i => i[side] - bestOf(i))), ten = v => Math.round(v / 10) * 10;
+  if (!known.length) return null;
+  return known.length === 1 ? [known[0].low, known[0].high, Math.round(best)] : [ten(best - off('low')), ten(best + off('high')), ten(best)];
 }
-export const kcal = e => !e ? '' : `${e[0] === e[1] ? '' : `${e[0].toLocaleString()} to `}${e[1].toLocaleString()} kcal`;
+const digits = n => n.toLocaleString();
+export const rangeOf = e => !e || e[0] === e[1] ? '' : `${digits(e[0])} to ${digits(e[1])}`;
+// With a best estimate, only that number. Without it, the range.
+export const kcal = e => !e ? '' : e[0] === e[1] ? `${digits(e[1])} kcal` : e[2] != null ? `about ${digits(e[2])} kcal` : `${rangeOf(e)} kcal`;
 export const eaten = r => energy((r.meals || []).flatMap(m => m.items));
+// The water of a day in liters. An older day has glasses, and one glass is a quarter of a liter.
+export const litersOf = r => r.diet?.liters ?? (r.diet?.water || 0) / 4;
 // The energy that the exercise used, as [low, high]. Only the AI or the person gives it.
 export const burned = r => r.burn?.high != null ? [r.burn.low, r.burn.high] : null;
 const FULL_DAY = 3;
@@ -103,7 +112,7 @@ export const TRACKERS = {
   exercise: { name: 'Exercise', sign: 'dumbbell', part: r => Math.max(share(moved(r), goal(r, 'move')), setsOf(r) / fullOf(r)), say: r => [setsOf(r) && `Kettlebell, ${setsOf(r)} of ${fullOf(r)} sets`, moved(r) && `${[...new Set(r.exercise.map(e => e.type))].join(', ')}, ${moved(r)} min`].filter(Boolean).join('. ') },
   // Any entry fills the cell. The app gives no goal for the weight.
   weight: { name: 'Weight', sign: 'weight', part: r => r.weight > 0 ? 1 : 0, say: r => r.weight ? kilos(r.weight) : '' },
-  diet: { name: 'Food', sign: 'apple', part: r => Math.max(meals(r) / FULL_DAY, meals(r) || r.diet?.plants || r.diet?.water ? .1 : 0), say: r => [meals(r) && `${meals(r)} meal${meals(r) === 1 ? '' : 's'}`, kcal(eaten(r)), !meals(r) && r.diet?.plants && `${r.diet.plants} fruit and vegetables`, !meals(r) && r.diet?.water && `${r.diet.water} water`].filter(Boolean).join(', ') },
+  diet: { name: 'Food', sign: 'apple', part: r => Math.max(meals(r) / FULL_DAY, meals(r) || r.diet?.plants || litersOf(r) ? .1 : 0), say: r => [meals(r) && `${meals(r)} meal${meals(r) === 1 ? '' : 's'}`, kcal(eaten(r)), !meals(r) && r.diet?.plants && `${r.diet.plants} fruit and vegetables`, litersOf(r) && `${litersOf(r)} L of water`].filter(Boolean).join(', ') },
   journal: { name: 'Journal', sign: 'notebook-pen', part: r => words(r) / 3, say: r => words(r) ? `${words(r)} of 3 answers` : '' },
   day: { name: 'Day', sign: 'clock', part: (r, k) => { if (!r.blocks?.length) return 0; const h = hours(k); return h.tracked / Math.max(1, h.whole) / MOST; }, say: (r, k) => { if (!r.blocks?.length) return ''; const h = hours(k); return `${span(h.tracked * 60)} of ${span(h.awake * 60)} awake`; } },
 };
@@ -132,7 +141,7 @@ function text(k) {
   if (burned(r)) out.push(`- Energy used in exercise: an estimate of ${kcal(burned(r))}`);
   if (setsOf(r)) out.push(`- Kettlebell: ${MOVES.filter(([id]) => r.sets[id]).map(([id, name]) => `${name} ${planOf(r).reps} × ${doneOf(r, id)}`).join(', ')}`);
   if (r.weight) out.push(`- Weight: ${kilos(r.weight)}`);
-  if (TRACKERS.diet.part(r)) out.push(`- Food: ${meals(r)} meals, ${d.plants || 0} fruit and vegetables, ${d.water || 0} glasses of water${eaten(r) ? `, an estimate of ${kcal(eaten(r))}` : ''}`);
+  if (TRACKERS.diet.part(r)) out.push(`- Food: ${meals(r)} meals${d.plants ? `, ${d.plants} fruit and vegetables` : ''}, ${litersOf(r)} L of water${eaten(r) ? `, an estimate of ${kcal(eaten(r))}${rangeOf(eaten(r)) ? ` (${rangeOf(eaten(r))})` : ''}` : ''}`);
   const n = nutrients((r.meals || []).flatMap(m => m.items));
   if (n) out.push(`- Nutrients, part of the energy: ${MACROS.map(([id, name], i) => `${name} ${shares(n)[i]}% (${Math.round(n[id] || 0)} g)`).join(', ')}`);
   if (readingOf(k)) out.push(`- Reading: ${span(readingOf(k))}`);

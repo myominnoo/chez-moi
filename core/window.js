@@ -80,8 +80,7 @@ document.body.insertAdjacentHTML('beforeend', `
       ${fold('set-goals', 'Sleep, exercise, and food')}
       <div class="slide">Sleep <output></output><input data-goal="sleep" type="range" min="0" max="12" step="0.5"></div>
       <div class="slide">Exercise <output></output><input data-goal="move" type="range" min="0" max="180" step="5"></div>
-      <div class="slide">Fruit and vegetables <output></output><input data-goal="plants" type="range" min="0" max="12" step="1"></div>
-      <div class="slide">Water <output></output><input data-goal="water" type="range" min="0" max="16" step="1"></div>
+      <div class="slide">Water <output></output><input data-goal="liters" type="range" min="0" max="5" step="0.25"></div>
       <p>All kettlebell sets also reach the goal for exercise. For food, three meals fill the cell of the day.</p>
       <p>These are general values, not medical advice. Set the goals that are correct for you.</p>
       </div></details>

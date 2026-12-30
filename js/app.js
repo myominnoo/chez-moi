@@ -23,6 +23,7 @@ import { drawBook, newNote, startDoing } from './doing.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
+import { drawRecipes } from './recipes.js';
 import { watch } from '../core/watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, once, trouble } from '../core/ui.js';
@@ -82,7 +83,7 @@ $('#open-ask').onclick = () => asking.turn();
 $('#folders h1').after(browse.crumbs);
 startDoing();
 startTrackers(() => panel.open('goals'), trouble);
-addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || place === 'folders' && ready() && { a: () => asking.turn() } }));
+addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes'), () => to('recipes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || place === 'recipes' && ready() && { n: () => $('#recipe-new').click() } || place === 'folders' && ready() && { a: () => asking.turn() } }));
 
 /* The Library */
 // The current book and the reading time, from the files of the Library.
@@ -99,10 +100,10 @@ $('#sort-back').onclick = () => to('home');
 
 /* Places */
 let place = '';
-const at = () => ({ '#folders': 'folders', '#sort': 'sort' })[location.hash] || 'home';
+const at = () => ({ '#folders': 'folders', '#sort': 'sort', '#recipes': 'recipes' })[location.hash] || 'home';
 // One change of the side menu and the content. Only a new place has motion.
 function go() {
-  const now = at(), fresh = place && now !== place, page = { home: '#home', sort: '#sorting', folders: '#folders' };
+  const now = at(), fresh = place && now !== place, page = { home: '#home', sort: '#sorting', folders: '#folders', recipes: '#recipes' };
   place = now;
   // A different place ends the search.
   if (now !== 'folders' && query) clear();
@@ -111,6 +112,7 @@ function go() {
     for (const [name, box] of Object.entries(page)) $(box).hidden = name !== now;
     $$('#side-nav [data-place]').forEach(b => b.setAttribute('aria-current', b.dataset.place === now));
     draw();
+    drawRecipes();
   };
   if (!fresh) return change();
   menu(false);

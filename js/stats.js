@@ -6,7 +6,7 @@ import { $, count, el } from '../core/dom.js';
 import { day, span, step } from '../core/streak.js';
 import { burned, eaten, hours, kilos, meals, moved, of, partOf, reached, readingOf, slept, some, TRACKERS } from './days.js';
 import { setsOf } from './exercise.js';
-const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0, total = l => l.reduce((a, b) => a + b, 0), mid = e => e ? (e[0] + e[1]) / 2 : 0, round = n => (Math.round(n / 10) * 10).toLocaleString();
+const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0, total = l => l.reduce((a, b) => a + b, 0), mid = e => e ? e[2] ?? (e[0] + e[1]) / 2 : 0, round = n => (Math.round(n / 10) * 10).toLocaleString();
 // Each function gets the days that have an entry. It gives the main number, and the words below it.
 const SAY = {
   reading: l => [span(mean(l.map(readingOf))), `a day, ${span(total(l.map(readingOf)))} in all`],

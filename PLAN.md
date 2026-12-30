@@ -91,7 +91,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - **Weight** is in the Exercise tab (`js/body.js`), and it has its own row in the grid. Any entry fills the cell, and there is no goal. A line shows the last 90 days. A day without an entry uses the last one before it. A person writes the height one time. It stays in the settings of the browser, and it gives the BMI. The AI for the exercise gets the two values after a yes. The AI for the journal does not get the weight.
 - **Food** has meals. A meal has up to 3 photos, words, or both. Three meals fill the cell of the day. There is no goal for energy.
 - The **journal** has three questions. One answer continues the streak. The entries of other days are beside it. The AI can give ideas from the day and the last 7 entries, and an idea goes in the entry only after a click.
-- The person sets the goals in Settings. The height is there too, in the group “Body”. The Exercise tab only shows it. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, 5 portions, and 8 glasses.
+- The person sets the goals in Settings. The height is there too, in the group “Body”. The Exercise tab only shows it. Each day keeps the goals that it had. The start values are 8 h, 30 minutes, and 2 liters of water. An old goal or record in glasses becomes liters, with a quarter of a liter for one glass.
 
 ## Notes
 
@@ -138,14 +138,16 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 ## Food and AI
 
 1. The person writes words, or adds photos: with the camera button, with paste, or with a drop. Paste operates in all of the Food tab. The app keeps a smaller JPEG copy in `.chez-moi/photos/`, without the place and the camera data. The original photo does not change.
-2. The AI lists each food with a portion and a range in kcal. It can ask one short question for each item. A photo does not show the size, the oil, or the sauce well, so one exact number would be false.
+2. The AI lists each food with a portion, a best estimate in kcal, and a range that is correct in about 8 of 10 cases. The app shows the best estimate first. The range of a meal or a day is the root of the sum of the squares, because the errors of different foods partly cancel (`energy` in `js/days.js`).
+   - The AI can ask one short question for each food. The answer goes in the field below it, and only that food gets a new estimate. After two answers for a food, the app shows no more questions.
 3. The person corrects the list. After a new name or portion, the app offers a new estimate, and the AI uses the corrected list and not the photo.
-4. The last meals are buttons, so the person can add them again without AI.
+4. While the person types, the app suggests recipes, meals, and single foods of the last year (`js/suggest.js`). A selected suggestion needs no AI.
 
 - A local model gets a photo only if the server says that the model accepts photos. Claude and ChatGPT with an API key also get photos. Claude Code gets photos through the bridge (`tools/bridge.py`), as JSON on its input, and its answer comes as a stream. Its tools stay off. Codex gets only the words.
 - An online AI gets food data only after a yes, and the app asks again when the model changes. The exercise and the journal have their own questions.
-- Each food has macronutrients, fiber, and six micronutrients. The app shows the part of the energy, and the part of the FDA Daily Value for adults (`js/nutrition.js`). A food without a value is not zero, and the app says so.
+- Each food has macronutrients, fiber, and six micronutrients. The app shows where the energy comes from, the amount of sodium below its limit, and the amounts to reach. They are the FDA Daily Values for adults (`js/nutrition.js`). A food without a value is not zero, and the app says so.
 - A meal can have a name and a recipe. Each recipe is one note in `03 Resources/33 Recipes`, with its links, servings, and nutrients at the top. The app changes only its own lines there. It cannot read a web page or a video, so it keeps only the link.
+- **Recipes** is a page of its own (`#recipes`, key 5). It has a card for each recipe, a search, and buttons to add one serving to today, to edit, and to delete. A deleted recipe goes to `99 Archive/Recipes`, with Undo.
 - The app examines each value from the AI. A person can also write all numbers without AI.
 - If the person removes a meal, the app removes its own copies of the photos. Undo gives them back.
 - Test with a drawing of two eggs and toast (2026-12-29): LFM3 Omni 2B answered in 2 seconds, but it found only one egg. A larger model is better for photos.

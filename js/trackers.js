@@ -7,7 +7,8 @@ import { followNotes } from './daynotes.js';
 import { freshen, load, onDays, setReading } from './days.js';
 import { startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
-import { loadRecipes, onRecipes } from './recipes.js';
+import { eatRecipe } from './food.js';
+import { drawRecipes, loadRecipes, onRecipes, startRecipes } from './recipes.js';
 import { drawReview, openReview, startReview } from './review.js';
 import { drawTimer } from './timer.js';
 let shown = day(), today = day();
@@ -29,6 +30,7 @@ function draw() {
   drawHabits(shown);
   drawTimer();
   drawReview();
+  drawRecipes();
   arriveHome();
 }
 const go = k => { shown = k > day() ? day() : k; draw(); };
@@ -53,7 +55,8 @@ export function startTrackers(open, trouble) {
   startReview(go);
   onDays(draw, trouble);
   onGoals(draw);
-  onRecipes(drawReview);
+  startRecipes(eatRecipe);
+  onRecipes(() => { drawReview(); drawRecipes(); });
   startDay(() => openReview(day(), 'day'));
   draw();
   // After midnight, the page shows the new day.

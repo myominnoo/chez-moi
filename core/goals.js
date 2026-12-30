@@ -5,7 +5,9 @@ import { $, $$, el } from './dom.js';
 import * as prefs from './prefs.js';
 import { date, day, logged, step } from './streak.js';
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-export const goals = { on: true, minutes: 20, days: [0, 1, 2, 3, 4, 5, 6], free: true, sleep: 8, move: 30, plants: 5, water: 8, focus: 25, rest: 5, lock: false, log: [], ...prefs.get('goals', {}) };
+// An older version had a goal for glasses of water, and one for fruit and vegetables. One glass is a quarter of a liter.
+const current = ({ plants, water, ...v }) => ({ ...water != null && { liters: water / 4 }, ...v });
+export const goals = { on: true, minutes: 20, days: [0, 1, 2, 3, 4, 5, 6], free: true, sleep: 8, move: 30, liters: 2, focus: 25, rest: 5, lock: false, log: [], ...current(prefs.get('goals', {})) };
 let changed = () => {};
 export const onGoals = fn => { changed = fn; };
 export function setGoals(change) {
@@ -16,7 +18,7 @@ export function setGoals(change) {
   draw();
   changed();
 }
-prefs.on('goals', v => { Object.assign(goals, v); draw(); changed(); });
+prefs.on('goals', v => { Object.assign(goals, current(v)); draw(); changed(); });
 $$('[data-goal]').forEach(g => {
   const k = g.dataset.goal;
   if (g.localName === 'input') g.oninput = () => setGoals({ [k]: g.type === 'checkbox' ? g.checked : +g.value });
@@ -41,7 +43,7 @@ function draw() {
     if (g.type === 'checkbox') g.checked = v;
     else if (g.localName === 'input') {
       setRange(g, v);
-      const t = !v ? 'No goal' : `${v} ${{ sleep: 'h', plants: 'a day', water: +v === 1 ? 'glass' : 'glasses' }[g.dataset.goal] || 'minutes'}`;
+      const t = !v ? 'No goal' : `${v} ${{ sleep: 'h', liters: 'L' }[g.dataset.goal] || 'minutes'}`;
       g.setAttribute('aria-valuetext', t);
       g.closest('.slide').querySelector('output').textContent = t;
     } else g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', g.dataset.goal === 'days' ? v.includes(+b.value) : String(v) === b.value));

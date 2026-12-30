@@ -494,7 +494,7 @@ function keys(e) {
   // The shortcuts of all pages. The rest is for an open book.
   if (common(e, { panel: setup, add: adding.open, book: !!book, more: {
     ...library.place() === 'notes' ? notepage.keys : { '[': () => tab(-1), ']': () => tab(1), r: goalpage.open, g: () => organise.open() }
-  }, go: [() => visit('../'), () => visit('../#folders'), ...['all', 'notes'].map(place => () => $(`#side-nav [data-place=${place}]`).click())] })) return;
+  }, go: [() => visit('../'), () => visit('../#folders'), ...['all', 'notes'].map(place => () => $(`#side-nav [data-place=${place}]`).click()), () => visit('../#recipes')] })) return;
   if (setup.isOpen || !book) return;
   if (mod(e)) {
     act = { '+': () => resize(1), '=': () => resize(1), '-': () => resize(-1), 0: () => resize(0) }[key];

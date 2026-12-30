@@ -7,10 +7,10 @@ import { dirAt, dirOf, find, free, join, stemOf, write } from '../core/disk.js';
 import { $, count, el } from '../core/dom.js';
 import { noteLink } from '../core/obsidian.js';
 import { wording } from '../core/streak.js';
-import { button, trouble } from '../core/ui.js';
+import { button, once, trouble } from '../core/ui.js';
 import { ai } from './ai.js';
-import { all, energy, kcal, of } from './days.js';
-import { home, relocate } from './home.js';
+import { all, energy, kcal, of, rangeOf } from './days.js';
+import { home, relocate, undo } from './home.js';
 import { analyse, macros, NAMES, nutrients, permitFood, safe } from './nutrition.js';
 import { clean } from './naming.js';
 const short = wording({ month: 'short', day: 'numeric' });
@@ -23,7 +23,7 @@ export const folder = () => join(home.dirs.resources, catalog(home.subs).find(o 
 export const recipeOf = r => r && (list.find(x => r.id && x.id === r.id) || list.find(x => x.name.toLowerCase() === r.name.toLowerCase())) || null;
 
 /* The note */
-const KEYS = ['recipe_id', 'servings', 'links', 'kcal_low', 'kcal_high', ...NAMES], HEAD = /^---\r?\n([\s\S]*?)\r?\n?---(?:\r?\n|$)/;
+const KEYS = ['recipe_id', 'servings', 'links', 'kcal', 'kcal_low', 'kcal_high', ...NAMES], HEAD = /^---\r?\n([\s\S]*?)\r?\n?---(?:\r?\n|$)/;
 export const web = text => { try { const u = new URL(text.trim()); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
 // Obsidian can write a list on one line, or with one line for each item.
 function values(head) {
@@ -39,8 +39,8 @@ function values(head) {
 const bare = v => String(v ?? '').trim().replace(/^(["'])(.*)\1$/, '$2');
 export function parse(text) {
   const m = text.match(HEAD), v = values(m?.[1] || ''), number = k => v[k] === undefined || bare(v[k]) === '' ? null : +bare(v[k]);
-  const links = Array.isArray(v.links) ? v.links.map(bare) : (v.links || '').match(/https?:\/\/[^\s"',\]]+/g) || [], low = number('kcal_low'), high = number('kcal_high');
-  return { id: bare(v.recipe_id), servings: number('servings') > 0 ? number('servings') : 1, links: links.map(web).filter(Boolean), ...low >= 0 && high >= low && low != null && high != null ? { low, high } : { low: null, high: null }, n: safe(Object.fromEntries(NAMES.map(k => [k, number(k)]))), head: m?.[1] || '', body: m ? text.slice(m[0].length).replace(/^\r?\n/, '') : text };
+  const links = Array.isArray(v.links) ? v.links.map(bare) : (v.links || '').match(/https?:\/\/[^\s"',\]]+/g) || [], low = number('kcal_low'), high = number('kcal_high'), best = number('kcal');
+  return { id: bare(v.recipe_id), servings: number('servings') > 0 ? number('servings') : 1, links: links.map(web).filter(Boolean), ...low >= 0 && high >= low && low != null && high != null ? { low, high, ...best != null && best >= low && best <= high && { best } } : { low: null, high: null }, n: safe(Object.fromEntries(NAMES.map(k => [k, number(k)]))), head: m?.[1] || '', body: m ? text.slice(m[0].length).replace(/^\r?\n/, '') : text };
 }
 export function compose(old, r) {
   const keep = [];
@@ -51,7 +51,7 @@ export function compose(old, r) {
     if (key) mine = KEYS.includes(key);
     if (!mine && line.trim()) keep.push(line);
   }
-  const set = [`recipe_id: ${r.id}`, `servings: ${r.servings}`, ...r.links.length ? ['links:', ...r.links.map(l => `  - ${JSON.stringify(l)}`)] : [], ...r.high != null ? [`kcal_low: ${r.low}`, `kcal_high: ${r.high}`] : [], ...NAMES.filter(k => r.n?.[k] != null).map(k => `${k}: ${r.n[k]}`)];
+  const set = [`recipe_id: ${r.id}`, `servings: ${r.servings}`, ...r.links.length ? ['links:', ...r.links.map(l => `  - ${JSON.stringify(l)}`)] : [], ...r.high != null ? [...r.best != null ? [`kcal: ${r.best}`] : [], `kcal_low: ${r.low}`, `kcal_high: ${r.high}`] : [], ...NAMES.filter(k => r.n?.[k] != null).map(k => `${k}: ${r.n[k]}`)];
   return `---\n${[...keep, ...set].join('\n')}\n---\n\n${r.body.trim()}\n`;
 }
 export async function loadRecipes() {
@@ -87,7 +87,14 @@ function eaten() {
   return out;
 }
 // One serving as a food for a meal.
-export const serving = r => ({ name: r.name, portion: '1 serving', low: r.low, high: r.high, ask: '', ...r.n && { n: r.n } });
+export const serving = r => ({ name: r.name, portion: '1 serving', low: r.low, high: r.high, ...r.best != null && { best: r.best }, ask: '', ...r.n && { n: r.n } });
+
+// A deleted recipe goes to the root archive, as all other items. Undo moves it back.
+const remove = once(async r => {
+  const got = await relocate(r.path, join(home.dirs.archive || '99 Archive', 'Recipes'));
+  await loadRecipes();
+  toast(`“${r.name}” is in 99 Archive › Recipes.`, { label: 'Undo', run: once(async () => { await undo(got.id); await loadRecipes(); }) });
+});
 
 /* The window for one recipe */
 document.body.insertAdjacentHTML('beforeend', `<dialog id="recipe" class="dialog" aria-labelledby="recipe-title"><form id="recipe-form" novalidate>
@@ -97,7 +104,7 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="recipe" class="dialog
   <label class="field">Ingredients and steps <textarea id="recipe-body" rows="10"></textarea></label>
   <section class="recipe-energy"><div class="bar"><h3>One serving</h3><button type="button" class="quiet" id="recipe-ask"></button></div><p id="recipe-energy"></p><div id="recipe-macros"></div></section>
   <p id="recipe-say" role="alert"></p>
-  <div class="ends"><a class="quiet" id="recipe-note" hidden>Open in Obsidian</a><button type="button" class="quiet" id="recipe-no">Cancel</button><button class="solid">Save</button></div>
+  <div class="ends"><button type="button" class="quiet" id="recipe-drop">Delete</button><a class="quiet" id="recipe-note" hidden>Open in Obsidian</a><button type="button" class="quiet" id="recipe-no">Cancel</button><button class="solid">Save</button></div>
 </form></dialog>`);
 const win = $('#recipe');
 let old = null, made = null, job = null, done = () => {}, asked = '';
@@ -108,7 +115,7 @@ function linkTo(url) { const a = el('a', 'web', name(url)); a.href = url; a.targ
 function draw() {
   const m = ai.model, body = $('#recipe-body').value.trim(), stale = made?.n && asked && asked !== `${servings()} ${body}`;
   $('#recipe-open').replaceChildren(...linksOf().map(web).filter(Boolean).map(linkTo));
-  $('#recipe-energy').textContent = job ? `${label(m)} estimates the recipe…` : made?.high != null ? `${kcal([made.low, made.high])}${stale ? '. The recipe changed after this estimate.' : ''}` : m ? 'No estimate. Write the ingredients with their amounts first.' : 'Select an AI in Settings for an estimate.';
+  $('#recipe-energy').textContent = job ? `${label(m)} estimates the recipe…` : made?.high != null ? `${kcal([made.low, made.high, made.best])}${rangeOf([made.low, made.high]) ? `, probably ${rangeOf([made.low, made.high])}` : ''}${stale ? '. The recipe changed after this estimate.' : ''}` : m ? 'No estimate. Write the ingredients with their amounts first.' : 'Select an AI in Settings for an estimate.';
   $('#recipe-macros').replaceChildren(...made?.n && !job ? [macros(made.n)] : []);
   const b = $('#recipe-ask');
   b.hidden = !m;
@@ -118,7 +125,7 @@ function draw() {
 // The energy and the nutrients of a full list, for one serving.
 function perServing(items, by) {
   const e = energy(items), n = nutrients(items), part = v => Math.round(v / by * 10) / 10;
-  return { low: e ? Math.round(e[0] / by) : null, high: e ? Math.round(e[1] / by) : null, n: n && safe(Object.fromEntries(Object.entries(n).map(([k, v]) => [k, part(v)]))) };
+  return { low: e ? Math.round(e[0] / by) : null, high: e ? Math.round(e[1] / by) : null, ...e && { best: Math.round(e[2] / by) }, n: n && safe(Object.fromEntries(Object.entries(n).map(([k, v]) => [k, part(v)]))) };
 }
 async function estimate() {
   const m = ai.model, body = $('#recipe-body').value.trim(), by = servings();
@@ -135,7 +142,7 @@ async function estimate() {
 // r: a recipe, or the start of a new one. after(recipe) runs when the person saves it.
 export function openRecipe(r = {}, after = () => {}) {
   old = r.path ? r : null;
-  made = { low: r.low ?? null, high: r.high ?? null, n: r.n || null };
+  made = { low: r.low ?? null, high: r.high ?? null, ...r.best != null && { best: r.best }, n: r.n || null };
   done = after;
   $('#recipe-title').textContent = old ? 'Recipe' : 'New recipe';
   $('#recipe-name').value = r.name || '';
@@ -144,6 +151,7 @@ export function openRecipe(r = {}, after = () => {}) {
   $('#recipe-body').value = r.body ?? '## Ingredients\n\n- \n\n## Steps\n\n1. ';
   $('#recipe-say').textContent = '';
   asked = `${servings()} ${$('#recipe-body').value.trim()}`;
+  $('#recipe-drop').hidden = !old;
   const note = old && noteLink(old.path);
   $('#recipe-note').hidden = !note;
   if (note) $('#recipe-note').href = note;
@@ -153,6 +161,7 @@ export function openRecipe(r = {}, after = () => {}) {
 }
 $('#recipe-ask').onclick = () => job ? job.abort() : estimate().catch(trouble);
 $('#recipe-no').onclick = () => win.close();
+$('#recipe-drop').onclick = () => { const r = old; win.close(); remove(r); };
 win.addEventListener('close', () => { job?.abort(); job = null; });
 $('#recipe-form').oninput = () => { $('#recipe-say').textContent = ''; draw(); };
 $('#recipe-form').onsubmit = async e => {
@@ -168,31 +177,39 @@ $('#recipe-form').onsubmit = async e => {
   } catch (x) { $('#recipe-say').textContent = x.message; console.warn(x); } finally { if (b) b.disabled = false; }
 };
 
-/* The list in the Food tab */
-// add(recipe) puts one serving in the day.
-export function recipePanel(add) {
-  const box = el('section', 'recipes'), head = el('div', 'bar'), fresh = button('New recipe', 'plus'), find = Object.assign(el('input'), { type: 'search', placeholder: 'Find a recipe', autocomplete: 'off' }), rows = el('ul'), note = el('p', 'soft');
-  fresh.id = 'recipe-new';
-  fresh.onclick = () => openRecipe();
-  find.setAttribute('aria-label', 'Find a recipe');
-  head.append(el('h4', '', 'Recipes'), fresh);
-  box.append(head, find, rows, note);
-  function draw() {
-    const times = eaten(), words = find.value.trim().toLowerCase(), hits = list.filter(r => !words || `${r.name} ${r.body}`.toLowerCase().includes(words));
-    find.hidden = list.length < 6;
-    rows.replaceChildren(...hits.map(r => {
-      const li = el('li'), open = el('button', 'say', r.name), { n, last } = times.get(r) || {}, put = button('', 'plus', 'small');
-      li.dataset.recipe = r.name;
-      open.onclick = () => openRecipe(r);
-      open.append(el('small', '', [r.high != null && kcal([r.low, r.high]), n ? `${count(n, 'time')}, last on ${short(last)}` : 'not eaten yet'].filter(Boolean).join(', ')));
-      put.title = 'Add one serving to this day';
-      put.setAttribute('aria-label', `Add one serving of ${r.name}`);
-      put.onclick = () => add(r);
-      li.append(open, ...r.links.slice(0, 2).map(linkTo), put);
-      return li;
-    }));
-    note.textContent = !list.length ? 'Save a recipe with its links, and then add it to a day with one click.' : hits.length ? '' : 'No recipe has these words.';
+/* The page Recipes */
+// add(recipe) puts one serving in today.
+let page = null, shown = '';
+export function startRecipes(add) {
+  const box = $('#recipes'), find = $('#recipe-find'), rows = $('#recipe-list'), note = $('#recipe-none');
+  $('#recipe-new').onclick = () => openRecipe();
+  find.oninput = () => page();
+  function card(r, { n, last } = {}) {
+    const li = el('li', 'card'), open = el('button', 'say', r.name), acts = el('div', 'row'), put = button('Add to today', 'plus'), pen = button('', 'pencil', 'small'), bin = button('', 'trash-2', 'small'), web = el('p', 'webs');
+    li.dataset.recipe = r.name;
+    open.title = 'Open the recipe';
+    open.onclick = () => openRecipe(r);
+    put.onclick = once(async () => { await add(r); toast(`One serving of “${r.name}” is in today.`); });
+    put.setAttribute('aria-label', `Add one serving of ${r.name} to today`);
+    for (const [b, name] of [[pen, 'Edit'], [bin, 'Delete']]) { b.title = name; b.setAttribute('aria-label', `${name} ${r.name}`); }
+    pen.onclick = () => openRecipe(r);
+    bin.onclick = () => remove(r);
+    web.append(...r.links.slice(0, 3).map(linkTo));
+    acts.append(put, pen, bin);
+    li.append(open, el('p', 'soft', [r.high != null ? `${kcal([r.low, r.high, r.best])} for one serving` : 'No estimate', count(r.servings, 'serving')].join(', ')), ...r.n ? [macros(r.n)] : [], web, el('p', 'soft', n ? `Eaten ${count(n, 'time')}, last on ${short(last)}` : 'Not eaten yet'), acts);
+    return li;
   }
-  find.oninput = draw;
-  return { box, draw };
+  page = () => {
+    if (box.hidden) return;
+    const open = home.open && !!home.dirs.resources, times = eaten(), words = find.value.trim().toLowerCase(), hits = list.filter(r => !words || `${r.name} ${r.body}`.toLowerCase().includes(words));
+    // The cards stay when nothing changed, so a click never loses its button.
+    const next = JSON.stringify([open, hits.map(r => [r.path, r.text, times.get(r)])]);
+    $('#recipe-new').hidden = !open;
+    find.hidden = !open || list.length < 2;
+    if (next === shown && rows.children.length === hits.length) return;
+    shown = next;
+    rows.replaceChildren(...hits.map(r => card(r, times.get(r))));
+    note.textContent = !open ? 'Open your home folder on Home first.' : !list.length ? 'You have no recipes yet. Select New recipe, or link a meal in Food to a new recipe.' : hits.length ? '' : 'No recipe has these words.';
+  };
 }
+export const drawRecipes = () => page?.();
