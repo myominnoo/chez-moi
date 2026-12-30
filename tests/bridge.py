@@ -53,6 +53,16 @@ with tempfile.TemporaryDirectory() as tmp:
     config.write_text(json.dumps({'vaults': {'1': {'path': str(home)}}}))
     check('The home folder is a vault', bridge.vault_known(home, config) and not bridge.vault_known(other, config))
 
+    # Photos for Claude Code: one line of JSON, and a picture that is not in the request itself is refused.
+    photo = {'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,AAAA'}}
+    system, words, photos = bridge.conversation([{'role': 'system', 'content': 'S'}, {'role': 'user', 'content': [{'type': 'text', 'text': 'What is it?'}, photo]}])
+    sent = json.loads(bridge.with_photos(words, photos))
+    check('A photo goes to Claude Code with the words', (system, words) == ('S', 'What is it?') and [p['type'] for p in sent['message']['content']] == ['image', 'text'] and sent['message']['content'][0]['source'] == {'type': 'base64', 'media_type': 'image/jpeg', 'data': 'AAAA'})
+    try: bridge.conversation([{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': 'https://example.com/a.jpg'}}]}]); check('The bridge does not get a picture from the web', False)
+    except ValueError: check('The bridge does not get a picture from the web', True)
+    bridge.agent = lambda id: {'exe': id, 'off': []}
+    check('Only a message with photos uses the JSON input', '--input-format' in bridge.agent_command('claude', 'haiku', '', '/', True) and '--input-format' not in bridge.agent_command('claude', 'haiku', '', '/'))
+
     # The real server, with its data in the temporary folder. Nothing opens, because each request must fail or only looks for the folder.
     with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
     server = subprocess.Popen([sys.executable, str(Path(bridge.__file__)), '--port', str(port), '--data', str(tmp / 'db.sqlite3')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

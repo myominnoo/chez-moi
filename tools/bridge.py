@@ -180,6 +180,7 @@ AGENTS = {
     'claude': {'name': 'Claude Code', 'models': {'sonnet': 'Claude Sonnet', 'opus': 'Claude Opus', 'haiku': 'Claude Haiku'}},
     'codex': {'name': 'Codex', 'models': {'codex': 'ChatGPT'}},
 }
+SEES = {'claude'}  # Codex gets only the words.
 checked, check_lock, turns = {}, threading.Lock(), threading.BoundedSemaphore(3)
 
 def ask_cli(*cmd):
@@ -212,11 +213,12 @@ def agent(id):
 def agents():
     return [{'id': id, 'name': a['name'], 'state': (s := agent(id))['state'], 'plan': s.get('plan')} for id, a in AGENTS.items()]
 
-def agent_command(id, model, system, folder):
+def agent_command(id, model, system, folder, photos=False):
     a = agent(id)
     if id == 'claude':
         return [a['exe'], '-p', '--model', model, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--safe-mode', '--disable-slash-commands',
-                '--no-session-persistence', '--system-prompt', system, '--output-format', 'stream-json', '--verbose', '--include-partial-messages']
+                '--no-session-persistence', '--system-prompt', system, '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+                *(['--input-format', 'stream-json'] if photos else [])]
     off = [x for f in a['off'] for x in ('--disable', f)]
     return [a['exe'], 'exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules', '--skip-git-repo-check', '-s', 'read-only', *off,
             '-c', 'web_search="disabled"', '-c', 'approval_policy="never"', '-C', folder, '-']
@@ -235,20 +237,40 @@ def agent_event(id, d):
     if kind == 'turn.failed': return 'error', (d.get('error') or {}).get('message') or 'Codex stopped with an error.'
     return ('end', None) if kind == 'turn.completed' else None
 
+PHOTO = re.compile(r'data:(image/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+=*)')
+
 def conversation(messages):
-    said = [(m['role'], str(m['content'])) for m in messages]
+    """Gives the system prompt, the words, and the photos: [(type, base64)]. A message is words, or a list of words and photos."""
+    said, photos = [], []
+    for m in messages:
+        text = m['content']
+        if isinstance(text, list):
+            words = []
+            for part in text:
+                if part['type'] == 'text': words.append(str(part['text'])); continue
+                got = PHOTO.fullmatch(part['image_url']['url'])
+                if not got: raise ValueError('a photo has a form that the bridge does not know')
+                photos.append(got.groups())
+            text = '\n\n'.join(words)
+        said.append((m['role'], str(text)))
     system = '\n\n'.join(t for r, t in said if r == 'system')
     rest = [(r, t) for r, t in said if r in ('user', 'assistant')]
-    if len(rest) == 1: return system, rest[0][1]
-    return system, 'The conversation so far:\n\n' + '\n\n'.join(f"{'Reader' if r == 'user' else 'You'}: {t}" for r, t in rest) + '\n\nAnswer the last message from the reader. Write only the answer.'
+    if len(rest) == 1: return system, rest[0][1], photos
+    return system, 'The conversation so far:\n\n' + '\n\n'.join(f"{'Reader' if r == 'user' else 'You'}: {t}" for r, t in rest) + '\n\nAnswer the last message from the reader. Write only the answer.', photos
+
+def with_photos(prompt, photos):
+    """One line of JSON for Claude Code: the photos first, and then the words."""
+    parts = [{'type': 'image', 'source': {'type': 'base64', 'media_type': kind, 'data': data}} for kind, data in photos]
+    return json.dumps({'type': 'user', 'message': {'role': 'user', 'content': [*parts, {'type': 'text', 'text': prompt}]}}) + '\n'
 
 def agent_answer(id, model, messages):
     """Yields ('text' | 'error', words) as they come, and None now and then so the caller can notice that the reader has left."""
-    system, prompt = conversation(messages)
+    system, prompt, photos = conversation(messages)
     system += '\n\nYou have no tools. Answer in plain text only.'
     if id == 'codex': prompt = f'{system}\n\n{prompt}'
+    elif photos: prompt = with_photos(prompt, photos)
     with tempfile.TemporaryDirectory(prefix='library-') as folder:
-        p = subprocess.Popen(agent_command(id, model, system, folder), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=folder, env=ENV, text=True, encoding='utf-8', errors='replace')
+        p = subprocess.Popen(agent_command(id, model, system, folder, bool(photos)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=folder, env=ENV, text=True, encoding='utf-8', errors='replace')
         lines = queue.Queue()
         def listen():
             for l in p.stdout: lines.put(l)
@@ -445,10 +467,11 @@ class Handler(BaseHTTPRequestHandler):
     def agent(self, id, rest, body):
         a, name = agent(id), AGENTS[id]['name']
         if a['state'] != 'ready': return self.json({'error': f'{name} is not installed or not signed in.'}, 404)
-        if rest == 'models': return self.json({'data': [{'id': m, 'name': n} for m, n in AGENTS[id]['models'].items()]})
+        if rest == 'models': return self.json({'data': [{'id': m, 'name': n, 'photos': id in SEES} for m, n in AGENTS[id]['models'].items()]})
         data = json.loads(body or b'')
         if data['model'] not in AGENTS[id]['models']: return self.json({'error': 'Unknown model.'}, 400)
-        conversation(data['messages'])  # Finds a malformed request before the answer starts.
+        # Finds a malformed request before the answer starts.
+        if conversation(data['messages'])[2] and id not in SEES: return self.json({'error': f'{name} does not get photos from Chez Moi.'}, 400)
         if not turns.acquire(blocking=False): return self.json({'error': 'Three questions are already being answered. Wait for one to finish.'}, 429)
         answer = agent_answer(id, data['model'], data['messages'])
         try:

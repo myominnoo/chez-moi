@@ -281,21 +281,45 @@ export async function unshelve(id) {
   const { root, undo } = await books(), { failed } = await undo(root, id);
   if (failed.length) throw new Error(failed[0].error);
 }
-// Moves one file or folder to a folder that the person selected. Gives { id, to }, or null when there is nothing to do.
+// Moves items to exact places. list: [{ path, to }]. The items outside the Library are one change in the history.
+// Gives { ids, books: the changes of the Library, moved: [{ path, at }], failed: [{ path, error }] }.
+export async function moveAll(list) {
+  const out = { ids: [], books: [], moved: [], failed: [] }, rows = [];
+  for (const { path, to } of list) try {
+    const dir = dirOf(to);
+    if (fixed(path)) throw new Error(fixed(path));
+    if (!dir) throw new Error('Select a folder. A file does not stay at the top of the home folder.');
+    if (`${dir}/`.startsWith(`${path}/`)) throw new Error('A folder cannot go into itself.');
+    if (inLibrary(path)) {
+      const r = await shelve(path, dir);
+      out.books.push(r.id);
+      out.moved.push({ path, at: r.to });
+      continue;
+    }
+    const item = await itemAt(path);
+    if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
+    if (inLibrary(dir) && !(item.folder ? item.books : isBook(item.name))) throw new Error('The Library is only for books.');
+    rows.push({ item, to });
+  } catch (e) { out.failed.push({ path, error: e.message }); }
+  if (!rows.length) return out;
+  const { id, failed } = await apply(rows);
+  out.failed.push(...failed);
+  if (!id) return out;
+  out.ids.push(id);
+  const batch = (await history()).find(b => b.id === id), dirs = rows.filter(r => r.item.folder);
+  for (const { item } of rows) {
+    const at = item.folder ? batch?.folders[dirs.findIndex(r => r.item === item)] : batch?.moves.find(m => m.from === item.path)?.to;
+    if (at) out.moved.push({ path: item.path, at });
+  }
+  return out;
+}
+// Moves one file or folder to a folder that the person selected. Gives { id, book, to }, or null when there is nothing to do.
 export async function relocate(path, dir, name = nameOf(path)) {
-  if (fixed(path)) throw new Error(fixed(path));
-  if (!dir) throw new Error('Select a folder. A file does not stay at the top of the home folder.');
-  if (`${dir}/`.startsWith(`${path}/`)) throw new Error('A folder cannot go into itself.');
   if (join(dir, name) === path) return null;
-  if (inLibrary(path)) return shelve(path, dir);
-  const item = await itemAt(path);
-  if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
-  if (inLibrary(dir) && !(item.folder ? item.books : isBook(item.name))) throw new Error('The Library is only for books.');
-  const { id, failed } = await apply([{ item, to: join(dir, name) }]);
-  if (!id) throw new Error(failed[0]?.error || 'The item did not move.');
+  const { ids, books, moved, failed } = await moveAll([{ path, to: join(dir, name) }]);
+  if (!moved.length) throw new Error(failed[0]?.error || 'The item did not move.');
   if (failed.length) throw new Error(`${failed.length} of the files did not move. ${failed[0].error}`);
-  const batch = (await history()).find(b => b.id === id), first = batch.moves[0];
-  return { id, to: item.folder ? batch.folders[0] : first.to };
+  return { id: ids[0] || books[0], book: !!books.length, to: moved[0].at };
 }
 // Moves the files of one batch back. A file that is not there now, or whose old place is in use, stays in its place.
 export const undo = id => alone(async () => {

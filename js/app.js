@@ -13,6 +13,7 @@ import { common } from '../core/shortcuts.js';
 import * as disk from './home.js';
 import { home } from './home.js';
 import { startAI } from './ai.js';
+import { asker } from './ask.js';
 import { adder, handed } from '../core/add.js';
 import { canOpen } from '../core/mac.js';
 import { browser } from './browse.js';
@@ -27,9 +28,9 @@ import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './tracker
 import { button, once, trouble } from '../core/ui.js';
 
 // Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
-let query = '';
+let query = '', asking = null;
 const ready = () => home.open && !disk.lacking().length;
-const sort = await sorter({ settings: options, save: saveOptions, rescan: found => rescan(found) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, move: (...a) => shiftTo(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
+const sort = await sorter({ settings: options, save: saveOptions, rescan: found => rescan(found) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, placed: () => asking?.place(), move: (...a) => shiftTo(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
 const box = adder({
   ready() {
     if (ready()) return true;
@@ -61,11 +62,27 @@ $('#set-dir').onclick = async () => {
   else { panel.close(); to('home'); }
   panel.refresh();
 };
+asking = asker({
+  now: browse.now,
+  settings: () => panel.open('ai'),
+  onOpen(open) { $('#folders').classList.toggle('asking', open); $('#open-ask').setAttribute('aria-expanded', open); if (!open) $('#open-ask').focus(); },
+  async move(list) {
+    const r = await disk.moveAll(list);
+    for (const x of r.moved) browse.moved(x.path, x.at);
+    await rescan();
+    // The columns open the new place.
+    const one = r.moved[0]?.at;
+    if (one && place === 'folders' && !query) await (list.length === 1 && !list[0].folder ? browse.show(one) : browse.open(list.length === 1 ? one : one.split('/').slice(0, -1).join('/'))).catch(trouble);
+    return { ...r, undo: async () => { for (const id of r.books) await bookBack(id); if (r.ids.length) await sort.undo(r.ids); } };
+  },
+});
+$('#folders-in').append(asking.box);
+$('#open-ask').onclick = () => asking.turn();
 // The path is in the row of the title.
 $('#folders h1').after(browse.crumbs);
 startDoing();
 startTrackers(() => panel.open('goals'), trouble);
-addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } }));
+addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || place === 'folders' && ready() && { a: () => asking.turn() } }));
 
 /* The Library */
 // The current book and the reading time, from the files of the Library.
@@ -212,7 +229,8 @@ function draw() {
   else $('#sort').replaceChildren(el('p', 'note', 'Open your home folder first.'));
   drawPast().catch(trouble);
   if ($('#folders').hidden) return;
-  $('#open-past').hidden = !on;
+  $('#open-past').hidden = $('#open-ask').hidden = !on;
+  $('#folders-in').classList.toggle('ready', on);
   $('#folders').classList.toggle('wide', !query);
   browse.crumbs.hidden = !on || !!query;
   if (!on) {

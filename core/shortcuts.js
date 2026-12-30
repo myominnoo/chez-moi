@@ -7,6 +7,7 @@ import * as side from './side.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const LIST = [
   ['All pages', [['Home', '1'], ['Folders', '2'], ['Library', '3'], ['Notes', '4'], ['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Day, Sepia, or Night', 'L'], ['Full screen', 'F'], ['Menu with only icons', 'S'], ['Hide or show the menu', 'Shift+S'], ['Open Obsidian', 'O'], ['Select an AI model', 'Mod+;'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?'], ['Show the shortcuts on the page', 'Hold+Mod']]],
+  ['Folders', [['Ask AI to move files', 'A']]],
   ['Library', [['Reading history', 'R'], ['Organise the books', 'G'], ['The tab before, or the next tab', '[', ']']]],
   ['Notes', [['New note', 'N'], ['New folder', 'Shift+N'], ['Read', 'V'], ['Edit', 'E'], ['Change between Read and Edit', 'Mod+E'], ['Typewriter', 'T', 'Mod+Shift+Enter'], ['Leave the typewriter', 'Esc'], ['Clearer text with AI', 'I', 'Mod+J'], ['Move the note to a folder', 'M'], ['Print the note, or save it as PDF', 'Mod+P'], ['Move through the list', '↓', '↑'], ['Open or close a folder', '→', '←']]],
   ['Write a note', [['Bold', 'Mod+B'], ['Italic', 'Mod+I'], ['Strikethrough', 'Mod+Shift+X'], ['Highlight', 'Mod+Shift+H'], ['Heading', 'Mod+Shift+1'], ['Numbered list', 'Mod+Shift+7'], ['List', 'Mod+Shift+8'], ['Checklist', 'Mod+Shift+9'], ['Quote', 'Mod+Shift+.'], ['Code', 'Mod+Shift+K'], ['Link to a note or a book', 'Mod+K'], ['Undo', 'Mod+Z'], ['Redo', 'Mod+Shift+Z']]],

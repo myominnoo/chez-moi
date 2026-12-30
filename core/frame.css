@@ -179,7 +179,7 @@ body { height: 100dvh; overflow: hidden; }
   #brand-top img { width: 44px; height: 44px; border-radius: 12px; }
   #b-menu { display: inline-flex; padding: 0; }
   #tools { left: 12px; right: 12px; gap: 8px; flex-wrap: wrap; }
-  #find-box { flex: 1 1 120px; margin: 0; }
+  #find-box { flex: 1 1 70px; margin: 0; }
   #tools :is([data-light],#ai-line) { display: none; }
   .scroll { padding: calc(var(--t) + 84px) 20px 40px; }
   #side-nav {

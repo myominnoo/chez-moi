@@ -21,7 +21,7 @@ const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} K
 const TYPE = 'text/x-chez-moi', WAIT = 800, WIDE = 250, LEAST = 140, WIDEST = 720, STEP = 20;
 
 // tools: { noteLink(path): a link to Obsidian, or '', move(path, dir), edit(path, now), undo(ids) }
-export function browser({ noteLink, move, edit, undo }) {
+export function browser({ noteLink, move, edit, undo, placed = () => {} }) {
   const box = el('div'), crumbs = el('nav', 'crumbs'), strip = el('div', 'columns');
   box.id = 'browse';
   crumbs.setAttribute('aria-label', 'Path');
@@ -118,6 +118,7 @@ export function browser({ noteLink, move, edit, undo }) {
       if (i === 1) tint(b, path);
       return i ? [icon('chevron-right'), b] : [b];
     }));
+    placed();
     // A long path shows its end.
     crumbs.scrollLeft = crumbs.scrollWidth;
   }
@@ -317,6 +318,8 @@ export function browser({ noteLink, move, edit, undo }) {
   return {
     crumbs,
     box,
+    // The open folder, the selected file, and the items of the open folder.
+    now: () => ({ at, file, list: [...columns().findLast(c => c.dataset.path === at)?.querySelectorAll('.entry') || []].map(b => b.dataset.path) }),
     open,
     show,
     // True while the person drags an item or a line, so the columns must stay.

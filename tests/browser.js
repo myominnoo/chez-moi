@@ -6,6 +6,8 @@
   const real = window.fetch.bind(window), out = [], check = (name, ok) => out.push([name, ok === true || `got ${JSON.stringify(ok)}`]);
   const json = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } });
   let sent = '', placed = '', ate = null, wrote = '', worked = '', root, vault = true;
+  // The answers of the AI for Ask AI in Folders. Each one gets the messages.
+  const plans = [];
   const opened = [];
   window.fetch = async (url, init) => {
     const u = String(url?.url || url);
@@ -19,6 +21,7 @@
     const asked = JSON.parse(init.body).messages;
     const said = d => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(d) } }] })}\n\ndata: [DONE]\n\n`);
     if (asked[0].content.includes('catalogue books')) return said({ title: 'OECD Style Guide', author: 'OECD' });
+    if (asked[0].content.includes('organize the files and folders')) return said({ moves: [], look: [], text: '', choices: [], ...plans.shift()(asked) });
     if (asked[0].content.includes('exercise diary')) { worked = asked[1].content; return said({ low: 322, high: 204 }); }
     if (asked[0].content.includes('write a journal')) { wrote = asked[1].content; return said({ grateful: ['The long walk, because…', 5, ''], moment: ['<b>When I read'], lesson: 'no list' }); }
     if (asked[0].content.includes('food diary')) { ate = asked[1].content; const text = JSON.stringify({ items: [{ name: 'Rice <b>', portion: '1 bowl, 200 g', low: 262, high: 201, protein: 5, carbs: 45, fat: 2, fiber: 1.4, sodium: 9e9, iron: 'x', question: 'Fried or boiled?' }, { name: 'Curry', portion: '1 cup', low: 280, high: 99999, question: '' }] }); return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`); }
@@ -859,6 +862,40 @@
     await until('the message', () => $('.toast').textContent.includes('moved back'));
     }
 
+    {
+      // Ask AI: the words of the person, the search of the AI, a question, the plan, the move, and Undo.
+      const log = $('#ask-log'), entry = p => [...document.querySelectorAll('.entry')].find(b => b.dataset.path === p), send = t => { $('#ask textarea').value = t; $('#ask form').requestSubmit(); }, last = () => log.lastElementChild, free = () => !log.querySelector('.wait'), file = async p => { try { return await read(p, 1); } catch { return null; } };
+      const numberOf = (asked, path) => +new RegExp(`^(\\d+)\\. ${path.replace(/[.()]/g, '\\$&')}$`, 'm').exec(asked.at(-1).content)?.[1];
+      await put('Mine/scan 7.txt', 'Take one tablet each day.');
+      await put('02 Areas/22 Health/Prescriptions/old.txt', 'Old');
+      await put('02 Areas/22 Health/Dentist/bill.txt', 'Bill');
+      await put('02 Areas/21 Money/scan 8.txt', 'A second scan');
+      click('#rescan');
+      const { home } = await import('/js/home.js'), { placeOf } = await import('/js/ask.js');
+      await until('the new files', () => home.tree.includes('02 Areas/22 Health/Dentist') && home.files.some(f => f.name === 'scan 8.txt'));
+      check('A place from the AI is a folder that is there, or a new folder in one', placeOf('health/prescription').path === '02 Areas/22 Health/Prescriptions' && placeOf('22 Health/Dentist/2025').fresh === '2025' && !!placeOf('Nowhere').bad && !!placeOf('../..').bad || [placeOf('health/prescription'), placeOf('22 Health/Dentist/2025'), placeOf('../..')]);
+      click('#open-ask');
+      let first = '';
+      plans.push(() => ({ do: 'look', look: ['scan'] }), asked => { first = asked.at(-1).content; return { do: 'ask', text: 'Which scan do you mean?', choices: ['scan 8.txt', 'All'] }; });
+      send('move the picture to the prescription folder under health');
+      const yes = await until('the agreement', () => $('dialog.ask[open]'));
+      check('An online AI gets the names only after a yes', yes.textContent.includes('the names of the files and folders'));
+      click([...yes.querySelectorAll('button')].find(b => b.textContent === 'Send'));
+      await until('the question of the AI', () => free() && last().textContent.includes('Which scan'));
+      check('The AI can look for files, and it can ask', first.includes('02 Areas/21 Money/scan 8.txt') && !first.includes('Town map') && last().querySelectorAll('button').length === 2 || first);
+      plans.push(() => ({ do: 'move', moves: [{ item: 999, to: '22 Health', name: '' }] }), asked => ({ do: 'move', moves: [{ item: numberOf(asked.slice(0, -2), '02 Areas/21 Money/scan 8.txt'), to: 'Health/prescription', name: '' }] }));
+      click(last().querySelector('button'));
+      await until('the plan', () => free() && last().matches('.plan'));
+      check('Nothing moves before the click, and the app corrects a bad number', last().textContent.includes('22 Health › Prescriptions') && await file('02 Areas/21 Money/scan 8.txt') === 'A second scan' && !plans.length || last().textContent);
+      click(last().querySelector('.solid'));
+      await until('the move', () => last().querySelector('.done'));
+      check('A click moves the file, and the columns show it', await file('02 Areas/22 Health/Prescriptions/scan 8.txt') === 'A second scan' && await file('02 Areas/21 Money/scan 8.txt') === null && !!await until('the column', () => entry('02 Areas/22 Health/Prescriptions/scan 8.txt')));
+      click(last().querySelector('.done button'));
+      await until('the file after Undo', async () => await file('02 Areas/21 Money/scan 8.txt') !== null);
+      await until('the end of Undo', () => last().textContent.includes('old places'));
+      check('Undo puts the file back', await file('02 Areas/22 Health/Prescriptions/scan 8.txt') === null);
+      click('#open-ask');
+    }
     vault = false;
     click('#rescan');
     await until('the vault that Obsidian does not know', () => $('#open-obsidian').getAttribute('href') === 'obsidian://open');
@@ -873,7 +910,8 @@
       const some = await words('evil'), none = await words('zzz');
       check('The history has a search', some > 0 && some < all && none === 0 && $('#past').textContent === 'No change matches.' && await words('') === all, [some, all]);
     }
-    const undos = () => [...document.querySelectorAll('.past>button')].slice(0, 11);
+    // The newest change is from Ask AI, and it is undone.
+    const undos = () => [...document.querySelectorAll('.past>button')].slice(1, 12);
     // The app ignores a click during a scan. Click again until a new message shows.
     const oldToast = $('.toast').textContent;
     await until('undone', () => { if (undos().at(-1).textContent === 'Undone') return true; if ($('.toast').textContent === oldToast) click(undos().at(-1)); });

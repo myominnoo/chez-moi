@@ -60,6 +60,16 @@ The app changes nothing in the home folder before the approval, except when the 
 
 A folder is one item, and it stays complete. It can become a new project. The app does not take code repositories, apps, or folders with more than 5000 files.
 
+## Ask AI in Folders
+
+- A person writes a request, for example “move this file to the prescription folder under health” (`js/ask.js`). The panel is beside the columns, and the key A opens it. It has the form of Ask AI in a book.
+- The AI knows the selected file, the open folder, the main folders, and the folder standard. It gets only the names that match the words of the request, because a local model has a small context. It can look for other words, and it can read the start of a file when the settings permit that.
+- The app examines each move: the item must be in the list, and the folder must be there or be a new folder in one that is there. If two folders fit, the app asks. If the plan has a problem, the AI gets it back.
+- The AI asks a question with short answers when a request is not clear. A click on an answer continues.
+- Nothing moves before the person approves the plan. All the moves are one change in the history, with Undo. A book in the Library moves through the Library, so its notes and its reading place stay correct.
+- An online AI gets the request and the names only after a yes.
+- Test (2026-12-29), five requests with 12 sample files: Qwen4 35B gave 5 correct answers. LFM3 Omni 2B is correct for a simple request, but not for requests with more steps.
+
 ## Trackers and the day manager
 
 - One file for each month has the days: `.chez-moi/days/YYYY-MM.json` in the home folder. All windows and the two addresses of the app use it.
@@ -128,7 +138,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 3. The person corrects the list. After a new name or portion, the app offers a new estimate, and the AI uses the corrected list and not the photo.
 4. The last meals are buttons, so the person can add them again without AI.
 
-- A local model gets a photo only if the server says that the model accepts photos. Claude and ChatGPT with an API key also get photos. Claude Code and Codex get only the words.
+- A local model gets a photo only if the server says that the model accepts photos. Claude and ChatGPT with an API key also get photos. Claude Code gets photos through the bridge (`tools/bridge.py`), as JSON on its input, and its answer comes as a stream. Its tools stay off. Codex gets only the words.
 - An online AI gets food data only after a yes, and the app asks again when the model changes. The exercise and the journal have their own questions.
 - Each food has macronutrients, fiber, and six micronutrients. The app shows the part of the energy, and the part of the FDA Daily Value for adults (`js/nutrition.js`). A food without a value is not zero, and the app says so.
 - A meal can have a name and a recipe. Each recipe is one note in `03 Resources/33 Recipes`, with its links, servings, and nutrients at the top. The app changes only its own lines there. It cannot read a web page or a video, so it keeps only the link.
