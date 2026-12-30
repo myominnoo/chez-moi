@@ -41,7 +41,8 @@ export function initSettings({ library, change, ai, before }) {
     $('#set-version').textContent = `Version ${now}. ${!saved ? 'Not saved for use offline yet.' : order(saved, now) > 0 ? `Version ${saved} is ready. Reload the page to use it.` : saved === now ? 'Saved for use offline.' : 'The app saves it for use offline now.'}`;
   }
   // The person can change the catalog in the folder standard, so the list is new each time.
-  const numbers = () => $('#numbers').replaceChildren(...CATALOG.flatMap(c => [el('dt', '', dirName(c)), el('dd', '', c.about)]));
+  // The projects of the catalog have no number, so they are not in this list.
+  const numbers = () => $('#numbers').replaceChildren(...CATALOG.filter(c => /^\d/.test(dirName(c))).flatMap(c => [el('dt', '', dirName(c)), el('dd', '', c.about)]));
   const show = { ai: () => { drawAnswers($('#answers')); return ai(); }, folders: () => { numbers(); return folders(); }, about: version, apps: async () => checkVault(await homeFolder()) };
   const setup = settings($('#settings'), { before, onPart: name => Promise.resolve(show[name]?.()).catch(trouble) });
   onSteps(() => setup.open('apps'));

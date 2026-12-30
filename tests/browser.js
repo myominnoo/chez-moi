@@ -796,6 +796,7 @@
       click('#settings [data-part=ai]');
       click('#settings [data-part=folders]');
       await until('the changed list', () => $('#numbers').textContent.includes('41 Gardenplants'));
+      check('The list of folder numbers has only folders with a number', [...document.querySelectorAll('#numbers dt')].every(d => /^\d\d /.test(d.textContent)));
       $('#settings').close();
       await save(`${S.PRESET.replace('`{Date} {Title}`', '`{Title}/../{Date}`').replace('Most words: 8', 'Most words: 900')}`);
       check('A value that is not possible gets the usual one', N.nameFor('x 2024-03-15.pdf', 'Letter from the bank') === '2024-03-15 Letter from the bank.pdf' && P.system([{}]).includes('Use 2 to 8 words.'));
