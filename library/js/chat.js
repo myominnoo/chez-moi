@@ -8,6 +8,7 @@ import { rich } from './text.js';
 import { complete, isLocal, owner, best as smallest, talk, visible } from '../../core/ai.js';
 import { aiPage } from '../../core/aipage.js';
 import { prompt, PROMPTS } from '../../core/prompts.js';
+import { permit } from '../../core/consent.js';
 import * as plain from '../../core/plain.js';
 
 // show() brings the panel into view; online(server) reports the AI in use, or null.
@@ -16,13 +17,14 @@ export function initChat({ context, addNote, toast, show, online }) {
     seen = () => box.offsetHeight > 0 && !box.closest('[hidden]'),
     log = $('#chat-log'),
     input = $('#chat-text');
-  let ctx = null, history = [], running = null;
+  let ctx = null, history = [], running = null, once = '', asking = false;
   const page = aiPage({ seen, used: m => online(m ? m.server : null), told: t => { $('#ai-state').textContent = t; }, dropped: () => stop() }), { link } = page;
 
   function open(sentence) {
     if (sentence) {
       stop();
       ctx = context(sentence);
+      once = '';
       history = [];
       log.replaceChildren();
       whole(false);
@@ -37,6 +39,7 @@ export function initChat({ context, addNote, toast, show, online }) {
   }
   function reset() {
     stop();
+    once = '';
     ctx = null;
     history = [];
     log.replaceChildren();
@@ -87,10 +90,22 @@ export function initChat({ context, addNote, toast, show, online }) {
     ];
   }
   // task: the name of a prompt button. Its prompt is sent as the request, which small models follow better than system text.
+  // An online AI gets the question only after a yes. A yes for one time is for this conversation and one company. After Cancel, the question stays in the field.
+  async function allowed(to) {
+    if (once && once === owner(to)) return true;
+    asking = true;
+    try {
+      if (!await permit(to, 'agreedChat', 'your question', 'your question and this conversation. If you selected a sentence, it also gets the sentence, its paragraph, and the title, author, and chapter of the book.', { once: 'this conversation' })) return false;
+      once = owner(to) || '';
+      return true;
+    } finally { asking = false; }
+  }
   async function send(text, task) {
-    if (!text || running) return;
+    if (!text || running || asking) return;
     if (!page.choice && !await link()) return;
-    const to = page.choice, job = running = new AbortController(), about = ctx;
+    const to = page.choice;
+    if (!await allowed(to) || running) return;
+    const job = running = new AbortController(), about = ctx;
     history.push({ role: 'user', content: task ? prompt(task) : text });
     asked = bubble('me', text);
     following = true;

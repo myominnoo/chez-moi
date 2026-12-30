@@ -502,6 +502,36 @@ async function ownNotes() {
       return same([shown, before, area.value === `We start. [[Tea]]\n\n${code}\n${far} [[Lost]]`, said[0].includes('Use the active voice'), $('#refine-say').textContent.includes('kept one part')], [['start.', 'commence. '], true, true, true, true]);
     } finally { window.fetch = real; if (!$('#refine').hidden) $('#refine-no').click(); input(area, was); }
   });
+  await check('the chat asks before a question goes to an online AI', async () => {
+    const real = window.fetch, was = localStorage.chezMoiAI, { options } = await import('../core/options.js'), { setKey } = await import('../core/cloud.js'), sent = [], base = 'https://api.anthropic.com/v1';
+    window.fetch = (url, how) => {
+      if (`${url}` === `${base}/messages`) { sent.push(JSON.parse(how.body).messages.at(-1).content.split('\n')[0]); return Promise.resolve(new Response('data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"An answer."}}\n\ndata: {"type":"message_stop"}\n\n')); }
+      if (`${url}`.startsWith(base)) return Promise.resolve(Response.json({ data: [{ id: 'claude-test', display_name: 'Claude Test' }] }));
+      return /\/models|\/api\//.test(url) ? Promise.reject(new TypeError('off')) : real(url, how);
+    };
+    const say = text => { $('#chat-text').value = text; $('#chat-form').requestSubmit(); }, reply = async words => { await until(() => $('dialog.ask[open]'), 'the question'); $$('dialog.ask[open] button').find(b => b.textContent === words).click(); await until(() => !$('dialog.ask[open]'), 'the end of the question'); };
+    try {
+      setKey('claude', 'sk-ant-sample');
+      localStorage.chezMoiAI = JSON.stringify({ url: '', model: 'claude-test', base });
+      $('#agent-find').click();
+      await until(() => $('#ai-model').selectedOptions[0]?.textContent === 'Claude Test', 'the model');
+      say('First');
+      await reply('Cancel');
+      const none = [sent.length, $('#chat-text').value];
+      say('First');
+      await reply('Allow one time');
+      await until(() => sent.length === 1 && !$('#chat-send').classList.contains('busy'), 'the first answer');
+      say('Second');
+      await until(() => sent.length === 2 && !$('#chat-send').classList.contains('busy'), 'the second answer');
+      return same([none, sent, options.always.agreedChat || null, $('#chat-log').textContent.includes('An answer.')], [[0, 'First'], ['First', 'Second'], null, true]);
+    } finally {
+      setKey('claude', '');
+      if (was) localStorage.chezMoiAI = was; else delete localStorage.chezMoiAI;
+      window.fetch = real;
+      $('#agent-find').click();
+      $('#chat-log').replaceChildren();
+    }
+  });
   await check('the keys change the page, the view, and the tabs', async () => {
     const at = () => $('#side-nav [data-place][aria-current=true]')?.dataset.place, tap = k => { document.activeElement?.blur(); press(k); }, now = () => $('#notes-page').dataset.mode;
     tap('v');

@@ -6,7 +6,7 @@ import { SERVICES } from './cloud.js';
 import { options, saveOptions } from './options.js';
 import { button, trouble } from './ui.js';
 // The kinds of data. An answer for one kind is not an answer for the others.
-const KINDS = { agreedAll: 'Files to sort', agreedMove: 'Ask AI in Folders', agreedFood: 'Food and recipes', agreedBody: 'Exercise', agreedJournal: 'Journal', agreedNotes: 'Notes', agreedBooks: 'Details of books' };
+const KINDS = { agreedAll: 'Files to sort', agreedMove: 'Ask AI in Folders', agreedFood: 'Food and recipes', agreedBody: 'Exercise', agreedJournal: 'Journal', agreedNotes: 'Notes', agreedBooks: 'Details of books', agreedChat: 'Chat about books' };
 const EXTRA = { agreedAll: 'with text from the files', agreedMove: 'with text from the files', agreedFood: 'with photos' };
 // The saved answers: { key: [{ to: the company, more: true when the extra data is also allowed }] }.
 const saved = key => options.always[key] || [];

@@ -112,7 +112,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <p>The AI always gets the name, size, and date of each file that you sort. With this option, it also gets text from the first pages of PDFs, EPUBs, and text files, up to 1,200 characters. A PDF of scanned pages has no text.</p>
       </div></details>
       ${fold('set-ai', 'Data for online AI')}
-      <p>The app asks before it sends these kinds of data to an online AI. These are your answers for “Always allow”. After you remove one, the app asks again. The questions that you write in the chat of a book go without this question.</p>
+      <p>The app asks before it sends these kinds of data to an online AI. These are your answers for “Always allow”. After you remove one, the app asks again.</p>
       <div id="answers"></div>
       </div></details>
       ${fold('set-ai', 'Local AI')}
