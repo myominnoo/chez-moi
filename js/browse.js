@@ -10,7 +10,7 @@ import { enter } from '../core/frame.js';
 import { linkIndex } from '../core/links.js';
 import { linkRow } from '../core/linkrow.js';
 import { canOpen, mac } from '../core/mac.js';
-import { button, trouble } from '../core/ui.js';
+import { button, size, trouble } from '../core/ui.js';
 import { kindOf as written, label } from '../core/written.js';
 import { dirTools, dress, hasTools } from './dirtools.js';
 import { allPaths, backTo, bookPath, fixed, history, inHidden, home, inNotes, shelfPath, isProject, loose, OWN, TOP } from './home.js';
@@ -28,7 +28,6 @@ const KINDS = [
   ['text', /\.(txt|md|markdown|csv|tsv|json|rtf|html?|xml|ya?ml|toml|ini|log|tex|bib|srt|vtt|css|m?js|ts|py|r|rmd|qmd|do|sql|sh|command|canvas|base|ics|vcf|eml)$/i],
 ];
 const kindOf = name => KINDS.find(([, test]) => test.test(name))?.[0] || '';
-const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(2)} GB`;
 
 // The path of each folder from the top to this one.
 const chainOf = path => path.split('/').filter(Boolean).reduce((all, name) => [...all, join(all.at(-1), name)], ['']);
@@ -225,7 +224,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     }
     view.dataset.kind = kind;
     const own = home.dirs.library ? shelfPath(path) : null, inLibrary = own !== null, archived = inLibrary && isStored(own), vaultLink = isNote(name) && !inHidden(path) && noteLink(path);
-    if (archived) view.append(el('p', 'note', 'This item is in the archive of the Library. To use a book again, move it to a subject, or restore it in Organise.'));
+    if (archived) view.append(el('p', 'note', 'This item is in the archive of the Library. To use a book again, move it to a subject, or restore it in Organize.'));
     // A new book in the Inbox opens in the Library before it has a subject.
     else if (/\.(epub|pdf)$/i.test(name) && home.dirs.library && bookPath(path)) {
       const b = button('Read in Library', 'library', 'solid');

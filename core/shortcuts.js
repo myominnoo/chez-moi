@@ -12,10 +12,10 @@ import { render } from '../library/js/markdown.js';
 import { icon } from '../lib/shared-ui/js/index.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const LIST = [
-  ['All pages', [['Home', '1'], ['Folders', '2'], ['Library', '3'], ['Notes', '4'], ['Recipes', '5'], ['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Day, Sepia, or Night', 'L'], ['Full screen', 'F'], ['Menu with only icons', 'S'], ['Hide or show the menu', 'Shift+S'], ['Open Obsidian', 'O'], ['Select an AI model', 'Mod+;'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?'], ['Show the shortcuts on the page: hold for 3 seconds', 'Mod']]],
+  ['All pages', [['Home', '1'], ['Folders', '2'], ['Library', '3'], ['Notes', '4'], ['Recipes', '5'], ['Search', 'Mod+F', '/'], ['Add files', 'Mod+O'], ['Organize', 'G'], ['Day, Sepia, or Night', 'L'], ['Full screen', 'F'], ['Menu with only icons', 'S'], ['Hide or show the menu', 'Shift+S'], ['Open Obsidian', 'O'], ['Select an AI model', 'Mod+;'], ['Settings', 'Mod+,'], ['Show this list', 'Mod+/', '?'], ['Show the shortcuts on the page: hold for 3 seconds', 'Mod']]],
   ['Folders', [['Ask AI to move files', 'A'], ['Show or hide the hidden files', '.']]],
   ['Recipes', [['New recipe', 'N']]],
-  ['Library', [['Reading history', 'R'], ['Organise the books', 'G'], ['The tab before, or the next tab', '[', ']']]],
+  ['Library', [['Reading history', 'R'], ['The tab before, or the next tab', '[', ']']]],
   ['Notes', [['New note', 'N'], ['New folder', 'Shift+N'], ['Read', 'V'], ['Edit', 'E'], ['Change between Read and Edit', 'Mod+E'], ['Typewriter', 'T', 'Mod+Shift+Enter'], ['Leave the typewriter', 'Esc'], ['Ask AI, or get a clearer text', 'I', 'Mod+J'], ['Move the note to a folder', 'M'], ['Print the note, or save it as PDF', 'Mod+P'], ['Move through the list', '↓', '↑'], ['Open or close a folder', '→', '←']]],
   ['Write a note', [['Bold', 'Mod+B'], ['Italic', 'Mod+I'], ['Strikethrough', 'Mod+Shift+X'], ['Highlight', 'Mod+Shift+H'], ['Heading', 'Mod+Shift+1'], ['Numbered list', 'Mod+Shift+7'], ['List', 'Mod+Shift+8'], ['Checklist', 'Mod+Shift+9'], ['Quote', 'Mod+Shift+.'], ['Code', 'Mod+Shift+K'], ['Link to a note or a book', 'Mod+K'], ['Undo', 'Mod+Z'], ['Redo', 'Mod+Shift+Z']]],
   ['Search', [['Open the first result', 'Enter'], ['Move through the results', '↓', '↑'], ['Remove the words', 'Esc']]],
@@ -69,7 +69,7 @@ export const mod = e => (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
 
 // Does the shortcuts that are the same on all pages. Gives true if the key was one of them.
 // go: Home, Folders, Library, Notes, and Recipes. more: the keys of only one page. book: a book is open, so the keys for the places and the search are not in use.
-export function common(e, { panel, add, go, more, book = false }) {
+export function common(e, { panel, add, organize, go, more, book = false }) {
   if (covered()) return true;
   if (e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]:not(#settings)')) return false;
   const key = named(e), typing = /^(input|textarea|select|option)$/.test(e.target.localName || '') || !!e.target.isContentEditable, free = !panel.isOpen && !book;
@@ -78,7 +78,7 @@ export function common(e, { panel, add, go, more, book = false }) {
   const big = e.shiftKey && more?.[`shift+${key}`];
   const act = mod(e) ? { '/': help, ',': () => panel.toggle(), ...free && { f: find, o: add } }[key]
     : typing || e.metaKey || e.ctrlKey || e.altKey ? null
-    : { '?': help, ...!panel.isOpen && { l: theme.next, f: fullscreen }, ...free && { '/': find, s: e.shiftKey ? side.hide : side.icons, 1: go[0], 2: go[1], 3: go[2], 4: go[3], 5: go[4], ...more, ...big && { [key]: big } }, o: () => $('[data-obsidian]').click() }[key];
+    : { '?': help, ...!panel.isOpen && { l: theme.next, f: fullscreen }, ...free && { '/': find, s: e.shiftKey ? side.hide : side.icons, 1: go[0], 2: go[1], 3: go[2], 4: go[3], 5: go[4], ...more, ...big && { [key]: big } }, g: organize, o: () => $('[data-obsidian]').click() }[key];
   if (!act) return false;
   e.preventDefault();
   if (!e.repeat) act();

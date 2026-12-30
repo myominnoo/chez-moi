@@ -778,7 +778,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   document.addEventListener('visibilitychange', () => { if (document.hidden) { stash(); flush(); } });
   addEventListener('pagehide', () => { stash(); flush(); });
   return {
-    show, go, book,
+    show, go, book, flush,
     // The keys of this page, when the person does not write.
     keys: { n: () => fresh(), 'shift+n': () => $('#note-newdir').click(), e: () => { if (cur) turn('edit'); }, v: () => { if (cur) turn('read'); }, m: () => { if (cur) toMove(); }, i: () => { if (cur) improve(); }, t: () => typewriter.turn() },
     put: put_in, add: fresh, refresh: () => refresh(),

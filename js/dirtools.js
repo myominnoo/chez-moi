@@ -2,12 +2,11 @@
 // The folders of the first two levels are the structure, so they have no tools. A project has only the archive.
 import { ask, icon, toast } from '../lib/shared-ui/js/index.js';
 import { count, el } from '../core/dom.js';
-import { dirOf, join, nameOf } from '../core/disk.js';
+import { dirOf, nameOf } from '../core/disk.js';
 import { COLORS, iconList, pickFace } from '../core/faces.js';
 import { trouble } from '../core/ui.js';
 import { pickFolder } from '../library/js/picker.js';
-import { folders } from './edit.js';
-import { fixed, home, inHidden, inNotes, isProject, projectEnd, setFace } from './home.js';
+import { archiveFor, fixed, folders, home, inHidden, inNotes, isProject, projectEnd, setFace } from './home.js';
 import { clean } from './naming.js';
 export const hasTools = path => path.split('/').length > (inNotes(path) ? 1 : 2) && !inHidden(path);
 
@@ -76,7 +75,7 @@ export function dirTools(path, { move, changed }) {
   if (!why) {
     bar.append(tool('folder-down', 'Move to a folder', b => pickFolder(b, { folders: folders().filter(d => !`${d}/`.startsWith(`${path}/`)), current: dirOf(path), books: false, onPick: d => move(path, d) })));
     // The archive keeps the name of the subject, so the folder is easy to find later.
-    if (!stored) bar.append(tool('archive', 'Move to the Archive', () => move(path, join(archive, path.split('/')[1]))));
+    if (!stored) bar.append(tool('archive', 'Move to the Archive', () => move(path, dirOf(archiveFor(path)))));
   }
   return bar;
 }

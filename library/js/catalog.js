@@ -159,7 +159,8 @@ export async function duplicates(files, folder, signal, tell) {
     if (id) marks.set(f, id);
   }
   for (const g of Map.groupBy(marks.keys(), f => marks.get(f)).values()) if (g.length > 1) {
-    out.push({ kind: 'same', files: g });
+    // The person can keep equal files.
+    if (g.some((a, i) => g.slice(i + 1).some(b => !apart.has(pair(a.path, b.path))))) out.push({ kind: 'same', files: g });
     g.slice(1).forEach(f => used.add(f));
   }
   const rest = files.filter(f => !used.has(f)).map(f => {

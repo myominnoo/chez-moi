@@ -29,6 +29,13 @@ export function copier(text) {
   }, () => toast('Copying is blocked in this browser.'));
   return b;
 }
+export const size = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(2)} GB`;
+// A small picture for a row: the cover of a book, or a sign for the type of the file.
+export function mini(path, url = '', folder = false) {
+  const d = el('span', url || /\.(epub|mobi|azw3?|fb2|cbz|cbr|djvu)$/i.test(path) ? 'mini volume' : 'mini');
+  d.append(url ? Object.assign(el('img'), { alt: '', src: url }) : icon(folder ? 'folder' : /\.(pdf|md|txt|docx?|rtf|odt|pages)$/i.test(path) ? 'file-text' : d.matches('.volume') ? 'book-text' : 'file'));
+  return d;
+}
 // A number with one button for less and one for more.
 export function counter(name, less, more) {
   const row = el('div', 'counter'), n = el('b'), down = button('', 'minus', ''), up = button('', 'plus', '');

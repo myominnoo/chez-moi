@@ -7,6 +7,7 @@ const FILE = '.chez-moi/settings.json',
     prompts: 'libraryPrompts',
     style: 'libraryStyle',
     sort: 'librarySort',
+    // The names are from the first version. A different name loses the settings of the person.
     organise: 'libraryOrganise',
     goals: 'libraryGoals',
     lookup: 'libraryLookup'

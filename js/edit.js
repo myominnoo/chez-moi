@@ -2,8 +2,6 @@
 import { toast } from '../lib/shared-ui/js/index.js';
 import { $, icon as u } from '../core/dom.js';
 import { dirOf, join, stemOf } from '../core/disk.js';
-import { PARTS } from '../core/folders.js';
-import { names } from '../core/catalog.js';
 import { label, owner } from '../core/ai.js';
 import { pickFolder } from '../library/js/picker.js';
 import { ai } from './ai.js';
@@ -21,14 +19,6 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="edit" class="dialog" 
   <div class="ends"><button type="button" id="edit-no" class="quiet">Cancel</button><button id="edit-save" class="solid">Save</button></div>
 </form></dialog>`);
 
-// All folders that a file can go to: the folders that exist, and the folders of the catalog.
-export function folders() {
-  const out = new Set(Object.values(home.dirs));
-  for (const p of PARTS) if (home.dirs[p.id] && !p.in) for (const n of names(p.id, home.subs)) out.add(join(home.dirs[p.id], n));
-  for (const d of home.tree) out.add(d);
-  for (const f of home.files) for (let d = dirOf(f.path); d; d = dirOf(d)) out.add(d);
-  return [...out].filter(d => d && !d.startsWith(`${home.dirs.library}/`) && !disk.inNotes(d)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-}
 // tools: { advise(item, about, signal), move(path, dir, name) }
 export function editor({ advise, move }) {
   const box = $('#edit'), name = $('#edit-name');
@@ -71,7 +61,7 @@ export function editor({ advise, move }) {
   }
   name.oninput = show;
   $('#edit-ai').onclick = ask;
-  $('#edit-dir').onclick = e => pickFolder(e.currentTarget, { folders: folders(), current: dir, books: false, onPick: d => { dir = d; show(); } });
+  $('#edit-dir').onclick = e => pickFolder(e.currentTarget, { folders: disk.folders(), current: dir, books: false, onPick: d => { dir = d; show(); } });
   $('#edit-no').onclick = $('#edit-close').onclick = close;
   box.oncancel = stop;
   box.onclick = e => { if (e.target === box) close(); };

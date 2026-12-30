@@ -1,11 +1,12 @@
 // The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
 // file moves. Thus the history is correct also when the window closes during the work.
+import { count } from '../core/dom.js';
 import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, stemOf, taken, write } from '../core/disk.js';
 import { able, ALL, allow as permit, allowed, createAll, forgetBooks, hidden, homeFolder, INBOX, isBook, isBundle, locate, markBooks, markedBooks, MOST, PARTS, pickHome, plain } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
 import { clean, deep, rename, useNames } from './naming.js';
-import { useCatalog } from '../core/catalog.js';
+import { names, useCatalog } from '../core/catalog.js';
 import { ARCHIVE, archiveAt, INBOX as ARRIVALS, isStored, libraryRoot, placeOf } from '../library/js/root.js';
 import { GENERAL, isDewey } from '../library/js/dewey.js';
 import * as faces from '../core/faces.js';
@@ -170,18 +171,19 @@ const oldRecipes = (dirs, names) => navigator.locks.request('library-notes', asy
   }
 });
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
-export async function scan() {
+// Home also writes the guide, and brings the files of older versions to their new places. The Library only reads.
+export async function scan(all = true) {
   let top = await list(home.handle);
   const names = top.filter(e => e.kind === 'directory' && !hidden(e.name)).map(e => e.name);
   await bringNotes(home.handle).catch(e => console.warn('Notes', e));
   const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), shelves: [], marked: new Set(), faces: await faces.readFaces(home.handle), repos: 0, inboxDirs: 0, full: false, vault: null };
-  await oldJournal(next.dirs).catch(e => console.warn('Journal', e));
-  if (next.dirs.resources) await oldRecipes(next.dirs, (await list(await dirAt(home.handle, next.dirs.resources))).filter(e => e.kind === 'directory').map(e => e.name)).catch(e => console.warn('Recipes', e));
+  if (all) await oldJournal(next.dirs).catch(e => console.warn('Journal', e));
+  if (all && next.dirs.resources) await oldRecipes(next.dirs, (await list(await dirAt(home.handle, next.dirs.resources))).filter(e => e.kind === 'directory').map(e => e.name)).catch(e => console.warn('Recipes', e));
   // The Library had an Inbox of its own before version 0.34.0. The first call of the Library code moves its books to the Inbox.
   if (next.dirs.library && await dirAt(home.handle, join(next.dirs.library, ARRIVALS)).catch(() => null)) await books().catch(e => console.warn('Library', e));
-  next.guides = await guides(next.dirs.areas);
+  next.guides = all ? await guides(next.dirs.areas) : [];
   // The pictures of the guide come from the web, so the scan does not wait for them.
-  await writeGuide(home.handle, next.dirs).then(g => { g.pictures.catch(e => console.warn('Guide', e)); }).catch(e => console.warn('Guide', e));
+  if (all) await writeGuide(home.handle, next.dirs).then(g => { g.pictures.catch(e => console.warn('Guide', e)); }).catch(e => console.warn('Guide', e));
   // The guide of an older version goes from the top level to its new place.
   if (top.some(e => e.name === 'Chez Moi guide.md')) top = await list(home.handle);
   next.vault = await vaultState(home.handle, next.dirs.inbox);
@@ -265,6 +267,14 @@ export function target(item, r) {
   // A book without a subject goes to the general subject.
   const at = join(dir, deep(r.sub)), bare = fold(at) === fold(home.dirs.library || '');
   return join(bare ? join(at, GENERAL) : at, item.folder ? clean(r.name) || clean(item.name) || 'Folder' : rename(item.name, r.name));
+}
+// All folders that a file can go to: the folders that exist, and the folders of the catalog.
+export function folders() {
+  const out = new Set(Object.values(home.dirs));
+  for (const p of PARTS) if (home.dirs[p.id] && !p.in) for (const n of names(p.id, home.subs)) out.add(join(home.dirs[p.id], n));
+  for (const d of home.tree) out.add(d);
+  for (const f of home.files) for (let d = dirOf(f.path); d; d = dirOf(d)) out.add(d);
+  return [...out].filter(d => d && !d.startsWith(`${home.dirs.library}/`) && !inNotes(d)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 }
 // Tells if the home folder already has something with this path.
 export const used = path => taken(home.handle, path);
@@ -362,6 +372,12 @@ export const shelfPath = path => {
 const inInbox = path => !!home.dirs.inbox && path.startsWith(`${home.dirs.inbox}/`);
 export const bookPath = path => inInbox(path) ? isBook(path) && (!/\.pdf$/i.test(path) || home.marked.has(path)) ? join(ARRIVALS, path.slice(home.dirs.inbox.length + 1)) : null : shelfPath(path);
 const seen = p => placeOf(p, home.dirs);
+// The place in the Archive for an item. It keeps the name of the subject or the project, so the item is easy to find later.
+export const archiveFor = path => {
+  const archive = home.dirs.archive || '99 Archive', parts = path.split('/');
+  if (inLibrary(path)) return join(archiveAt(home.dirs), shelfPath(path));
+  return inNotes(path) ? join(archive, 'Notes', path.slice(home.dirs.notes.length + 1)) : join(archive, parts.length > 2 ? parts[1] : parts.length > 1 ? parts[0] : '', parts.at(-1));
+};
 // Tells why an item must stay in its place, or gives ''.
 // The folders of the second level, such as "21 Health", are also the structure. The Inbox and the Archive have no such level.
 const LEVEL2 = ['projects', 'areas', 'resources'];
@@ -456,12 +472,12 @@ export async function unshelve(id) {
   return done.length;
 }
 export const setFace = async (path, set) => { home.faces = await faces.setFace(home.handle, path, set); };
-// Moves items to exact places. list: [{ path, to, sure }]. sure: the person approved the move of this project to the Archive. The items outside the Library are one change in the history.
+// Moves items to exact places. list: [{ path, to, sure, note }]. sure: the person approved the move of this project to the Archive. note: the person approved the move of this note, and it stays a note. The items outside the Library are one change in the history.
 // Gives { ids, books: the changes of the Library, moved: [{ path, at }], failed: [{ path, error }] }.
 export async function moveAll(list) {
   const out = { ids: [], books: [], moved: [], failed: [], links: 0 }, rows = [];
-  for (const { path, to, sure } of list) try {
-    const dir = dirOf(to), ends = sure === true && isProject(path) && to === projectEnd(path);
+  for (const { path, to, sure, note } of list) try {
+    const dir = dirOf(to), own = note && (inNotes(path) || inNotes(dir)), ends = own || sure === true && isProject(path) && to === projectEnd(path);
     if (!ends && fixed(path)) throw new Error(fixed(path));
     if (!dir) throw new Error(TOP);
     if (`${dir}/`.startsWith(`${path}/`)) throw new Error('A folder cannot go into itself.');
@@ -471,7 +487,7 @@ export async function moveAll(list) {
       out.moved.push({ path, at: r.to });
       continue;
     }
-    if (inNotes(dir)) throw new Error('Only the page Notes puts files in the notes. Make a new note there.');
+    if (inNotes(dir) && !own) throw new Error('Only the page Notes puts files in the notes. Make a new note there.');
     const item = await itemAt(path);
     if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
     if (inLibrary(dir) && (!(item.folder ? item.books : isBook(item.name)) || APART.test(shelfPath(dir)))) throw new Error('The subjects of the Library are only for books.');
@@ -525,3 +541,7 @@ export const undo = id => alone(async () => {
   await followMoves(home.handle, done);
   return { back, bare, left: left.length, added: !!batch.added };
 });
+// The message after Undo. added: the number of the files that the app copied from outside.
+export const undone = ({ back: n, bare = 0, left = 0, added = 0 }) => left ? `${count(n, 'file')} moved back. ${count(left, 'file')} stayed, because it moved again or its old place is in use.`
+  : !n && bare ? 'The folder is in its old place.'
+  : added && added === n ? `${count(n, 'file is', 'files are')} in the Inbox now.` : `${count(n, 'file')} moved back.${added ? ' The copies are in the Inbox.' : ''}`;

@@ -61,7 +61,7 @@ Folders has two parts:
 - **Hidden files**: a button, or the key `.`, shows them in the columns only. The search, the AI, and “To sort” do not use them, and the app does not move or change them.
 - **Previews**: a Markdown file shows with its format, its links, and its pictures. It is only for reading. Below each file, a line shows the notes that link to it.
 - **Changes from other apps** show in the columns immediately (`core/watch.js`). Chrome reports them. Without this function in the browser, the app looks again when the person comes back to the window.
-- **History**: a list of all copies and moves, with undo. A button opens it in its own window, which is as large as the settings. A search finds a file, a folder, a description, or a date.
+- **Organize**: one window, on all pages, with the key G. A button in Folders, in the Library, and in Notes opens it. The part “The Organize window” below tells its rules.
 
 The AI gets the name, the description, and up to 1,200 characters from the first pages of a text file, a PDF, or an EPUB. A setting stops this. A scan has no text, so the app tells the person to write a description.
 
@@ -197,7 +197,7 @@ The function `common` in `core/shortcuts.js` does the shortcuts that are the sam
 
 ## The Library page
 
-The Library has one page. The current book and the time of today are above the books, and a filter hides them. New books are first, with the label New. The reading history and Organise are windows. Organise corrects the books that have a subject. It has no new books, so each book has one approval only. All large windows have the class `window` in `core/frame.css`, so they have one size and one title bar.
+The Library has one page. The current book and the time of today are above the books, and a filter hides them. New books are first, with the label New. The reading history and Organize are windows. The new books are only in “To sort”, so each book has one approval only. All large windows have the class `window` in `core/frame.css`, so they have one size and one title bar.
 
 ## Reading time
 
@@ -225,7 +225,7 @@ The usual catalog is in `core/catalog.js`, and the usual rules for names are in 
    - A number of the old name that the title does not have goes to its end.
    - The old words stay if the title invents a number, or loses a word with a capital letter.
 5. Notes, and files that notes link to, keep their names.
-6. A book gets the name “Author - Title” and a Dewey subject, as in the Library (`js/bookname.js`). The subject comes from the AI, or from Open Library, which gets only the title. The app does not send the title of a PDF that possibly is not a book. The Library moves the approved book (`fileBooks` in `js/home.js`), so its notes and its reading place move with it, and its history is in Organise. The AI reads the first pages, and the app uses only a title and an author that the text has. If there is none, the old name stays.
+6. A book gets the name “Author - Title” and a Dewey subject, as in the Library (`js/bookname.js`). The subject comes from the AI, or from Open Library, which gets only the title. The app does not send the title of a PDF that possibly is not a book. The Library moves the approved book (`fileBooks` in `js/home.js`), so its notes and its reading place move with it, and its history is in the Organize window. The AI reads the first pages, and the app uses only a title and an author that the text has. If there is none, the old name stays.
 7. When a clear word in the name does not agree with the AI, the app does not select the file.
 8. AI never puts a file in Archive. Only the user does that.
 
@@ -283,9 +283,25 @@ Test on 36 made-up file names (2026-12-28):
 
 In this test, the 2B model was better with names than with numbers in the catalog.
 
+## The Organize window
+
+One window has four tabs: To review, Duplicates, Archive, and History. It is the same on all pages. The window (`core/organize.js`) changes no files itself. Two parts give it the data: `js/organize.js` for the files and the notes, and `library/js/organize.js` for the books. Each part starts only when it is necessary.
+
+- **Scope**: all folders, the Library, Notes, or one folder that the person selects. The scope is for all four tabs. The Library opens the window with the scope Library, Notes with the scope Notes, and the other pages with all folders.
+- **The scope selects the rules.** In the Library, the review uses “Author - Title” and the Dewey subjects. In all other folders, it uses the folder standard and the rules for names (`js/tidy.js`). With all folders, a card leads to the review of the books.
+- **Review of files, without AI**: a name that does not have the form of the standard, a name that does not tell what the file is, a file directly in a subject, a folder that is not in the standard, a file without its folder for the year, and more than six levels. The review does not change the names of files that notes link to, code, web pages, and data. It does not examine code projects and hidden files.
+- **Review of notes**: a title that is not clear, an empty note, and a link that leads to no file. Notes that the app writes or reads are not in it.
+- **AI** examines a maximum of 60 files at a time, only after a click. The app selects none of its suggestions. An online AI gets data only after a yes, as in “To sort”.
+- **Keep as it is**: the app does not suggest this change again. The answers are in `.chez-moi/organize.json`. The answers for books are in the data of the Library.
+- **Duplicates**: the app compares files that have the same size. First it compares three small parts of each file, and then all the data. A name such as `Plan (2).docx` near `Plan.docx` is a possible copy. Books also have the groups “Probably the same book” and “One book, two formats”. Archived files are not in the search. A group shows when one of its files is in the scope.
+- After the archive of a copy, the links in the notes go to the file that stays.
+- **Archive**: the old folder of an item is from the history, or from its folder in the Archive. If the app does not know it, the person selects a folder.
+- **History**: one list. The files and the books keep their two history files, with the last 300 changes each, because each one has its own Undo.
+- A search for duplicates stops when the window closes, or when the person starts a different command.
+
 ## Shared windows
 
-- `core/changes.js` makes the rows of each history: Folders and Organise.
+- `core/organize.js` is the Organize window, and `core/changes.js` makes the rows of its history.
 - `core/models.js` opens the list of AI models with Command+; or Ctrl+; on all pages.
 - `library/js/print.js` prints a note, or saves it as PDF through the print window of the browser.
 
@@ -294,7 +310,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | Folder | Content |
 |---|---|
 | `core/` | Code that all parts share: files, storage, home folder, AI, bridge, the + dialog, the Settings window, dates |
-| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search and the history, `home.js` changes the files, `edit.js` changes one file, `days.js` has the rules of the trackers, `daystore.js` saves the days in the Journal notes, `habits.js` has the grid, `review.js` has the review window, `exercise.js` has the exercises, `food.js` has the meals, `daylog.js` has the timer and the graph |
+| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search, `organize.js` gives the files and the notes to the Organize window, `tidy.js` has the rules of the review, `organizer.js` starts the window on Home, `home.js` changes the files, `edit.js` changes one file, `days.js` has the rules of the trackers, `daystore.js` saves the days in the Journal notes, `habits.js` has the grid, `review.js` has the review window, `exercise.js` has the exercises, `food.js` has the meals, `daylog.js` has the timer and the graph |
 | `library/` | Book library and reader |
 | `art/` | Exercise pictures from Open Exercise Art (CC BY-SA 4.0) |
 | `lib/` | `shared-ui` and the PDF viewer |
@@ -321,6 +337,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 - [x] Give simple suggestions without AI
 - [x] Review, change, and approve the moves
 - [x] History and undo
+- [x] One Organize window for files, notes, and books: a review, duplicates, the Archive, and the history, with a folder scope
 - [x] Columns with a preview, and a search
 - [x] Open a file in its Mac app, and show it in Finder
 - [x] Move files between columns with the mouse

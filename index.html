@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="lib/shared-ui/shared-ui.css">
 <link rel="stylesheet" href="core/frame.css">
 <link rel="stylesheet" href="core/settings.css">
+<link rel="stylesheet" href="core/organize.css">
 <link rel="stylesheet" href="app.css">
 <script src="core/early.js"></script>
 <script type="module" blocking="render" src="js/app.js"></script>
@@ -47,6 +48,7 @@
     <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M12 9V3"/><path d="m15 6-3 3-3-3"/><path d="M16 17a4 4 0 0 0-8 0"/><path d="m19.07 9.93-1.41 1.41"/><path d="M2 17h2"/><path d="M20 17h2"/><path d="M22 21H2"/><path d="m4.93 9.93 1.41 1.41"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
     <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+    <symbol id="i-book-text" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M8 11h8"/><path d="M8 7h6"/></symbol>
     <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
@@ -92,7 +94,7 @@
   </section>
 
   <section id="folders" hidden>
-    <div class="top"><h1>Folders</h1><button id="show-hidden" data-keys="." aria-pressed="false" aria-label="Show hidden files" title="Show hidden files (.)"><svg aria-hidden="true"><use href="#i-eye-off"/></svg></button><button id="open-ask" data-keys="A" aria-controls="ask" aria-expanded="false" aria-label="Ask AI" title="Ask AI"><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span>Ask AI</span></button><button id="open-past" aria-haspopup="dialog" aria-label="History" title="History"><svg aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button></div>
+    <div class="top"><h1>Folders</h1><button id="show-hidden" data-keys="." aria-pressed="false" aria-label="Show hidden files" title="Show hidden files (.)"><svg aria-hidden="true"><use href="#i-eye-off"/></svg></button><button id="open-ask" data-keys="A" aria-controls="ask" aria-expanded="false" aria-label="Ask AI" title="Ask AI"><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span>Ask AI</span></button><button id="open-organize" data-keys="G" aria-haspopup="dialog" aria-label="Organize" title="Organize (G)"><svg aria-hidden="true"><use href="#i-wand-sparkles"/></svg><span>Organize</span></button></div>
     <div id="folders-in"><div id="body"></div></div>
   </section>
 

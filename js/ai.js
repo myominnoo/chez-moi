@@ -1,7 +1,10 @@
 // Asks the AI for folders. The Settings window selects the model, and it is the same in all parts of the app.
 import { complete, isLocal, label, owner } from '../core/ai.js';
 import { aiPage } from '../core/aipage.js';
+import { permit } from '../core/consent.js';
+import { count } from '../core/dom.js';
 import { isBook } from '../core/folders.js';
+import { options } from '../core/options.js';
 import { bookCard } from './bookname.js';
 import { folderFor } from '../library/js/dewey.js';
 import { unclear } from './naming.js';
@@ -17,6 +20,8 @@ export function startAI(changed) {
   page = aiPage({ used: () => { ai.checked = true; changed(); } });
   return page;
 }
+// An online AI gets the data of files only after a yes.
+export const permitFiles = (m, n) => permit(m, 'agreedAll', 'data', `the name, size, and date of ${count(n, 'item')}, your descriptions, and the names of your subfolders. For a folder, it also gets the names of some files.${options.contents ? ' It also gets text from the first pages of PDFs, EPUBs, and text files, up to 1,200 characters each.' : ' It does not get the contents.'}`, { more: options.contents });
 // Sends the files in small groups. found(answers, done) gets the suggestions of each group as soon as they arrive. At the end, it gets
 // all of them again, because related files can come from different groups.
 // shelves: the subjects that the Library has now.

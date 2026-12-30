@@ -1,4 +1,4 @@
-// The one list for all histories: Folders, and Organise in the Library. One row is one change. It opens to show its files.
+// The one list for all histories: the files and the books, in the Organize window. One row is one change. It opens to show its files.
 import { icon } from '../lib/shared-ui/js/index.js';
 import { el } from './dom.js';
 import { button } from './ui.js';

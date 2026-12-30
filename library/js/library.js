@@ -8,7 +8,7 @@ import { dirOf, nameOf } from '../../core/disk.js';
 import { ask, flip, menu } from '../../lib/shared-ui/js/index.js';
 import { arrive, RISE } from '../../core/arrive.js';
 import { enter, tools } from '../../core/frame.js';
-import { button, vacant } from '../../core/ui.js';
+import { button, mini, vacant } from '../../core/ui.js';
 import { needFolder } from './need.js';
 import * as prefs from '../../core/prefs.js';
 import { entry, note } from './vault.js';
@@ -23,18 +23,6 @@ const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensiti
 // What each kind of book is called, and its icon.
 const KINDS = { epub: { name: 'EPUB', icon: 'book-text' }, pdf: { name: 'PDF', icon: 'file-text' } };
 
-// A small cover for lists.
-const small = (f, url) => {
-  const d = el('span', 'mini');
-  if (url) {
-    const i = el('img');
-    i.alt = '';
-    i.src = url;
-    d.append(i);
-  } else d.innerHTML = `<svg aria-hidden="true"><use href="#i-${/\.pdf$/i.test(f.path) ? 'file-text' : 'book-text'}"/></svg>`;
-  return d;
-};
-
 // One card for each highlight of a book. The page Notes uses the same cards.
 export const cards = (b, open) => b.notes.map(n => {
   const c = el('button', 'note');
@@ -45,7 +33,7 @@ export const cards = (b, open) => b.notes.map(n => {
   return c;
 });
 
-export function initLibrary({ notepage, timepage, folder, savedNotes, openId, openNote, toast, organise, edit, add, sample }) {
+export function initLibrary({ notepage, timepage, folder, savedNotes, openId, openNote, toast, books, edit, add, sample }) {
   const view = { place: 'all', status: 'all', sort: 'recent', q: '' };
   const SORTS = ['recent', 'title', 'author', 'subject'], sorted = v => { if (SORTS.includes(v)) view.sort = v; };
   sorted(prefs.get('sort'));
@@ -148,7 +136,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     fade();
     $$('[data-status]').forEach(b => b.setAttribute('aria-pressed', b.dataset.status === view.status));
     $('#library').dataset.place = now;
-    $('#status').hidden = $('#library .pick').hidden = $('#open-organise').hidden = now === 'notes';
+    $('#status').hidden = $('#library .pick').hidden = now === 'notes';
     $('#note-pick').hidden = now !== 'notes';
     $('#sort').value = view.sort;
   }
@@ -184,14 +172,14 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
       const f = held;
       b.classList.remove('over');
       const d = where();
-      if (d) organise().file(f, d);
+      if (d) books().file(f, d);
       else setTimeout(() => choose($('#folder h2'), f), 60);
     };
   }
   const choose = (anchor, f) => pickFolder(anchor, {
     folders: folder.dirs(),
     current: dirOf(f.path),
-    onPick: async d => { if (await folder.ready()) organise().file(f, d); }
+    onPick: async d => { if (await folder.ready()) books().file(f, d); }
   });
   target($('#drop-other'), () => null);
   function lift(li, b) {
@@ -461,13 +449,13 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
           await ask(
             {
               title: `Archive “${b.title}”?`,
-              text: 'The file and its notes move to 99 Archive in your home folder. You can restore the book in Organise.',
+              text: 'The file and its notes move to 99 Archive in your home folder. You can restore the book in Organize.',
               yes: 'Archive',
               icon: 'archive'
             }
           )
         ) {
-          if (await folder.ready()) organise().archive([b.file]);
+          if (await folder.ready()) books().archive([b.file]);
         }
       };
       li.append(put);
@@ -573,11 +561,11 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     img.loading = 'eager';
     return Promise.race([img.decode().catch(() => {}), new Promise(ok => setTimeout(ok, 150))]);
   };
-  const face = f => small(f, f.cover && picture(f.path, f.cover));
+  const face = f => mini(f.path, f.cover && picture(f.path, f.cover));
   // The cover of any book, by what the shelf knows about it.
   const faceOf = (r, id) => {
     const f = r?.path ? folder.info(r.path) : r;
-    return small({ path: r?.path || `x.${r?.type || 'epub'}` }, f?.cover && picture(r.path || id, f.cover));
+    return mini(r?.path || `x.${r?.type || 'epub'}`, f?.cover && picture(r.path || id, f.cover));
   };
   return { search: find.take, refresh, cover, ready, face, faceOf, go, address, marks, place: () => view.place };
 }

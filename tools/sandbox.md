@@ -76,7 +76,13 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Press the period key. `.hidden note.txt` and `.chez-moi` show. Press it again to hide them.
 - [ ] Select a file, and select **Edit**. Change its name and its folder.
 - [ ] Search for `tiles` in the search box. The result has the offer for the tiles.
-- [ ] Open **History**. Search for a file, and undo one change.
+- [ ] Open **Organize** with G. **To review** shows `scan_final-v2.txt` without a clear name or folder. It also shows the note `Untitled 2` with the title `Paint colors`.
+- [ ] Change one name, select the row, and select **Rename and move**. Then select the cross of a different row. The row does not come back.
+- [ ] **(AI)** Select **Suggest for** in the same tab. The app selects none of the suggestions.
+- [ ] Select **Notes**, and then select `21 Health` with **Select a folder**. The list has only items of that folder.
+- [ ] Select **All folders** and **Duplicates**. `Tile offer.pdf` and its copy in `31 Articles` are equal. `Plant list (1).txt` is a possible copy. Archive one of the equal files. The link in the note `Tiles` goes to the other file.
+- [ ] Open **Archive** in the window. Restore the file. It goes to its old folder.
+- [ ] Open **History** in the window. Search for a file, and undo one change. Changes of books are in the same list.
 - [ ] Copy `New at the top.txt` from `7 For Finder` to the top of the test home with Finder. A message can move it to the Inbox.
 - [ ] Open `38 Places` in the app. Then copy `New file from Finder.txt` there with Finder. The column shows it without a new scan.
 - [ ] **(bridge)** Select a file, and use **Open** and **Show in Finder**.
@@ -132,11 +138,10 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Add `A PDF book.pdf` with **Add to Library**. The Library shows it as **New**.
 - [ ] Read some pages of a new book, and highlight a sentence. Then approve the book in **To sort**. The highlight and the reading place are with the book.
 - [ ] Drag a cover to a subject in the side menu. The book moves there.
-- [ ] Open **Organise** with G. Select **Check my books** in **To review**. This needs the internet. `Emma` is in Biology, and the app suggests `820 English literature`.
+- [ ] Open **Organize** with G. The scope is **Library**. Select **Examine my books** in **To review**. This needs the internet. `Emma` is in Biology, and the app suggests `820 English literature`.
 - [ ] `frankenstein_final (1).epub` needs you. The app does not know its subject. **(AI)** The button that fills the gaps with AI can find it.
 - [ ] **Duplicates** has two equal files of `The Time Machine`. It also has `The Hound of the Baskervilles` in different files.
-- [ ] **Archive** has `Old archived book`. Restore it.
-- [ ] **History** has your changes. Undo one.
+- [ ] **Archive** has `Old archived book`. Restore it, and undo this in **History**.
 
 ## 8. Notes
 

@@ -145,6 +145,13 @@ def folders():
     put(HOME, '02 Areas/22 Money/Misc/prescription scan.txt', 'Prescription: one tablet each day for ten days.\n')
     put(HOME, '02 Areas/22 Money/Misc/water bill.txt', f'City Water. Bill for March {YEAR}: 38.20\n')
     put(HOME, f'02 Areas/23 Home/Repairs/{LAST}/Roof repair.txt', 'The roof repair is complete.\n')
+    # Organize: a name that is not clear, equal files in two folders, and a possible copy.
+    put(HOME, '03 Resources/31 Articles/scan_final-v2.txt', 'How to paint a wall in one day. Sample data.\n')
+    offer = pdf(['Offer for tiles', 'Forty white tiles, with delivery. Sample data.'])
+    put(HOME, '01 Projects/Garden shed/Offers/Tile offer.pdf', offer)
+    put(HOME, '03 Resources/31 Articles/Garden/Tile offer.pdf', offer)
+    put(HOME, '01 Projects/Garden shed/Plans/Plant list.txt', 'Mint and thyme.\n')
+    put(HOME, '01 Projects/Garden shed/Plans/Plant list (1).txt', 'Mint, thyme, and two roses.\n')
     # Before version 0.32.0, the Journal was in Areas.
     put(HOME, f'02 Areas/20 Journal/{ago(44)}.md', 'My own text in an old journal file. It must be in Notes, Journal now.\n')
     see = '03 Resources/31 Articles/Previews'
@@ -187,7 +194,7 @@ def library():
     put(HOME, f'{LIB}/820 English literature/H. G. Wells - The Time Machine.md', f'<!-- library-notes {note} -->\n\n# The Time Machine\n\nH. G. Wells\n\nHighlights and notes from Chez moi. You can edit the notes here.\n\n## Chapter 1\n\n<!-- library {line} -->\n\n> {quote}\n\nA sample note on a highlight.\n\n<!-- /library -->\n\n<!-- Your own text below this line is kept. -->\n\nMy own text below the notes.\n')
     book('510 Mathematics/Ada Sample - A Short Book of Numbers.pdf', pdf(*[[f'A Short Book of Numbers, page {n}', f'The number {n} times {n} is {n * n}.', LINES[n % 6][:80]] for n in range(1, 13)], title='A Short Book of Numbers', author='Ada Sample'), title='A Short Book of Numbers', author='Ada Sample', pct=1, opened=now_ms(9))
     book('910 Geography and travel/Isabella Bird - Unbeaten Tracks in Japan.epub', epub('Unbeaten Tracks in Japan', 'Isabella Bird'), title='Unbeaten Tracks in Japan', author='Isabella Bird', mark='later')
-    # Organise: a bad name, a wrong subject, equal files, a different file of the same book, and a second format.
+    # Organize: a bad name, a wrong subject, equal files, a different file of the same book, and a second format.
     put(HOME, f'{LIB}/000 General/frankenstein_final (1).epub', epub('Frankenstein', 'Mary Shelley', 'You will rejoice to hear that no disaster has accompanied the commencement of an enterprise.'))
     put(HOME, f'{LIB}/570 Biology/Jane Austen - Emma.epub', epub('Emma', 'Jane Austen', 'Emma Woodhouse, handsome, clever, and rich.'))
     put(HOME, f'{LIB}/600 Technology/time machine copy.epub', machine)
@@ -213,6 +220,8 @@ def notes():
     at = f'{LIB}/Notes'
     put(HOME, f'{at}/Start here.md', 'This note has links to [[Budget ideas]], to [[H. G. Wells - The Time Machine]], and to [[A note that is not there]].\n\n- [ ] Select this checkbox\n- [x] This one is complete\n\n> [!tip] A callout\n> It has a color.\n\n==Highlight==, **bold**, *italic*, ~~strikethrough~~, and `code`.\n\n```python\nprint("A code block")\n```\n\n| Day | Plan |\n|---|---|\n| Monday | Walk |\n\nA footnote.[^1]\n\n[^1]: The text of the footnote.\n\n![[garden.png]]\n')
     put(HOME, f'{at}/attachments/garden.png', png(320, 240, garden))
+    put(HOME, f'{at}/Untitled 2.md', '# Paint colors\n\nWarm white for the hall.\n')
+    put(HOME, f'{at}/Ideas/Tiles.md', 'The offer is in [[03 Resources/31 Articles/Garden/Tile offer.pdf]].\n')
     put(HOME, f'{at}/Ideas/Budget ideas.md', 'Back to [[Start here]].\n\n1. Cook at home\n2. Use the bus\n')
     put(HOME, f'{at}/Ideas/Travel/Lisbon.md', 'Things to see in Lisbon. The search word is **tramway**.\n')
     put(HOME, f'{at}/Work/Text to improve.md', 'In the event that the aforementioned documentation is not in the possession of the applicant, it is incumbent upon them to effectuate contact with the office at the earliest possible juncture, as the utilization of the service cannot be commenced prior to receipt thereof.\n')

@@ -200,13 +200,35 @@ async function library() {
     await until(() => $('#reading .heat'), 'the days');
     const box = $('#reading'), wide = box.offsetWidth, tall = box.offsetHeight, inside = $('.cells').getBoundingClientRect().right <= box.getBoundingClientRect().right;
     $('#reading [data-shut]').click();
-    $('#open-organise').click();
-    await until(() => $('#organise').open && $('#org-body').childNodes.length, 'Organise');
-    const same2 = [$('#organise').offsetWidth, $('#organise').offsetHeight];
+    $('#open-organize').click();
+    await until(() => $('#organize').open && $('#org-body').childNodes.length, 'Organize');
+    const same2 = [$('#organize').offsetWidth, $('#organize').offsetHeight];
     press(']');
     await until(() => $('[data-org=twins]').getAttribute('aria-pressed') === 'true', 'the next tab');
-    $('#organise').click();
-    return same([inside, same2, $('#organise').open, $('#reading').open], [true, [wide, tall], false, false]);
+    $('#organize').click();
+    return same([inside, same2, $('#organize').open, $('#reading').open], [true, [wide, tall], false, false]);
+  });
+  await check('Organize opens with the scope of the page, and Notes has its own review', async () => {
+    go('notes');
+    await until(() => !$('#notes-page').hidden, 'Notes');
+    await put('Notes/Untitled 9.md', '# A title from the text\n\nWords.');
+    $('#open-organize').click();
+    $('[data-org=review]').click();
+    const row = () => $$('#org-body .job').find(j => j.dataset.id.endsWith('Untitled 9.md'));
+    await until(row, 'the note without a title');
+    const scope = () => $('#org-scope [aria-pressed=true]').textContent, first = scope(), title = $('textarea', row()).value;
+    $$('#org-body .job input[type=checkbox]').forEach(b => { if (b.checked !== row().contains(b)) b.click(); });
+    $('#org-do').click();
+    await until(() => read('Notes/A title from the text.md').catch(() => ''), 'the new title');
+    await until(() => !row() && !$('#org-bar.busy'), 'the list without the note');
+    $('#organize').close();
+    go('all');
+    $('#open-organize').click();
+    await until(() => scope() === 'Library', 'the scope Library');
+    await (await dirAt(home, '04 Notes')).removeEntry('A title from the text.md');
+    const dewey = await until(() => $('#org-body').textContent.includes('Dewey'), 'the rules of the books');
+    $('#organize').close();
+    return same([first, title, dewey], ['Notes', 'A title from the text', true]);
   });
   await check('Archive moves a book to the root archive, and Restore puts it back', async () => {
     go('all');
@@ -222,10 +244,10 @@ async function library() {
     await until(async () => await inArchive(at) !== null, 'the book in the root archive');
     const gone = !(await paths()).some(p => p.endsWith('Notes on Care.epub'));
     await until(() => !tile('Notes on Care'), 'the shelf without the book');
-    $('#open-organise').click();
-    await until(() => $('#organise').open && $('[data-org=archived]'), 'Organise');
+    $('#open-organize').click();
+    await until(() => $('#organize').open && $('[data-org=archived]'), 'Organize');
     $('[data-org=archived]').click();
-    const row = () => $$('#org-body .job').find(j => j.dataset.id === `Archive/${at}`);
+    const row = () => $$('#org-body .job').find(j => j.dataset.id === `99 Archive/Library/${at}`);
     await until(row, 'the archived book');
     const count = $$('#org-body .job').length;
     $('[data-org=past]').click();
@@ -237,7 +259,7 @@ async function library() {
     $$('button', row()).find(b => b.textContent.includes('Restore')).click();
     await until(async () => (await paths()).includes(at), 'the old place');
     await until(() => !row(), 'the list');
-    $('#organise').close();
+    $('#organize').close();
     await until(() => tile('Notes on Care'), 'the shelf');
     return same([gone, count], [true, 4]);
   });
@@ -576,8 +598,8 @@ async function ownNotes() {
     const status = $('[data-status=later]').getAttribute('aria-pressed');
     tap('[');
     tap('g');
-    const org = $('#organise').open;
-    $('#organise').close();
+    const org = $('#organize').open;
+    $('#organize').close();
     tap('r');
     const past = $('#reading').open;
     $('#reading').close();
@@ -1105,16 +1127,16 @@ if (!sessionStorage.ready) {
         $('#to-library').click();
         return !!await until(() => read('00 Inbox/A new book.epub').catch(() => ''), 'the book in the Inbox', 8000);
       });
-      await check('a new book has the label New, and Organise leaves it to the list To sort', async () => {
+      await check('a new book has the label New, and Organize leaves it to the list To sort', async () => {
         await until(() => $('.tag.fresh', tile('A new book') || tile('The Quiet Lamp')) || $('.tag.fresh'), 'the label');
-        if ($('#organise').open) return 'Organise opens by itself';
+        if ($('#organize').open) return 'Organize opens by itself';
         if (!$$('#folder-dirs button').some(b => b.textContent === 'New')) return 'the menu has no line for new books';
-        $('#open-organise').click();
-        await until(() => $('#org-body').childNodes.length, 'Organise');
+        $('#open-organize').click();
+        await until(() => $('#org-body').childNodes.length, 'Organize');
         $('[data-org=review]').click();
-        await until(() => $('#org-new'), 'the line in Organise');
+        await until(() => $('#org-new'), 'the line in Organize');
         const text = $('#org-new').textContent, rows = $$('#org-body .jobs li').some(li => li.textContent.includes('A new book'));
-        $('#organise').close();
+        $('#organize').close();
         return same([text.startsWith('1 new book in the Inbox'), rows], [true, false]);
       });
       await check('a PDF in the Inbox is a book only when a person adds it as a book', async () => {

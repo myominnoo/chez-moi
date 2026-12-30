@@ -6,7 +6,7 @@ import { nameOf, dirOf, join } from '../../core/disk.js';
 import { pickFolder } from './picker.js';
 const box = $('#edit');
 
-export function initEdit({ folder, organise }) {
+export function initEdit({ folder, books }) {
   let f = null, first, dir, ai = null, job = null;
   const title = $('#edit-name'),
     author = $('#edit-author'),
@@ -23,7 +23,7 @@ export function initEdit({ folder, organise }) {
   function show() {
     $('#edit-dir span').textContent = dir || 'Top of the folder';
     $('#edit-file').textContent = join(dir, name());
-    const to = join(dir, name()), other = title.value.trim() && organise().clash(to, f.path);
+    const to = join(dir, name()), other = title.value.trim() && books().clash(to, f.path);
     $('#edit-save').disabled = !title.value.trim() || !!other || !!job;
     if (other) say('Another book already has this name in that folder. It may be a duplicate.', true);
     else if ($('#edit-say').classList.contains('bad')) say('');
@@ -46,7 +46,7 @@ export function initEdit({ folder, organise }) {
     title.focus();
     title.select();
     if (!f.shut) {
-      const who = await organise().helper();
+      const who = await books().helper();
       if (box.open && f === file) {
         $('#edit-ai').disabled = !who;
         $('#edit-ai-note').textContent = who || 'No AI was found. Start Llama, Ollama or LM Studio to use this.';
@@ -71,7 +71,7 @@ export function initEdit({ folder, organise }) {
     say('Reading the first pages…');
     show();
     try {
-      const got = await organise().fill(file, mine.signal);
+      const got = await books().fill(file, mine.signal);
       if (job !== mine) return;
       stop();
       if (!got) {
@@ -116,7 +116,7 @@ export function initEdit({ folder, organise }) {
       set = { title: title.value.trim(), author: author.value.trim() },
       moved = dir !== dirOf(f.path);
     close();
-    if (to !== file.path || touched()) await organise().change(file, to, set, moved && (ai?.dir === dir ? ai.ddc : ''));
+    if (to !== file.path || touched()) await books().change(file, to, set, moved && (ai?.dir === dir ? ai.ddc : ''));
   };
   function close() {
     stop();

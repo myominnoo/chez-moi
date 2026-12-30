@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../lib/shared-ui/shared-ui.css">
 <link rel="stylesheet" href="../core/frame.css">
 <link rel="stylesheet" href="../core/settings.css">
+<link rel="stylesheet" href="../core/organize.css">
 <link rel="stylesheet" href="app.css">
 <script src="../core/early.js"></script>
 <link rel="preload" href="../lib/shared-ui/icons.svg" as="fetch" type="image/svg+xml" crossorigin>
@@ -152,10 +153,9 @@
     <label data-keys="Mod+F" id="find-box" class="g firm cap"><svg><use href="#i-search"/></svg><input id="find" type="search" aria-label="Search books and notes" placeholder="Search"></label>
     <div class="g cap"><p id="ai-line" role="status" hidden><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span></span></p><a id="open-obsidian" data-obsidian data-keys="O" href="obsidian://open" aria-label="Open Obsidian"><svg><use href="#i-notebook-pen"/></svg></a><button data-settings data-keys="Mod+," aria-label="Settings" title="Settings"><svg><use href="#i-settings"/></svg></button><button data-light data-keys="L" aria-label="Change light" title="Change light"></button></div>
     <label class="pick g" title="Sort books"><svg><use href="#i-arrow-up-down"/></svg><select id="sort" aria-label="Sort books"><option value="recent">Recently read</option><option value="title">Title</option><option value="author">Author</option><option value="subject">Subject</option></select></label>
-    <button id="open-organise" class="g" data-keys="G" aria-label="Organise the books" title="Organise the books"><svg><use href="#i-wand-sparkles"/></svg></button>
+    <button id="open-organize" class="g" data-keys="G" aria-haspopup="dialog" aria-label="Organize" title="Organize (G)"><svg><use href="#i-wand-sparkles"/></svg></button>
     <button id="add" data-keys="Mod+O" class="g" data-pick aria-label="Add book" title="Add books"><svg><use href="#i-plus"/></svg></button>
   </div>
-  <div id="org-bar" class="g firm" role="status" hidden><span id="org-say"></span><button id="org-stop" class="quiet" hidden><svg><use href="#i-square"/></svg>Stop</button><button id="org-do" class="solid"><svg><use href="#i-folder-pen"/></svg>Rename and file</button></div>
 </main>
 
 <main id="reader" hidden>
@@ -259,11 +259,6 @@
   <small class="soft"></small>
   <div class="ends"><button type="button" id="note-folder-no" class="quiet">Cancel</button><button class="solid">Save</button></div>
 </form></dialog>
-<dialog id="organise" class="dialog window" aria-labelledby="org-title">
-  <div class="bar"><h2 id="org-title" tabindex="-1" autofocus>Organise</h2><button type="button" data-shut aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
-  <div id="org-tabs" class="tabs" role="group" aria-label="Organise"><button type="button" data-org="review"><svg><use href="#i-list-checks"/></svg><span>To review</span></button><button type="button" data-org="twins"><svg><use href="#i-files"/></svg><span>Duplicates</span></button><button type="button" data-org="archived"><svg><use href="#i-archive"/></svg><span>Archive</span></button><button type="button" data-org="past"><svg><use href="#i-history"/></svg><span>History</span></button></div>
-  <div id="org-body"></div>
-</dialog>
 <dialog id="reading" class="dialog window" aria-labelledby="reading-title">
   <div class="bar"><h2 id="reading-title" tabindex="-1" autofocus>Reading history</h2><button type="button" data-shut aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></div>
   <div id="time-body"></div>

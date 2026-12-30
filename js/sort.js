@@ -3,7 +3,6 @@
 import { ask, icon, toast } from '../lib/shared-ui/js/index.js';
 import { $, count, el } from '../core/dom.js';
 import { label } from '../core/ai.js';
-import { permit as allow } from '../core/consent.js';
 import * as store from '../core/folders.js';
 import { isBook, markBooks, PARTS } from '../core/folders.js';
 import * as prefs from '../core/prefs.js';
@@ -13,7 +12,7 @@ import { examine, nameOfBook, subjectOf, subjects } from './bookname.js';
 import { described } from '../core/add.js';
 import { opening, readable } from '../core/opening.js';
 import { enter } from '../core/frame.js';
-import { ai, suggest } from './ai.js';
+import { ai, permitFiles, suggest } from './ai.js';
 import { names } from '../core/catalog.js';
 import * as disk from './home.js';
 import { home } from './home.js';
@@ -73,7 +72,7 @@ export async function sorter({ settings, rescan, showFile }) {
   const look = () => looks = looks.then(async () => {
     for (let i; !working && home.dirs.library && (i = items().find(i => !i.folder && onShelf(i) && !plans.get(i.path).looked));) {
       const was = plans.get(i.path), known = prefs.get('organise', {});
-      // Open Library gets the title only when the file is clearly a book, and the person did not stop this in Organise.
+      // Open Library gets the title only when the file is clearly a book, and the person did not stop this in Organize.
       const online = !(known.version && known.online === false) && (was.by === 'You' || home.marked.has(i.path) || !/\.pdf$/i.test(i.name));
       const got = await examine(i.name, await Promise.resolve(i.fresh ? i.files[0].file : disk.fileOf(i.path)).catch(() => null), { online, card: was.card }).catch(e => { console.warn(i.name, e); return null; });
       // The person or the AI changed the plan during the search, so the app examines the book again.
@@ -88,8 +87,6 @@ export async function sorter({ settings, rescan, showFile }) {
   }).catch(console.warn);
 
   /* AI */
-  // An online AI gets data only after a yes.
-  const permit = (m, n) => allow(m, 'agreedAll', 'data', `the name, size, and date of ${count(n, 'item')}, your descriptions, and the names of your subfolders. For a folder, it also gets the names of some files.${settings.contents ? ' It also gets text from the first pages of PDFs, EPUBs, and text files, up to 1,200 characters each.' : ' It does not get the contents.'}`, { more: settings.contents });
   // A second request waits for the first one.
   // The model stays the same, because the yes of the person is for its company.
   const run = (list, again, m = ai.model) => queue = queue.then(() => work(list, again, m)).catch(trouble);
@@ -139,7 +136,7 @@ export async function sorter({ settings, rescan, showFile }) {
   // A suggestion for one file, for the Edit window. Gives { part, sub, name, why, sure }, or null when the person does not permit the AI.
   async function advise(item, about, signal) {
     const m = ai.model;
-    if (!m || !await permit(m, 1)) return null;
+    if (!m || !await permitFiles(m, 1)) return null;
     const row = { ...item, about, start: await startOf(item) };
     let got;
     signal.throwIfAborted();
@@ -150,13 +147,13 @@ export async function sorter({ settings, rescan, showFile }) {
     // Items that have an answer from AI or from the person are not sent again, unless all of them have one.
     const open = items().filter(i => !settled(i)), list = open.length ? open : items();
     const m = ai.model;
-    if (await permit(m, list.length)) run(list, !open.length, m);
+    if (await permitFiles(m, list.length)) run(list, !open.length, m);
   }
 
   /* New items */
   // Gives false when the person does not permit the AI.
   async function add(list, about) {
-    if (ai.model && !await permit(ai.model, list.length)) return false;
+    if (ai.model && !await permitFiles(ai.model, list.length)) return false;
     drops.push(...list);
     for (const i of list) { abouts.set(i.path, about); simple(i); }
     draw();
@@ -227,9 +224,7 @@ export async function sorter({ settings, rescan, showFile }) {
         const r = await disk.undo(id); n += r.back; bare += r.bare || 0; left += r.left; if (r.added) added += r.back;
       }
     } finally { await rescan(); }
-    toast(left ? `${count(n, 'file')} moved back. ${count(left, 'file')} stayed, because it moved again or its old place is in use.`
-      : !n && bare ? 'The folder is in its old place.'
-      : added === n ? `${count(n, 'file is', 'files are')} in the Inbox now.` : `${count(n, 'file')} moved back.${added ? ' The copies are in the Inbox.' : ''}`);
+    toast(disk.undone({ back: n, bare, left, added }));
   });
 
   /* Questions and groups */

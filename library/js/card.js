@@ -1,5 +1,5 @@
 // What the app can find out about one book: a search on Open Library, and the question for an AI with the check of its answer.
-// Organise and the list To sort use the same functions, so they give the same names and subjects.
+// Organize and the list To sort use the same functions, so they give the same names and subjects.
 import { alike, cleanText, NAME_FIELDS, proven, words } from './names.js';
 import { DIVISIONS, GENERAL, real } from './dewey.js';
 

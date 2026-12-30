@@ -13,7 +13,8 @@ import { initNotes } from './annotate.js';
 import { initRefine } from './refine.js';
 import { initNotePage } from './notepage.js';
 import { initChat } from './chat.js';
-import { initOrganise } from './organise.js';
+import { bookPart } from './organize.js';
+import { organizer } from '../../core/organize.js';
 import { initEdit } from './edit.js';
 import { glide, loadIcons, setRange, shift, steppers, swap, toast } from '../../lib/shared-ui/js/index.js';
 import { canFull, fullscreen, isFull, onFull, visit } from '../../core/full.js';
@@ -492,8 +493,8 @@ function keys(e) {
   }
   if ($('dialog[open]:not(#settings)')) return;
   // The shortcuts of all pages. The rest is for an open book.
-  if (common(e, { panel: setup, add: adding.open, book: !!book, more: {
-    ...library.place() === 'notes' ? notepage.keys : { '[': () => tab(-1), ']': () => tab(1), r: goalpage.open, g: () => organise.open() }
+  if (common(e, { panel: setup, add: adding.open, organize: () => organize.open(), book: !!book, more: {
+    ...library.place() === 'notes' ? notepage.keys : { '[': () => tab(-1), ']': () => tab(1), r: goalpage.open }
   }, go: [() => visit('../'), () => visit('../#folders'), ...['all', 'notes'].map(place => () => $(`#side-nav [data-place=${place}]`).click()), () => visit('../#recipes')] })) return;
   if (setup.isOpen || !book) return;
   if (mod(e)) {
@@ -588,7 +589,8 @@ const folder = initFolder({
     await notepage.refresh();
     if (!book) {
       await library.refresh();
-      organise.again();
+      organize.changed();
+      organize.again();
     }
   }
 });
@@ -604,7 +606,7 @@ const library = initLibrary({
   timepage: () => goalpage,
   folder,
   toast,
-  organise: () => organise,
+  books: () => books,
   edit: f => edit.open(f).catch(e => {
     console.error(e);
     toast(e.message);
@@ -725,16 +727,41 @@ for (
   const t of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']
 ) addEventListener(t, stirred, { passive: true, capture: true });
 $$('[data-lock]').forEach(b => b.onclick = lock.lock);
-const edit = initEdit({ folder, organise: () => organise });
-const organise = initOrganise({
+const edit = initEdit({ folder, books: () => books });
+// The Organize window. The part for the files comes only when a person opens it.
+let files = null;
+const organize = organizer({
+  books: async () => books,
+  files: () => files ??= Promise.all([import('../../js/organize.js'), import('../../js/home.js')]).then(([{ filePart }, home]) => filePart({
+    win: organize, toast,
+    async fresh() { await home.restore(); await home.scan(false); },
+    before: () => notepage.flush(),
+    async after() { await home.scan(false); await folder.scanAgain(); await notepage.refresh(); },
+    openFile(path) {
+      organize.close();
+      const notes = home.home.dirs.notes;
+      if (notes && path.startsWith(`${notes}/`) && /\.md$/i.test(path)) notepage.go(path.slice(notes.length + 1)).catch(fail);
+      else { sessionStorage.folderGo = path; visit('../#folders'); }
+    },
+  })),
+  models: () => chat.models(),
+  chosen: () => chat.chosen(),
+  start: () => library.place() === 'notes' ? 'notes' : 'library',
+  opened: () => folder.ready(),
+  reset() { files?.then(f => f.stale(), () => {}); },
+});
+const books = bookPart({
+  win: organize,
   folder,
-  chat,
   toast,
   picture: f => library.face(f),
-  openPath: f => $('#organise').close() || folder.open(f).catch(e => {
-    console.error(e);
-    toast(e.name === 'NotFoundError' ? 'That file has moved. Rescan the folder.' : e.message);
-  })
+  openPath(f) {
+    organize.close();
+    folder.open(f).catch(e => {
+      console.error(e);
+      toast(e.name === 'NotFoundError' ? 'That file has moved. Rescan the folder.' : e.message);
+    });
+  }
 });
 function share() {
   clearTimeout(pt);
@@ -890,7 +917,7 @@ library.refresh().catch(fail);
 route();
 started = true;
 glide($('#status'), '[aria-pressed=true]');
-$('#open-organise').onclick = () => organise.open();
+$('#open-organize').onclick = () => organize.open();
 glide($('#side-tabs>div'), '[aria-pressed=true]');
 glide($('#side-nav'), '[data-place][aria-current=true]');
 glide($('#folder-scroll'), '[aria-current=true]');

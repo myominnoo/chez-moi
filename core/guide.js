@@ -59,7 +59,7 @@ export const GUIDE = [
 - **Add to Library** is for books. They go to 00 Inbox, and you can read them immediately.
 - **To sort** in the side menu has all the items that wait. If a fact is missing, the app asks you.
 - For a book, **To sort** shows the author, the title, and the subject. After your approval, the book goes directly to its subject.
-- The app sends the title of a new book to Open Library to find its subject. You can stop this in the Library, Organise.
+- The app sends the title of a new book to Open Library to find its subject. You can stop this in **Organize**, with the scope Library.
 - If you change a suggestion, the app remembers your folder for related files.`,
     pictures: [
       ['add', 'Add files', [
@@ -92,7 +92,11 @@ export const GUIDE = [
 - An open project has a button that moves it to the Archive. The app asks before each move.
 - **Ask AI** (key A) moves files from your own words. You approve the plan first.
 - The eye button (key .) shows hidden files.
-- **History** has all the changes. You can search in it and undo each change.`,
+- **Organize** (key G) is the same window on all pages. Select a folder at the top to look only in that folder.
+- **To review** compares your files with the folder standard and the rules for names. It also finds notes without a title and links that lead to no file.
+- **Duplicates** finds equal files and possible copies. The other copies go to the Archive, and the links go to the file that you keep.
+- **Archive** has the items that you do not use now. You can restore each one.
+- **History** has all the changes of files and books. You can search in it and undo each change.`,
     pictures: [
       ['columns', 'The columns', [
         'Select a folder to open it in the next column.',
@@ -112,6 +116,17 @@ export const GUIDE = [
         'Write what you want in your own words.',
         'The plan shows each file and its new folder.',
         'Nothing moves before you select this button.',
+      ]],
+      ['review', 'Organize your files', [
+        'Select all folders, the Library, Notes, or one folder.',
+        'The new name and the new folder are here. You can change them.',
+        'The cross keeps the file as it is. The app does not suggest this again.',
+        'Nothing moves before you select this button.',
+      ]],
+      ['twins', 'Find duplicates', [
+        'All the data in these files is the same.',
+        'Select the file that you want to keep.',
+        'The other file goes to the Archive.',
       ]],
       ['history', 'History', [
         'Search for a file or a folder.',
@@ -172,7 +187,7 @@ export const GUIDE = [
     note: '05 Library',
     text: `- The Library has your books in subjects with numbers. It opens EPUB and PDF files.
 - A new book has the label **New**. You can read it before you sort it. Your notes and your place move with the book.
-- **Organise** corrects the names and the subjects of the books that you have, and finds duplicates. You approve each change.
+- **Organize** (key G) opens with the scope Library. It corrects the names and the Dewey subjects of your books. You approve each change.
 - In a book, select words to highlight them, write a note, look up a word, or ask the AI.
 - Highlights and notes are in a Markdown file beside the book.
 - The app counts your reading time. Settings, Goals has the daily goal and the focus timer.
@@ -196,15 +211,10 @@ export const GUIDE = [
         'Write a note, ask the AI, look up a word, or copy.',
         'This panel has your notes on the page and your notes about the book.',
       ]],
-      ['organise', 'Organise the books', [
+      ['organize', 'Organize the books', [
         '**To review** finds books with a wrong name or a wrong subject.',
         'The new name and the new subject are here. You can change them.',
         'Select this button to move the selected books.',
-      ]],
-      ['twins', 'Find duplicates', [
-        'These files are the same, or they are the same book.',
-        'Select the file that you want to keep.',
-        'The other file goes to the Archive.',
       ]],
       ['reading', 'Reading history', [
         'The reading time of each day.',

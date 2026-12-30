@@ -16,8 +16,8 @@ h1 { font: 600 28px/1.2 var(--serif); }
   #top { height: 52px; overflow: hidden; }
   #top>* { line-height: 52px; white-space: nowrap; }
   #top+#setup+#doing { margin-top: 0; }
-  :is(#open-past,#open-ask) { padding: 0; }
-  :is(#open-past,#open-ask) span { display: none; }
+  :is(#open-organize,#open-ask) { padding: 0; }
+  :is(#open-organize,#open-ask) span { display: none; }
 }
 /* The path goes to a line of its own. */
 @media (min-width: 1000px) and (max-width: 1199px) {
@@ -200,12 +200,7 @@ small { font-size: 14px; color: var(--soft); }
 .top h1 { margin: 0; }
 .actions .check { margin: 0 0 0 12px; }
 
-.top:has(#open-past) { flex: none; }
-
-/* The history, in a window as large as the settings. */
-#past-find { margin: 6px 24px 10px; width: auto; }
-#past { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px 24px 24px; }
-#past>button { margin-top: 12px; }
+.top:has(#open-organize) { flex: none; }
 
 /* A drag between the columns. */
 .entry[draggable=true] { -webkit-user-drag: element; }

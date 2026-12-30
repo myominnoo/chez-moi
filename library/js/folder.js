@@ -19,13 +19,14 @@ export { ARCHIVE, INBOX };
 const usable = n => BOOK.test(n) || OTHER.test(n),
   waiting = p => p.startsWith(INBOX + '/');
 
-export function initFolder({ toast, changed, listed, openId, arrived }) {
+// bare: only the books, for a page without the parts of the Library page. It has no timers, and fresh() reads the folder.
+export function initFolder({ toast, changed = () => {}, listed = () => {}, openId, arrived, bare = false }) {
   let state = 'none';
   const setUp = () => visit('../');
   // root is the folder with its archive (root.js). folder.handle is the folder itself, which the browser can remember.
   let root = null;
   let folder = null, index = new Map(), scan = 0, working = false, mounting = null;
-  if (!able()) $$('[data-dir]').forEach(b => b.hidden = true);
+  if (!bare && !able()) $$('[data-dir]').forEach(b => b.hidden = true);
   vault.onTrouble(toast);
 
   // The Inbox also has other files. An ebook there is always a book. A PDF or a folder is a book when the person added it as a book,
@@ -59,7 +60,7 @@ export function initFolder({ toast, changed, listed, openId, arrived }) {
     if (folder?.handle && await folder.handle.isSameEntry(h)) Object.assign(folder, { name: h.name, handle: h });
     else {
       // A different home folder has a different library. What this browser remembers belongs to the old one.
-      await time.away();
+      if (!bare) await time.away();
       await vault.unmount();
       folder = { name: h.name, handle: h, files: [] };
       index = new Map();
@@ -67,17 +68,18 @@ export function initFolder({ toast, changed, listed, openId, arrived }) {
     return state = 'granted';
   }
   // Reads what Chez Moi keeps in the folder, and finishes anything a closed window left half done.
-  function mount() {
-    if (vault.vault.on) return Promise.resolve();
+  // again: also reads the data that a different page changed.
+  function mount(again = false) {
+    if (vault.vault.on && !again) return Promise.resolve();
     return mounting ??= (async () => {
       await vault.mount(root);
       const old = await gather(root).catch(e => { console.error(e); toast(`The old archive could not move: ${e.message}`); });
       if (old?.archive) toast(`The archive of the Library is now in ${root.archive}.`);
       if (old?.inbox) toast(`The new books are now in ${root.inbox}.`);
       const mended = await recover(root);
-      if (mended) toast('Chez Moi was closed while moving books. It has checked them; see History in Organise.');
+      if (mended) toast('Chez Moi was closed while moving books. It has checked them; see History in Organize.');
       await prefs.load(root);
-      await time.load().catch(console.error);
+      if (!bare) await time.load().catch(console.error);
     })().finally(() => { mounting = null; });
   }
   // Asks for permission to read and change the folder. Call it from a click.
@@ -203,6 +205,7 @@ export function initFolder({ toast, changed, listed, openId, arrived }) {
     }
   }
   const status = t => {
+    if (bare) return;
     $('#folder').classList.toggle('scanning', working);
     $('#folder-info').hidden = !t;
     $('#folder-info').textContent = t;
@@ -211,6 +214,7 @@ export function initFolder({ toast, changed, listed, openId, arrived }) {
   const shown = p => root && stored(p) ? root.archive + p.slice(ARCHIVE.length) : root && waiting(p) ? root.inbox + p.slice(INBOX.length) : p;
   const books = () => (folder?.files || []).filter(f => !stored(f.path));
   function draw() {
+    if (bare) return;
     const n = books().length;
     status(
       !able()
@@ -351,8 +355,6 @@ export function initFolder({ toast, changed, listed, openId, arrived }) {
       }
     } catch (e) { console.warn(e); } finally { looking = false; }
   }
-  setInterval(() => watch(false), 8000);
-  addEventListener('focus', () => watch(true));
   // Files Chez Moi moved itself: [[from, to]].
   async function moved(list) {
     for (const [from, to] of list) {
@@ -368,15 +370,26 @@ export function initFolder({ toast, changed, listed, openId, arrived }) {
     if (folder.files.some(f => !stored(f.path) && !('cover' in f) && !f.error)) scanAgain();
   }
 
-  $$('[data-dir]').forEach(b => b.onclick = () => state === 'prompt' ? ready() : setUp());
-  onHome(() => location.reload());
-  $('#rescan').onclick = async () => {
-    try { if (await allowed()) await scanAgain(false); } catch (e) { toast(e.message); }
-  };
+  async function fresh() {
+    await loaded;
+    if (await locate() !== 'granted') throw new Error('The app needs permission to open your Library folder.');
+    await mount(true);
+    await scanAgain();
+  }
+  if (!bare) {
+    setInterval(() => watch(false), 8000);
+    addEventListener('focus', () => watch(true));
+    $$('[data-dir]').forEach(b => b.onclick = () => state === 'prompt' ? ready() : setUp());
+    onHome(() => location.reload());
+    $('#rescan').onclick = async () => {
+      try { if (await allowed()) await scanAgain(false); } catch (e) { toast(e.message); }
+    };
+  }
   const loaded = (async () => {
     folder = await store.kv('folder') || null;
     await vault.preview();
     index = new Map((folder?.files || []).map(f => [f.path, f]));
+    if (bare) return;
     if (await locate() === 'granted') try {
       await mount();
       setTimeout(async () => {
@@ -475,6 +488,8 @@ export function initFolder({ toast, changed, listed, openId, arrived }) {
     all: () => folder?.files || [],
     files: () => books().filter(f => !f.shut),
     busy: () => working,
+    ...bare && { fresh },
+    scanAgain,
     root: () => folder?.handle && root,
     shown,
     name: () => folder?.name,

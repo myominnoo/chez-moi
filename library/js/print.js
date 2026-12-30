@@ -1,7 +1,7 @@
 // Prints a note, or saves it as a PDF, on a page with the name and the colors of Chez Moi.
 // The browser makes the PDF: in its print window, a person selects "Save as PDF". The page is always light, so it needs less ink.
 import { el } from '../../core/dom.js';
-const MOST = 4000;
+const MOST = 2500;
 let sheet, name = '';
 const clear = () => { sheet?.remove(); sheet = null; document.documentElement.classList.remove('prints'); if (name) document.title = name; name = ''; };
 addEventListener('afterprint', clear);

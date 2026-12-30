@@ -19,7 +19,7 @@ import { adder, handed } from '../core/add.js';
 import { canOpen } from '../core/mac.js';
 import { browser } from './browse.js';
 import { editor } from './edit.js';
-import { drawPast, openPast, results } from './find.js';
+import { results } from './find.js';
 import { drawBook, newNote, startDoing } from './doing.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
@@ -29,7 +29,7 @@ import { watch } from '../core/watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, needsHome, once, queued, trouble } from '../core/ui.js';
 
-// Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
+// Home shows the day, and it opens the list of items to sort. Folders shows the columns.
 let query = '', asking = null;
 const ready = () => home.open && !disk.lacking().length;
 const sort = await sorter({ settings: options, rescan: found => rescan(found), showFile: path => showFile(path) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, placed: () => asking?.place(), move: (...a) => shiftTo(...a), inbox: (...a) => toInbox(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
@@ -101,7 +101,7 @@ drawHidden();
 $('#folders h1').after(browse.crumbs);
 startDoing();
 startTrackers(() => panel.open('goals'), trouble);
-addEventListener('keydown', e => common(e, { panel, add: box.open, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes'), () => to('recipes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || place === 'recipes' && ready() && { n: () => $('#recipe-new').click() } || place === 'folders' && ready() && { a: () => asking.turn(), '.': () => $('#show-hidden').click() } }));
+addEventListener('keydown', e => common(e, { panel, add: box.open, organize, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes'), () => to('recipes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || place === 'recipes' && ready() && { n: () => $('#recipe-new').click() } || place === 'folders' && ready() && { a: () => asking.turn(), '.': () => $('#show-hidden').click() } }));
 
 /* The Library */
 // The current book and the reading time, from the files of the Library.
@@ -234,7 +234,10 @@ const reopen = once(async () => {
 });
 const preset = once(async () => { await disk.create(); await rescan(); toast('The folders are ready.'); });
 $('#rescan').onclick = () => rescan().catch(trouble);
-$('#open-past').onclick = () => openPast(sort.undo).catch(trouble);
+// The window is for files, notes, and books, so its code comes only when a person opens it.
+let organizer = null;
+const organize = () => (organizer ??= import('./organizer.js').then(m => m.start({ ai: page, reopen, rescan, showFile }))).then(w => w.open()).catch(e => { organizer = null; trouble(e); });
+$('#open-organize').onclick = organize;
 // Moves or renames one item for the columns and the Edit window.
 const shiftTo = queued(async (path, dir, name, sure) => {
   const r = await disk.relocate(path, dir, name, sure);
@@ -272,9 +275,9 @@ function draw() {
   arriveHome();
   if (on) sort.draw();
   else $('#sort').replaceChildren(needsHome('The files that wait for a place show here.', () => to('home')));
-  drawPast().catch(trouble);
+  organizer?.then(w => w.again(), () => {});
   if ($('#folders').hidden) return;
-  $('#open-past').hidden = $('#open-ask').hidden = $('#show-hidden').hidden = !on;
+  $('#open-organize').hidden = $('#open-ask').hidden = $('#show-hidden').hidden = !on;
   $('#folders-in').classList.toggle('ready', on);
   $('#folders').classList.toggle('wide', !query);
   browse.crumbs.hidden = !on || !!query;
