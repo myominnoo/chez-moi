@@ -24,7 +24,7 @@ import { initTypewriter } from './typewriter.js';
 import { vault } from './vault.js';
 import { watch } from '../../core/watch.js';
 import { bare, DAY, inPart, START } from '../../core/daynote.js';
-import { JOURNAL, kindOf, label, RECIPES } from '../../core/written.js';
+import { CAREER, JOURNAL, kindOf, label, RECIPES } from '../../core/written.js';
 const WAIT = 700, LOOK = 6000, MODE = 'chezMoiNotesMode', SHUT = 'chezMoiNotesShut', WIDTH = 'chezMoiNotesList';
 // Each tool: the icon, the name, the keys, and what it does. null is a space between two groups.
 const TOOLS = [
@@ -216,14 +216,14 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
   // The review of a day is on Home.
   const review = k => void flush().then(() => { sessionStorage.homeDay = k; visit('../'); });
-  const recipe = path => void flush().then(() => { sessionStorage.recipeGo = path; visit('../#recipes'); });
+  const recipe = () => void flush().then(() => { sessionStorage.recipeGo = cur.path; visit('../#recipes'); }), job = () => void flush().then(() => { sessionStorage.jobGo = cur.path; visit('../#career'); });
   // The label of a note that the app writes. kind: what the app does with the open note.
   function tell() {
     const box = $('#note-written'), kind = kindOf(cur.path, area.value), k = titleOf(cur.path);
     if (kind === cur.kind) return;
     cur.kind = kind;
     box.hidden = !kind;
-    box.replaceChildren(...kind ? [label(kind, { day: () => review(k), recipe: () => recipe(cur.path) }[kind])] : []);
+    box.replaceChildren(...kind ? [label(kind, { day: () => review(k), recipe, job, career: job }[kind])] : []);
   }
   // The app writes its part of the Journal again, so it tells the person one time what occurs with a change there.
   function warn() {
@@ -552,7 +552,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     pickFace(b, `Icon of ${nameOf(d)}`, iconList(faceOf(d, faces[at]).icon), icon => homeFolder().then(h => setFace(h, at, { icon: icon === usual ? null : icon })).then(all => { faces = all; draw(); $(`#note-list [data-path="${CSS.escape(`${d}/`)}"] .sign`)?.focus(); }).catch(trouble));
   };
   // The app finds these folders by their names.
-  const FIXED = [JOURNAL, RECIPES, GUIDE_DIR];
+  const FIXED = [JOURNAL, RECIPES, CAREER, GUIDE_DIR];
   function nameDir(d) {
     if (FIXED.includes(d)) return toast(`Chez Moi finds “${d}” by its name, so this name stays.`);
     const head = $(`#note-list [data-path="${CSS.escape(`${d}/`)}"]>div`), old = [...head.childNodes], form = el('form'), field = Object.assign(el('input'), { value: nameOf(d), maxLength: 120, autocomplete: 'off', spellcheck: false });
@@ -630,7 +630,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     });
     return [...under, ...list.filter(n => n.dir === base).map(noteRow)];
   }
-  // The notes of the person come first. After them come the folders that the app makes: the Journal, the recipes, the guide, and the highlights.
+  // The notes of the person come first. After them come the folders that the app makes: the Journal, the recipes, the career, the guide, and the highlights.
   const ours = path => FIXED.includes(path.split('/')[0]);
   function groups(list, dirs, found) {
     const rows = mine => { const pick = p => ours(p) !== mine, some = list.filter(n => pick(n.path)); return q ? some.map(noteRow) : level('', some, dirs.filter(pick)); };
@@ -683,13 +683,14 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-move').onclick = toMove;
   $('#note-obsidian').onclick = async () => { if (await flush().catch(trouble)) obsidian(book.full(cur.path)); };
   async function archive(path = cur.path) {
-    const mine = cur?.path === path;
+    const c = cur, mine = c?.path === path;
     if (!await keeps(path, 'Archive') || mine && !await flush()) return;
-    if (mine) ({ path } = cur);
+    if (mine) ({ path } = c);
     // An Undo of the change before must not stay on the page during this one.
     toast.hide();
     const undo = await book.archive(path);
-    if (mine) { cur = null; close(); }
+    // The person can open a different note during the move. That note stays open.
+    if (mine && cur === c) { cur = null; close(); }
     toast(`“${titleOf(path)}” is in the Archive.`, { label: 'Undo', run: () => undo().then(p => mine ? open(p) : draw()).catch(trouble) });
   }
   // A second click during the move does nothing.

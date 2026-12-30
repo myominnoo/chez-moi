@@ -457,7 +457,7 @@ body { height: 100dvh; overflow: hidden; }
 .models .note { margin: 0; padding: 4px 20px 18px; }
 /* A note with its format: in Notes, and in the preview of Folders */
 :is(#note-read,#file-read) { overflow-wrap: anywhere; outline: 0; }
-:is(#note-read,#note-area,#file-read,#recipe-text) sup { font-size: .72em; line-height: 0; vertical-align: super; color: var(--accent); }
+:is(#note-read,#note-area,#file-read,.desk-text) sup { font-size: .72em; line-height: 0; vertical-align: super; color: var(--accent); }
 :is(#note-read,#file-read) :is(.foot button,.foot-back) { display: inline; min-width: 0; min-height: 0; padding: 0 .2em; border-radius: 4px; background: none; color: var(--accent); font: inherit; }
 :is(#note-read,#file-read) .footnotes { color: var(--soft); font-size: .88em; }
 :is(#note-read,#file-read)>*+* { margin-top: .8em; }
@@ -477,7 +477,7 @@ body { height: 100dvh; overflow: hidden; }
 :is(#note-read,#file-read) blockquote { margin-inline: 0; padding: 2px 0 2px 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
 :is(#note-read,#file-read) .callout { padding: 12px 18px; border-radius: 0 14px 14px 0; background: color-mix(in oklab,var(--accent) 8%,var(--card)); }
 :is(#note-read,#file-read) :is(blockquote,li,td) p+p { margin-top: .6em; }
-:is(#note-read,#note-area,#file-read,#recipe-text) code { padding: .1em .35em; border-radius: 6px; background: var(--fill); font: .86em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
+:is(#note-read,#note-area,#file-read,.desk-text) code { padding: .1em .35em; border-radius: 6px; background: var(--fill); font: .86em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
 :is(#note-read,#file-read) pre { padding: 14px 18px; border-radius: 14px; background: var(--fill); overflow: auto; }
 :is(#note-read,#file-read) pre code { padding: 0; background: none; white-space: pre; overflow-wrap: normal; }
 :is(#note-read,#file-read) .table { overflow: auto; }
@@ -485,8 +485,8 @@ body { height: 100dvh; overflow: hidden; }
 :is(#note-read,#file-read) :is(th,td) { padding: 7px 14px; border: 1px solid var(--line); text-align: left; min-width: 70px; }
 :is(#note-read,#file-read) th { font-weight: 600; background: var(--fill); }
 :is(#note-read,#file-read) hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.6em; }
-:is(#note-read,#note-area,#file-read,#recipe-text) img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
-:is(#note-read,#note-area,#file-read,#recipe-text) mark { padding: 0 .15em; border-radius: 4px; background: color-mix(in oklab,#e8b93c 42%,transparent); color: inherit; }
+:is(#note-read,#note-area,#file-read,.desk-text) img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+:is(#note-read,#note-area,#file-read,.desk-text) mark { padding: 0 .15em; border-radius: 4px; background: color-mix(in oklab,#e8b93c 42%,transparent); color: inherit; }
 :is(#note-read,#file-read) a, :is(#note-read,#file-read) .to-note { color: var(--accent); }
 :is(#note-read,#file-read) .to-note { display: inline; min-width: 0; min-height: 0; padding: 0; border-radius: 4px; background: none; font: inherit; text-align: inherit; }
 :is(#note-read,#file-read) .to-note { text-decoration: underline; text-decoration-color: color-mix(in oklab,var(--accent) 40%,transparent); text-underline-offset: 3px; }
@@ -515,47 +515,47 @@ body { height: 100dvh; overflow: hidden; }
 .written li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .written li b { color: var(--ink); font-weight: 600; }
 /* The editor of Notes and Recipes, with library/js/live.js. */
-:is(#note-area,#recipe-text) { position: relative; outline: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
-:is(#note-area,#recipe-text).empty::before { content: attr(data-placeholder); position: absolute; color: var(--soft); pointer-events: none; }
+:is(#note-area,.desk-text) { position: relative; outline: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+:is(#note-area,.desk-text).empty::before { content: attr(data-placeholder); position: absolute; color: var(--soft); pointer-events: none; }
 /* The editor: a sign of Markdown (.m) shows only when the cursor touches its part (.on). */
-:is(#note-area,#recipe-text) .m:not(.on, .on>.m, .line.on .m) { display: none; }
-:is(#note-area,#recipe-text) .m { color: var(--soft); font-weight: 400; font-style: normal; }
-:is(#note-area,#recipe-text) .h { padding-top: .5em; font-weight: 600; line-height: 1.35; }
-:is(#note-area,#recipe-text) .line:first-child { padding-top: 0; }
-:is(#note-area,#recipe-text) .h1 { font-size: 1.5em; }
-:is(#note-area,#recipe-text) .h2 { font-size: 1.28em; }
-:is(#note-area,#recipe-text) .h3 { font-size: 1.12em; }
-:is(#note-area,#recipe-text) .item { padding-left: calc(1.4em*(1 + var(--deep,0))); text-indent: -1.4em; }
-:is(#note-area,#recipe-text) .item>* { text-indent: 0; }
-:is(#note-area,#recipe-text) .space { font-size: 0; }
-:is(#note-area,#recipe-text) :is(.number,.dot) { position: relative; display: inline-block; min-width: 1.4em; color: var(--soft); }
-:is(#note-area,#recipe-text) .dot { color: #0000; }
-:is(#note-area,#recipe-text) .dot::before { content: "•"; position: absolute; left: .3em; color: var(--soft); }
-:is(#note-area,#recipe-text) .box:not(.on) { display: inline-block; width: 18px; height: 18px; margin: -3px 9px 0 0; border: 1.5px solid var(--soft); border-radius: 5px; font-size: 0; vertical-align: middle; cursor: pointer; }
-:is(#note-area,#recipe-text) .box:not(.on)[data-on=true] { border-color: var(--accent); background: var(--accent); }
-:is(#note-area,#recipe-text) .box:not(.on)[data-on=true]::after { content: ""; display: block; width: 5px; height: 9px; margin: 1px 0 0 5px; border: solid var(--card); border-width: 0 2px 2px 0; rotate: 42deg; }
-:is(#note-area,#recipe-text) .done { color: var(--soft); }
-:is(#note-area,#recipe-text) .quote { padding-left: 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
-:is(#note-area,#recipe-text) .call { font-weight: 600; }
+:is(#note-area,.desk-text) .m:not(.on, .on>.m, .line.on .m) { display: none; }
+:is(#note-area,.desk-text) .m { color: var(--soft); font-weight: 400; font-style: normal; }
+:is(#note-area,.desk-text) .h { padding-top: .5em; font-weight: 600; line-height: 1.35; }
+:is(#note-area,.desk-text) .line:first-child { padding-top: 0; }
+:is(#note-area,.desk-text) .h1 { font-size: 1.5em; }
+:is(#note-area,.desk-text) .h2 { font-size: 1.28em; }
+:is(#note-area,.desk-text) .h3 { font-size: 1.12em; }
+:is(#note-area,.desk-text) .item { padding-left: calc(1.4em*(1 + var(--deep,0))); text-indent: -1.4em; }
+:is(#note-area,.desk-text) .item>* { text-indent: 0; }
+:is(#note-area,.desk-text) .space { font-size: 0; }
+:is(#note-area,.desk-text) :is(.number,.dot) { position: relative; display: inline-block; min-width: 1.4em; color: var(--soft); }
+:is(#note-area,.desk-text) .dot { color: #0000; }
+:is(#note-area,.desk-text) .dot::before { content: "•"; position: absolute; left: .3em; color: var(--soft); }
+:is(#note-area,.desk-text) .box:not(.on) { display: inline-block; width: 18px; height: 18px; margin: -3px 9px 0 0; border: 1.5px solid var(--soft); border-radius: 5px; font-size: 0; vertical-align: middle; cursor: pointer; }
+:is(#note-area,.desk-text) .box:not(.on)[data-on=true] { border-color: var(--accent); background: var(--accent); }
+:is(#note-area,.desk-text) .box:not(.on)[data-on=true]::after { content: ""; display: block; width: 5px; height: 9px; margin: 1px 0 0 5px; border: solid var(--card); border-width: 0 2px 2px 0; rotate: 42deg; }
+:is(#note-area,.desk-text) .done { color: var(--soft); }
+:is(#note-area,.desk-text) .quote { padding-left: 18px; border-left: 3px solid color-mix(in oklab,var(--accent) 45%,transparent); }
+:is(#note-area,.desk-text) .call { font-weight: 600; }
 /* The part of the app in a note of the Journal. */
-:is(#note-area,#recipe-text) .own { margin-inline: -12px; padding-inline: 12px; background: color-mix(in oklab,var(--accent) 7%,transparent); }
-:is(#note-area,#recipe-text) .own.item { padding-left: calc(12px + 1.4em*(1 + var(--deep,0))); }
-:is(#note-area,#recipe-text) .seam { min-height: 8px; font-size: 13px; color: var(--soft); }
-:is(#note-area,#recipe-text) .seam.from { border-radius: 12px 12px 0 0; }
-:is(#note-area,#recipe-text) .seam.to { border-radius: 0 0 12px 12px; }
-:is(#note-area,#recipe-text) .data { font: 12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
-:is(#note-area,#recipe-text) .data:not(.on)::before { content: "Exact data of the day, for Chez Moi"; padding: 2px 10px; border-radius: 8px; background: var(--fill); color: var(--soft); font: 13px/1.7 system-ui; cursor: pointer; }
-:is(#note-area,#recipe-text) .rule:not(.on) { height: 1.65em; background: linear-gradient(var(--line),var(--line)) 50%/100% 1px no-repeat; }
-:is(#note-area,#recipe-text) :is(.code,.front) { padding-inline: 18px; background: var(--fill); font: .86em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
-:is(#note-area,#recipe-text) :is(.first,.front:first-child) { padding-top: 6px; border-radius: 14px 14px 0 0; }
-:is(#note-area,#recipe-text) :is(.last,.front.edge:not(:first-child)) { padding-bottom: 6px; border-radius: 0 0 14px 14px; }
-:is(#note-area,#recipe-text) .edge:not(.on) { min-height: 12px; }
-:is(#note-area,#recipe-text) .row:not(.on) { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); border-bottom: 1px solid var(--line); font-size: .94em; }
-:is(#note-area,#recipe-text) .row:not(.on) .cell { padding: 6px 10px; white-space: normal; }
-:is(#note-area,#recipe-text) .top:not(.on) { font-weight: 600; background: var(--fill); border-radius: 10px 10px 0 0; }
-:is(#note-area,#recipe-text) .dashes:not(.on) { display: none; }
-:is(#note-area,#recipe-text) .go { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in oklab,var(--accent) 40%,transparent); text-underline-offset: 3px; }
-:is(#note-area,#recipe-text) .go:not(.on) { cursor: pointer; }
+:is(#note-area,.desk-text) .own { margin-inline: -12px; padding-inline: 12px; background: color-mix(in oklab,var(--accent) 7%,transparent); }
+:is(#note-area,.desk-text) .own.item { padding-left: calc(12px + 1.4em*(1 + var(--deep,0))); }
+:is(#note-area,.desk-text) .seam { min-height: 8px; font-size: 13px; color: var(--soft); }
+:is(#note-area,.desk-text) .seam.from { border-radius: 12px 12px 0 0; }
+:is(#note-area,.desk-text) .seam.to { border-radius: 0 0 12px 12px; }
+:is(#note-area,.desk-text) .data { font: 12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
+:is(#note-area,.desk-text) .data:not(.on)::before { content: "Exact data of the day, for Chez Moi"; padding: 2px 10px; border-radius: 8px; background: var(--fill); color: var(--soft); font: 13px/1.7 system-ui; cursor: pointer; }
+:is(#note-area,.desk-text) .rule:not(.on) { height: 1.65em; background: linear-gradient(var(--line),var(--line)) 50%/100% 1px no-repeat; }
+:is(#note-area,.desk-text) :is(.code,.front) { padding-inline: 18px; background: var(--fill); font: .86em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing: normal; word-spacing: normal; }
+:is(#note-area,.desk-text) :is(.first,.front:first-child) { padding-top: 6px; border-radius: 14px 14px 0 0; }
+:is(#note-area,.desk-text) :is(.last,.front.edge:not(:first-child)) { padding-bottom: 6px; border-radius: 0 0 14px 14px; }
+:is(#note-area,.desk-text) .edge:not(.on) { min-height: 12px; }
+:is(#note-area,.desk-text) .row:not(.on) { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); border-bottom: 1px solid var(--line); font-size: .94em; }
+:is(#note-area,.desk-text) .row:not(.on) .cell { padding: 6px 10px; white-space: normal; }
+:is(#note-area,.desk-text) .top:not(.on) { font-weight: 600; background: var(--fill); border-radius: 10px 10px 0 0; }
+:is(#note-area,.desk-text) .dashes:not(.on) { display: none; }
+:is(#note-area,.desk-text) .go { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in oklab,var(--accent) 40%,transparent); text-underline-offset: 3px; }
+:is(#note-area,.desk-text) .go:not(.on) { cursor: pointer; }
 /* The icons and the colors for a folder, with faces.js. */
 .faces { padding: 8px; }
 .faces:popover-open { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }

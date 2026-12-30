@@ -136,7 +136,7 @@ def folders():
     put(HOME, f'{kitchen}/Plan/{ago(20)} Kitchen plan.md', '# Kitchen plan\n\n- [x] Measure the room\n- [ ] Select the tiles\n- [ ] Get two offers\n')
     put(HOME, f'{kitchen}/Letters/Sample Tiles/{ago(12)} Offer for tiles.pdf', pdf(['Sample Tiles', 'Offer for 14 square meters of tiles: 420.00']))
     put(HOME, '01 Projects/Garden shed/Final/Shed is complete.txt', 'This project is complete. Move it to the Archive.\n')
-    put(HOME, '01 Projects/Job search/Applications/Harbor Foods/Job description.txt', 'Data analyst at Harbor Foods, a fictional company.\n')
+    put(HOME, '01 Projects/Job search/Applications/Harbor Foods/Data analyst/Job description.txt', 'Data analyst at Harbor Foods, a fictional company.\n')
     put(HOME, '01 Projects/Home purchase/Listings/4 Maple Street/Listing.txt', 'Three rooms and a garden. A fictional address.\n')
     put(HOME, f'02 Areas/21 Health/Dental/Birch Dental/{LAST}/{LAST}-03-11 Dental check.pdf', health()['visit a.pdf'])
     put(HOME, f'02 Areas/21 Health/Test results/{LAST}/{LAST}-06-02 Blood test.txt', 'All values are in the usual range. Sample data.\n')
@@ -176,6 +176,25 @@ def recipes():
     put(HOME, f'{at}/Lentil soup.md', '---\ntags: soup\nrecipe_id: lentil01\nservings: 4\nlinks:\n  - "https://example.com/lentil-soup"\nkcal: 310\nkcal_low: 260\nkcal_high: 360\nprotein: 17\ncarbs: 48\nfat: 6\nfiber: 14\nsodium: 620\npotassium: 780\niron: 6\n---\n\n## Ingredients\n\n- 300 g red lentils\n- 2 carrots\n- 1 onion\n- 1.2 L water\n\n## Steps\n\n1. Cut the vegetables.\n2. Boil all for 25 minutes.\n')
     put(HOME, f'{at}/Overnight oats.md', '---\nrecipe_id: oats0001\nservings: 1\nkcal: 420\nkcal_low: 370\nkcal_high: 470\nprotein: 16\ncarbs: 62\nfat: 12\nfiber: 9\ncalcium: 320\n---\n\n## Ingredients\n\n- 60 g oats\n- 200 ml milk\n- 1 banana\n\n## Steps\n\n1. Mix all, and wait for one night.\n')
     put(HOME, f'{at}/Tomato pasta.md', '## Ingredients\n\n- 400 g pasta\n- 800 g tomatoes\n- 4 spoons of olive oil\n\n## Steps\n\n1. Boil the pasta.\n2. Heat the tomatoes and the oil, and mix all.\n\nThis recipe has no energy yet. Obsidian made it, so it also has no ID.\n')
+
+
+def career():
+    # As the other notes, these start in the old place, and the app moves them to “04 Notes”.
+    at, docs = f'{LIB}/Notes/Career', '01 Projects/Job search/Applications/Harbor Foods/Data analyst'
+    facts = ['## Profile', '- Data analyst with 6 years of work in food companies', '## Experience', '### Data analyst, Old Mill Bakery, Oslo (2021 to 2026)', '- Made the weekly sales report in SQL\n- Trained 4 colleagues', '## Education', '- BSc in Statistics, Sample University, 2020',
+             '## Certificates', f'- First aid, Red School. Expires {ago(-9)}', '## Approved wording', '- “Data analyst”, not “data scientist”', '## Referees', '- Ann Sample, manager at Old Mill Bakery. The AI does not get this line.', '## Open questions', '- [ ] Find the exact end date at Old Mill Bakery']
+    put(HOME, f'{at}/Career facts.md', '\n\n'.join(facts) + '\n')
+    def job(name, status, text, **more):
+        lines = ''.join(f'{k}: {v}\n' for k, v in more.items())
+        put(HOME, f'{at}/{name}.md', f'---\njob_id: {name[:3].lower()}01\nstatus: {status}\n{lines}---\n\n## Job description\n\n{text}\n\n## Notes\n\n- Sample data\n')
+    job('Harbor Foods - Data analyst', 'interview', 'Harbor Foods looks for a data analyst. You know SQL and Python, and you have 5 years of work in the food industry.', applied=ago(12), interview=ago(-2), documents=f'"{docs}"')
+    job('North Clinic - Statistician', 'to apply', 'North Clinic looks for a statistician with R and 3 years of work in health.', deadline=ago(-5))
+    job('Green Transport - Analyst', 'applied', 'Green Transport looks for an analyst for its bus lines.', applied=ago(20))
+    job('Lake Library - Data manager', 'not selected', 'Lake Library looks for a data manager.', applied=ago(60))
+    put(HOME, f'{docs}/Cover letter.pdf', pdf(['Cover letter for Harbor Foods', 'Version two. Sample data.']))
+    put(HOME, f'{docs}/Resume.pdf', pdf(['Resume of a sample person']))
+    put(HOME, '99 Archive/Job search/Applications/Harbor Foods/Data analyst/Cover letter v01.pdf', pdf(['Cover letter for Harbor Foods', 'Version one. Sample data.']))
+    put(HOME, f'02 Areas/25 Work/CV and letters/{YEAR}/CV full.pdf', pdf(['CV of a sample person']))
 
 
 def library():
@@ -279,6 +298,6 @@ def to_add():
 
 if __name__ == '__main__':
     for d in (HOME, ADD): shutil.rmtree(d, ignore_errors=True)
-    for make in (inbox, folders, recipes, library, notes, trackers, to_add): make()
+    for make in (inbox, folders, recipes, career, library, notes, trackers, to_add): make()
     HELP.write_text((ROOT / 'tools/sandbox.md').read_text('utf-8'), 'utf-8')
     print(f'{sum(p.is_file() for p in BASE.rglob("*"))} files are in {BASE}')

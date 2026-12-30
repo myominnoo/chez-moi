@@ -7,15 +7,15 @@ export const GUIDE = [
     name: 'Start',
     note: '00 Start here',
     text: `- Select one home folder in Chrome or Edge on a computer. The app makes the main folders in it.
-- The side menu has Home, Folders, Library, Notes, and Recipes. The keys 1 to 5 open them.
+- The side menu has Home, Folders, Library, Notes, Recipes, and Career. The keys 1 to 6 open them.
 - The **+** button is on all pages. You can also drop files on any page.
 - Hold the Command key for 3 seconds (Ctrl on Windows) to see the shortcuts of the page.
 - Your files stay on your computer. The app never deletes a file and never replaces one. Removed items go to **99 Archive**.
 - The guide has a note with pictures for each part. The notes are in Notes, in the folder **Chez Moi guide**.`,
     pictures: [
       ['home', 'The Home page', [
-        'The side menu opens the pages. The keys 1 to 5 do the same.',
-        'The search finds files, books, notes, and recipes.',
+        'The side menu opens the pages. The keys 1 to 6 do the same.',
+        'The search finds files, books, notes, recipes, and applications.',
         'These buttons open Obsidian, the settings, and the light.',
         'The + button adds files and books on each page.',
         'The activities start something now, for example a note or a meal.',
@@ -37,7 +37,7 @@ export const GUIDE = [
 - **01 Projects**: work with a goal and an end, for example Home purchase or Job search.
 - **02 Areas**: parts of your life without an end, for example Health, Money, and Home.
 - **03 Resources**: material for later, for example Articles, Guides, and Recipes. The Library is here too.
-- **04 Notes**: your notes, your recipes, and the Journal. The app does not sort files into it.
+- **04 Notes**: your notes, your recipes, your career, and the Journal. The app does not sort files into it.
 - **99 Archive**: completed and removed items.
 - The top level is locked. Its files and the folders of the first two levels stay in their place.
 - The file **Folder standard.md** has the subjects, the folders in them, and the rules for names. You can change it in a text editor. In Folders, its preview shows the lines that the app cannot use.
@@ -235,7 +235,7 @@ export const GUIDE = [
 - **Ask AI** (key I) answers a question about the note, or about the part that you selected. You can add the answer to the note.
 - The three buttons above the question field suggest a clearer text. You see the changes first.
 - You can print a note, or save it as a PDF.
-- A lock in the list marks a file or a folder that the app makes: the Journal and its days, the folder Recipes, and this guide.
+- A lock in the list marks a file or a folder that the app makes: the Journal and its days, the folders Recipes and Career, and this guide.
 - Select the icon of a folder to change it. Double-click a folder to change its name.
 - The folder **Journal** in Notes has one note for each day. It is a system file with a lock in the list, because it has the data of the day. The app writes the part with a background. Your own text outside that part stays.
 - To change the data of a day, use the review. Do not rename, move, or delete a note with a lock.
@@ -324,6 +324,26 @@ export const GUIDE = [
         'Write a word to find it in the guide and in the shortcuts.',
         'The guide has the same parts as these notes.',
         'This button opens the note with pictures.',
+      ]],
+    ],
+  },
+  {
+    name: 'Career',
+    note: '10 Career',
+    text: `- Write your facts one time in **Career facts**: experience, education, certificates, and approved wording. The AI uses only these facts.
+- Select **New application** (key N) for each job. Write its name as “Company - Role”, and put the text of the job in “Job description”.
+- Select the status, and add the dates. The AI never changes the status.
+- **Documents** shows the files of the application. **New version** puts a new file in place of the old one, and the old one goes to the Archive with a number.
+- The AI can compare a job with your facts, and draft a letter or a CV. It does not get the parts “Referees” and “Open questions”. Read all of a draft before you use it.
+- Home shows a deadline, an interview, or the end of a certificate in the next 14 days. For a certificate, write “expires 2027-06-30” in its line.
+- Each application is a note in **04 Notes / Career**, so you see it in Notes and in Obsidian too.`,
+    pictures: [
+      ['career', 'An application', [
+        'The applications by their status. The search box at the top finds them.',
+        'Select the status.',
+        'Add the dates. Home shows the next ones.',
+        'The documents, with their earlier versions.',
+        'Compare the job with your facts, or draft a letter or a CV.',
       ]],
     ],
   },

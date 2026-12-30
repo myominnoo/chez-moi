@@ -10,8 +10,10 @@ import { accept, freshen, load, onDays, problems, repair, setReading } from './d
 import { startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
 import { eatRecipe } from './food.js';
-import { drawRecipes, readyRecipes, startRecipes } from './recipepage.js';
-import { loadRecipes, onRecipes } from './recipes.js';
+import { careerPage, drawComing, startCareer } from './careerpage.js';
+import { store as career } from './career.js';
+import { recipePage, startRecipes } from './recipepage.js';
+import { store as recipes } from './recipes.js';
 import { drawReview, openReview, startReview } from './review.js';
 import { drawTimer } from './timer.js';
 let shown = day(), today = day();
@@ -23,6 +25,7 @@ export function arriveHome(again = false) {
   one('hello', $('#top'), 0);
   one('setup', $('#setup'), 60);
   $$('#doing button').forEach((b, i) => one(`do ${i}`, b, 60 + i * 40));
+  one('coming', $('#coming'), 60);
   one('bar', $('#trackers>.bar'), 60);
   one('habits', $('#habits'), 120);
   one('cells', $('#cells'), 200, OPEN, 1100);
@@ -45,7 +48,9 @@ function draw() {
   drawHabits(shown);
   drawTimer();
   drawReview();
-  drawRecipes();
+  recipePage.draw();
+  careerPage.draw();
+  drawComing($('#coming'));
   arriveHome();
 }
 const go = k => { shown = k > day() ? day() : k; draw(); };
@@ -58,22 +63,25 @@ export function drawTrackers(seconds) {
 // ready: the end of the work that reads the Library.
 export async function loadTrackers(ready) {
   await load(ready);
-  await loadRecipes();
-  await readyRecipes();
+  await Promise.all([recipes.load(), career.load()]);
+  await recipePage.ready();
+  await careerPage.ready();
   // A link in a note of the Library opens its day.
   const k = sessionStorage.homeDay;
   delete sessionStorage.homeDay;
   if (k) { go(k); openReview(shown, 'day'); } else draw();
   followNotes().catch(console.warn).then(freshen).catch(console.warn);
 }
-export function startTrackers(open, trouble) {
+export function startTrackers(open, trouble, rescan) {
   $('#open-goals').onclick = open;
   startHabits(go);
   startReview(go);
   onDays(draw, trouble);
   onGoals(draw);
   startRecipes(eatRecipe);
-  onRecipes(() => { drawReview(); drawRecipes(); });
+  recipes.onChange(() => { drawReview(); recipePage.draw(); });
+  career.onChange(() => { careerPage.draw(); drawComing($('#coming')); });
+  startCareer(rescan);
   startDay(() => openReview(day(), 'day'));
   draw();
   // After midnight, the page shows the new day.

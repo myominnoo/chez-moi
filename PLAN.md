@@ -29,8 +29,8 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - There is one archive: `99 Archive`. Books go to `99 Archive/Library`, and notes to `99 Archive/Notes`. The code of the Library sees the first one as `Archive/…` (`library/js/root.js`). An old `Archive` folder in the Library moves there by itself, file by file, and the app removes only empty folders.
 - There is one Inbox: `00 Inbox`. New books wait there with all other new items. The code of the Library sees it as `Inbox/…` (`library/js/root.js`). An old `Inbox` folder in the Library moves there by itself, as the old archive does. An ebook in the Inbox is always a book. A PDF is a book only if the person added it as a book, or if “To sort” has it for the Library.
 - The home folder is also the Obsidian vault. Notes stay beside the files of the same subject. The user has Obsidian only on a Mac, so sync to a phone is not a problem.
-- The Library, Notes, and Obsidian are not PARA parts. The Library is a folder in Resources. Notes is a main folder, `04 Notes`, with the folders `Journal`, `Recipes`, and `Chez Moi guide`. Before version 0.40.0, Notes was in the Library. `core/notes.js` moves the files one time, and corrects the links with a full path and the icons.
-- A project in the standard can have its own folders, for example `01 Projects/Home purchase`. After the purchase, the documents to keep go to `02 Areas/23 Home`. `01 Projects/Job search` has one folder for each company. The CV and the career plan stay in `02 Areas/25 Work`, because they have no end, and the contract of the new job goes to Employment there.
+- The Library, Notes, and Obsidian are not PARA parts. The Library is a folder in Resources. Notes is a main folder, `04 Notes`, with the folders `Journal`, `Recipes`, `Career`, and `Chez Moi guide`. Before version 0.40.0, Notes was in the Library. `core/notes.js` moves the files one time, and corrects the links with a full path and the icons.
+- A project in the standard can have its own folders, for example `01 Projects/Home purchase`. After the purchase, the documents to keep go to `02 Areas/23 Home`. `01 Projects/Job search` has one folder for each company, and in it one for each role. The CV and the career plan stay in `02 Areas/25 Work`, because they have no end, and the contract of the new job goes to Employment there.
 - An online AI model is used only after the person selects it. The model and the keys are the same in all parts.
 - The app does not use the PARA folders in Google Drive. The user selects one home folder.
 - AI is a local model, Claude Code or Codex through the bridge (`localhost:8330`), or Claude or ChatGPT with an API key.
@@ -193,7 +193,7 @@ Long parts of the settings use collapsible panels (`.folds` in shared-ui). Only 
 
 ## Shortcuts
 
-The function `common` in `core/shortcuts.js` does the shortcuts that are the same on all pages. The keys 1 to 5 open Home, Folders, the Library, Notes, and Recipes. The other keys are for an open book.
+The function `common` in `core/shortcuts.js` does the shortcuts that are the same on all pages. The keys 1 to 6 open Home, Folders, the Library, Notes, Recipes, and Career. The other keys are for an open book.
 
 ## The Library page
 
@@ -283,6 +283,25 @@ Test on 36 made-up file names (2026-12-28):
 
 In this test, the 2B model was better with names than with numbers in the catalog.
 
+## The page Career
+
+Career is a page for the search for a job, the career facts, and the CV. Its key is 6. The structure comes from a private repository of the user. The app has no data from that repository.
+
+| In the repository | In the app |
+|---|---|
+| One file with all facts, their sources, and open questions | The note `04 Notes/Career/Career facts.md` |
+| The register of the applications, with a status and dates | One note for each application in `04 Notes/Career`, with the status and the dates in the lines at the top |
+| `applications/YYYY/MM/NN_organization/final` | `01 Projects/Job search/Applications/{Company}/{Role}` |
+| `archive` in each application, with `_v01` in the names | `99 Archive/Job search/Applications/{Company}/{Role}`, because the app has only one archive |
+| `cv/` | `02 Areas/25 Work/CV and letters` |
+| `certificates/`, with dates | The part Certificates in the career facts. A line with “expires 2027-06-30” gives a reminder |
+
+- **One design for two pages** (`js/desk.js`, `js/notestore.js`): Recipes and Career have the same list, the same editor, and the same rules to save, rename, and archive a note. Each page adds only its own parts.
+- **An application** has the name “Company - Role”, a status, a deadline, the date of the application, an interview date, links, and documents. The person sets the status. The AI never changes it.
+- **Documents**: the app shows the files of the folder. “New version” moves the old file to the Archive with a number, and puts the new file in its place. The history has both changes, with Undo.
+- **AI** compares a job with the career facts, and drafts a letter or a CV. It uses only the facts in the note, and it lists what the facts do not have. The parts “Referees” and “Open questions” never go to the AI. The app then looks for numbers in the draft that are not in the facts or in the job, and shows them. Nothing goes into a note before the person saves the draft.
+- **Home** shows a deadline, an interview, or the end of a certificate in the next 14 days.
+
 ## The Organize window
 
 One window has four tabs: To review, Duplicates, Archive, and History. It is the same on all pages. The window (`core/organize.js`) changes no files itself. Two parts give it the data: `js/organize.js` for the files and the notes, and `library/js/organize.js` for the books. Each part starts only when it is necessary.
@@ -310,7 +329,7 @@ One window has four tabs: To review, Duplicates, Archive, and History. It is the
 | Folder | Content |
 |---|---|
 | `core/` | Code that all parts share: files, storage, home folder, AI, bridge, the + dialog, the Settings window, dates |
-| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search, `organize.js` gives the files and the notes to the Organize window, `tidy.js` has the rules of the review, `organizer.js` starts the window on Home, `home.js` changes the files, `edit.js` changes one file, `days.js` has the rules of the trackers, `daystore.js` saves the days in the Journal notes, `habits.js` has the grid, `review.js` has the review window, `exercise.js` has the exercises, `food.js` has the meals, `daylog.js` has the timer and the graph |
+| `js/` | Home and Folders: `sort.js` sorts items, `browse.js` shows the columns, `find.js` has the search, `organize.js` gives the files and the notes to the Organize window, `tidy.js` has the rules of the review, `organizer.js` starts the window on Home, `home.js` changes the files, `edit.js` changes one file, `days.js` has the rules of the trackers, `daystore.js` saves the days in the Journal notes, `habits.js` has the grid, `review.js` has the review window, `exercise.js` has the exercises, `food.js` has the meals, `desk.js` and `notestore.js` are the design and the store of the pages Recipes and Career, `career.js` has the rules of the applications, `daylog.js` has the timer and the graph |
 | `library/` | Book library and reader |
 | `art/` | Exercise pictures from Open Exercise Art (CC BY-SA 4.0) |
 | `lib/` | `shared-ui` and the PDF viewer |
@@ -388,6 +407,15 @@ One window has four tabs: To review, Duplicates, Archive, and History. It is the
 - [x] Show the steps when the home folder is not an Obsidian vault
 - [x] Use the home folder as the Obsidian vault, with a guide for its settings
 - [x] Open a specific Obsidian note from the columns
+
+## Part 5: Career
+
+- [x] One design and one store for the pages Recipes and Career
+- [x] Applications with a status, dates, links, and documents
+- [x] Career facts and CV files
+- [x] Versions of documents, with the old ones in the Archive
+- [x] Compare a job with the facts, and draft a letter or a CV, with AI
+- [x] Deadlines, interviews, and certificates on Home
 
 ## App structure
 

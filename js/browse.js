@@ -14,6 +14,8 @@ import { button, size, trouble } from '../core/ui.js';
 import { kindOf as written, label } from '../core/written.js';
 import { dirTools, dress, hasTools } from './dirtools.js';
 import { allPaths, backTo, bookPath, fixed, history, inHidden, home, inNotes, shelfPath, isProject, loose, OWN, TOP } from './home.js';
+import { openJob } from './careerpage.js';
+import { store as career } from './career.js';
 import { openRecipe } from './recipepage.js';
 import { recipes } from './recipes.js';
 import { openReview } from './review.js';
@@ -181,8 +183,8 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
   async function about(path, text) {
     const kind = path === FILE ? 'standard' : written(path, text);
     if (!kind) return null;
-    const stem = path.replace(/( \((Library|Quire) notes( \d)?\))?\.md$/i, ''), recipe = kind === 'recipe' && recipes().find(r => r.path === path), there = kind === 'marks' ? await Promise.all(['epub', 'pdf'].map(async x => await find(home.handle, `${stem}.${x}`) && `${stem}.${x}`)) : [], book = there.find(Boolean);
-    const box = label(kind, { day: () => openReview(nameOf(path).replace(/\.md$/i, '')), recipe: recipe && (() => openRecipe(recipe)), marks: book && (() => { sessionStorage.libraryGo = JSON.stringify({ book: bookPath(book) }); visit('library/'); }) }[kind]);
+    const stem = path.replace(/( \((Library|Quire) notes( \d)?\))?\.md$/i, ''), recipe = kind === 'recipe' && recipes().find(r => r.path === path), job = ['job', 'career'].includes(kind) && career.list().find(r => r.path === path), there = kind === 'marks' ? await Promise.all(['epub', 'pdf'].map(async x => await find(home.handle, `${stem}.${x}`) && `${stem}.${x}`)) : [], book = there.find(Boolean);
+    const box = label(kind, { day: () => openReview(nameOf(path).replace(/\.md$/i, '')), recipe: recipe && (() => openRecipe(recipe)), job: job && (() => openJob(job)), career: job && (() => openJob(job)), marks: book && (() => { sessionStorage.libraryGo = JSON.stringify({ book: bookPath(book) }); visit('library/'); }) }[kind]);
     const wrong = kind === 'standard' ? faults(text) : [];
     if (wrong.length) {
       const list = el('ul');

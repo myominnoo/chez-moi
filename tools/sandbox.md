@@ -28,7 +28,7 @@ The test home has the folders of older versions. The app must move them by itsel
 - [ ] Open `00 Inbox`. It has `Rudyard Kipling - Kim.epub` and `old book in the inbox.pdf` from the old Inbox.
 - [ ] Open `99 Archive`, `Library`. It has `Old archived book.epub`.
 - [ ] Open `02 Areas`. There is no `20 Journal`. The old file is in `04 Notes`, `Journal`, with its text.
-- [ ] Open `04 Notes`. It has the notes of the old folder in the Library, with `Journal`, `Recipes`, and `Chez Moi guide`. There is no `Notes` in `30 Library`.
+- [ ] Open `04 Notes`. It has the notes of the old folder in the Library, with `Journal`, `Recipes`, `Career`, and `Chez Moi guide`. There is no `Notes` in `30 Library`.
 - [ ] Open `04 Notes`, `Journal`. There is one note for each of the last 41 days. Select yesterday. Its preview has the summary of the day.
 - [ ] Press the period key, and open `.chez-moi`. There is no `days` and no `photos` in it. The photo of a meal is in `04 Notes`, `Journal`, `Photos`. The old files are in `99 Archive`, `Chez Moi days`.
 - [ ] Open **To sort**, and go to the end of the list. A line tells that `CLAUDE.md` does not name the folder standard. Select **Show the text to add**, and then **Add**. The first text in the file stays.
@@ -146,7 +146,7 @@ Use the **+** button, or drop the files on the page. The original files always s
 ## 8. Notes
 
 - [ ] Open `Start here`. You see a list with checkboxes, a callout, code, a table, a footnote, and a picture.
-- [ ] In the list, `Journal`, `Recipes`, `Chez Moi guide`, the days, and the notes of the guide have a lock. Your own notes and the recipes have none.
+- [ ] In the list, `Journal`, `Recipes`, `Career`, `Chez Moi guide`, the days, and the notes of the guide have a lock. Your own notes and the recipes have none.
 - [ ] Select the open checkbox. The file changes too.
 - [ ] Select `Budget ideas`. The note opens, and it shows that `Start here` has a link to it.
 - [ ] Select `A note that is not there`. The app offers to make it, or it makes it.
@@ -175,7 +175,19 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Make a new recipe with N. Then archive it with the button **Move to the Archive**, and undo this.
 - [ ] Write an ingredient in the search box at the top. The list shows only the recipes with this word.
 
-## 10. Settings and all pages
+## 10. Career
+
+- [ ] **Home** shows the interview at Harbor Foods, the deadline of North Clinic, and a certificate that expires. Select one of them.
+- [ ] Open **Career** with 6. The four applications are in groups by their status.
+- [ ] Open `Harbor Foods`. Change its status, and change it back. Then change the interview date to a date after three weeks. Home does not show it now.
+- [ ] In **Documents**, `Cover letter.pdf` has one earlier version. Select **New version**, and select a different file. The old file goes to the Archive as `Cover letter v02.pdf`. Undo this.
+- [ ] Make a new application with N, and give it the name `Sun Farm - Clerk`. Add a file. The file goes to `01 Projects`, `Job search`, `Applications`, `Sun Farm`, `Clerk`.
+- [ ] Open **Career facts**. It shows the file `CV full.pdf`.
+- [ ] **(AI)** Open `Harbor Foods`, and select **Compare with my facts**. The answer tells that the facts do not have Python. Then select **Draft a letter**. If the draft has a number that is not in the facts, the app shows it.
+- [ ] **(AI)** With an online AI, the app asks first. The AI does not get the name `Ann Sample`.
+- [ ] Open the same application in **Notes**. A label tells what the app reads, and its button opens Career.
+
+## 11. Settings and all pages
 
 - [ ] Change between Day, Sepia, and Night with L. Stop the animations, and start them again.
 - [ ] Drag the edge of the side menu to the left: first only icons, then no menu. Press S to show it again.

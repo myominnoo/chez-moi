@@ -79,6 +79,7 @@
     <div id="top"><h1 id="hello">Chez Moi</h1><time id="hello-now"></time></div>
     <div id="setup" hidden></div>
     <section id="doing" aria-label="Activities" hidden><div></div></section>
+    <section id="coming" aria-label="Next dates" hidden></section>
     <section id="trackers" aria-labelledby="trackers-title"><div class="bar"><h2 id="trackers-title">Habits</h2><div class="row"><div id="timer-chip" hidden></div><button class="quiet" id="open-goals"><svg aria-hidden="true"><use href="#i-target"/></svg>Goals</button><button class="solid" id="review-day" data-keys="R"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Review the day</button></div></div>
       <div id="days-lost" role="alert" hidden></div>
       <div id="habit-row"><div id="habits" class="card"><div class="bar"><h3 id="grid-name"></h3><button id="grid-back"><svg aria-hidden="true"><use href="#i-chevron-left"/></svg></button><button id="grid-next"><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></button><button id="grid-now" class="quiet">Today</button><div class="tabs" id="grid-size" role="group" aria-label="Days in the grid"><button value="week">Week</button><button value="month">Month</button></div></div>
@@ -98,26 +99,8 @@
     <div id="folders-in"><div id="body"></div></div>
   </section>
 
-  <section id="recipes" hidden>
-    <div class="top"><h1>Recipes</h1><button class="solid" id="recipe-new" data-keys="N" aria-label="New recipe" title="New recipe (N)"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New recipe</span></button></div>
-    <div id="recipe-none" class="soft" role="status"></div>
-    <div id="recipes-in" hidden>
-      <div id="recipe-side"><ul id="recipe-list"></ul><p id="recipe-miss" class="soft" role="status" hidden>No recipe has these words.</p></div>
-      <div id="recipe-main">
-        <p id="recipe-blank" class="soft">Select a recipe.</p>
-        <article id="recipe" aria-label="Recipe" hidden>
-          <div id="recipe-head"><button id="recipe-back" aria-label="Back to the list" title="Back to the list"><svg aria-hidden="true"><use href="#i-chevron-left"/></svg></button><input id="recipe-name" aria-label="Name of the recipe" maxlength="100" autocomplete="off" spellcheck="false"><span id="recipe-say" role="status"></span></div>
-          <div id="recipe-acts"><button class="solid" id="recipe-eat"><svg aria-hidden="true"><use href="#i-plus"/></svg>Add to today</button><button class="quiet" id="recipe-notes"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Open in Notes</button><button class="quiet" id="recipe-obsidian"><svg aria-hidden="true"><use href="#i-external-link"/></svg>Open in Obsidian</button><button class="quiet" id="recipe-drop"><svg aria-hidden="true"><use href="#i-archive"/></svg>Move to the Archive</button></div>
-          <div id="recipe-clash" role="alert" hidden></div>
-          <div id="recipe-facts">
-            <div id="recipe-web"><ul id="recipe-links" aria-label="Links"></ul><button id="recipe-plus" class="quiet"><svg aria-hidden="true"><use href="#i-plus"/></svg>Link</button><form id="recipe-link" novalidate hidden><input type="url" aria-label="Address of a web page or a video" placeholder="https://" autocomplete="off"><button class="solid">Add</button><button type="button" id="recipe-cancel" aria-label="Cancel" title="Cancel"><svg aria-hidden="true"><use href="#i-x"/></svg></button><p id="recipe-wrong" role="alert"></p></form></div>
-          </div>
-          <section class="recipe-energy" aria-labelledby="recipe-one"><div class="bar"><h3 id="recipe-one">One serving</h3><button class="quiet" id="recipe-ask"></button></div><p id="recipe-energy" role="status"></p><div id="recipe-macros"></div><p id="recipe-eaten" class="soft"></p></section>
-          <div id="recipe-text" role="textbox" aria-multiline="true" tabindex="0" aria-label="Ingredients and steps" data-placeholder="Write the ingredients and the steps." spellcheck="true"></div>
-        </article>
-      </div>
-    </div>
-  </section>
+  <section id="recipes" hidden></section>
+  <section id="career" hidden></section>
   </div>
   <nav id="side-nav" class="g" aria-label="Main">
     <h1><a class="brand" href="./" title="Home"><img src="icons/icon-192.png" alt="" width="38" height="38"><span class="mark">Chez <b>Moi</b></span></a></h1>
@@ -126,6 +109,7 @@
     <a href="library/" data-keys="3" data-app="library"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</a>
     <a href="library/#notes" data-keys="4" data-app="notes"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Notes</a>
     <button data-keys="5" data-place="recipes" data-app="recipes"><svg aria-hidden="true"><use href="#i-chef-hat"/></svg>Recipes</button>
+    <button data-keys="6" data-place="career" data-app="career"><svg aria-hidden="true"><use href="#i-briefcase"/></svg>Career</button>
     <button data-place="sort" data-app="sort" id="nav-sort" hidden><svg aria-hidden="true"><use href="#i-inbox"/></svg>To sort<b id="badge" class="count"></b></button>
     <section id="folder" aria-label="Home folder"><div class="row"><p id="folder-info" role="status"></p><button id="rescan" aria-label="Scan the folder again" title="Scan the folder again" hidden><svg aria-hidden="true"><use href="#i-refresh-cw"/></svg></button></div></section>
     <button id="install" class="quiet" hidden><svg aria-hidden="true"><use href="#i-download"/></svg>Install app</button>

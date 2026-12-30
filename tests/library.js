@@ -281,7 +281,7 @@ async function ownNotes() {
   const area = $('#note-area'), view = $('#note-read'), body = p => read(`Notes/${p}`).catch(() => null), row = t => $$('#note-list [data-note]>button:first-child').find(b => $('b', b).textContent === t);
   const title = v => { $('#note-title').value = v; $('#note-title').dispatchEvent(new Event('change')); };
   const mode = v => $(`#note-mode [value=${v}]`).click();
-  const seen = async t => { await until(() => row(t), t); row(t).click(); await until(() => $('#note-title').value === t, `the note ${t}`); };
+  const seen = async t => { await until(() => row(t), t); row(t).click(); await until(() => $('#note-title').value === t && !$('#note-open').hidden && row(t)?.getAttribute('aria-current') === 'true', `the note ${t}`); };
   await put('Notes/Health/Tea.md', '---\ntags: [drink]\nplugin: keep me\n---\n# Tea\n\nSee [[Plan]] and `[[Plan]]`. #green/leaf\n\n- [ ] Buy tea\n- [x] Boil water\n  - Nested\n\n> [!note] Hot\n> Wait\n\n| A | B |\n|---|--:|\n| 1 | **2** |\n\n<img src=x onerror="window.bad=1"> [bad](javascript:window.bad=1) %%hidden%%\n');
   // The list is read again when the page opens.
   go('all');
@@ -707,7 +707,7 @@ async function ownNotes() {
     await until(() => sign('Trips') === '#i-camera', 'the icon');
     await name('Trips', 'Holidays 2026');
     await until(() => at('Holidays 2026') && !at('Trips'), 'the new name');
-    await until(async () => (await body('Trip links.md')).includes('Holidays'), 'the links');
+    await until(async () => (await body('Trip links.md'))?.includes('Holidays'), 'the links');
     const links = await body('Trip links.md'), icon = sign('Holidays 2026'), moved = await body('Holidays 2026/Old/Map.md');
     await seen('Other');
     return same([usual, icon, moved, links, (await paths()).some(p => p.startsWith('Notes/Trips'))], ['#i-plane', '#i-camera', 'A map', '[[04 Notes/Holidays 2026/Old/Map]] and [[Map]]', false]);

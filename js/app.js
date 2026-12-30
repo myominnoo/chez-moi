@@ -24,7 +24,9 @@ import { drawBook, newNote, startDoing } from './doing.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
-import { drawRecipes, findRecipes, onFile } from './recipepage.js';
+import { careerPage } from './careerpage.js';
+import { onFile } from './desk.js';
+import { recipePage } from './recipepage.js';
 import { watch } from '../core/watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, needsHome, once, queued, trouble } from '../core/ui.js';
@@ -100,8 +102,8 @@ drawHidden();
 // The path is in the row of the title.
 $('#folders h1').after(browse.crumbs);
 startDoing();
-startTrackers(() => panel.open('goals'), trouble);
-addEventListener('keydown', e => common(e, { panel, add: box.open, organize, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes'), () => to('recipes')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || place === 'recipes' && ready() && { n: () => $('#recipe-new').click() } || place === 'folders' && ready() && { a: () => asking.turn(), '.': () => $('#show-hidden').click() } }));
+startTrackers(() => panel.open('goals'), trouble, () => rescan());
+addEventListener('keydown', e => common(e, { panel, add: box.open, organize, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes'), () => to('recipes'), () => to('career')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || desks[place] && ready() && { n: desks[place].create } || place === 'folders' && ready() && { a: () => asking.turn(), '.': () => $('#show-hidden').click() } }));
 
 /* The Library */
 // The current book and the reading time, from the files of the Library.
@@ -118,28 +120,30 @@ $('#sort-back').onclick = () => to('home');
 
 /* Places */
 let place = '';
-const at = () => ({ '#folders': 'folders', '#sort': 'sort', '#recipes': 'recipes' })[location.hash] || 'home';
+// The pages with a list of notes. The search box finds a note in the list.
+const desks = { recipes: recipePage, career: careerPage }, WORDS = { recipes: 'recipes', career: 'applications' }, PAGES = { home: '#home', sort: '#sorting', folders: '#folders', recipes: '#recipes', career: '#career' };
+const at = () => { const name = location.hash.slice(1); return name && PAGES[name] ? name : 'home'; };
 // One change of the side menu and the content. Only a new place has motion.
 function go() {
-  const now = at(), was = place, fresh = place && now !== place, page = { home: '#home', sort: '#sorting', folders: '#folders', recipes: '#recipes' };
+  const now = at(), was = place, fresh = place && now !== place;
   place = now;
   // A different place ends the search.
-  if (now !== 'folders' && query || fresh && [now, was].includes('recipes')) clear();
-  $('#find').ariaLabel = now === 'recipes' ? 'Search the recipes' : 'Search files and folders';
-  $('#find').placeholder = now === 'recipes' ? 'Search recipes' : 'Search';
+  if (now !== 'folders' && query || fresh && (desks[now] || desks[was])) clear();
+  $('#find').ariaLabel = desks[now] ? `Search the ${WORDS[now]}` : 'Search files and folders';
+  $('#find').placeholder = desks[now] ? `Search ${WORDS[now]}` : 'Search';
   const change = () => {
     $('#frame').dataset.page = now;
-    for (const [name, box] of Object.entries(page)) $(box).hidden = name !== now;
+    for (const [name, box] of Object.entries(PAGES)) $(box).hidden = name !== now;
     $$('#side-nav [data-place]').forEach(b => b.setAttribute('aria-current', b.dataset.place === now));
     draw();
-    drawRecipes();
+    for (const d of Object.values(desks)) d.draw();
   };
   if (!fresh) return change();
   menu(false);
   tools(() => flip($('#side-nav'), 'app', change));
   $('.scroll').scrollTop = 0;
   if (now === 'home') return arriveHome(true);
-  enter(...now === 'sort' ? [$('#sorting>.top'), ...$('#sort').children] : $(page[now]).children);
+  enter(...now === 'sort' ? [$('#sorting>.top'), ...$('#sort').children] : $(PAGES[now]).children);
 }
 const to = where => { if (at() === where) go(); else location.hash = where === 'home' ? '' : where; };
 $$('#side-nav [data-place]').forEach(b => { b.onclick = () => { if (query) clear(); to(b.dataset.place); }; });
@@ -155,13 +159,12 @@ $('.scroll').onclick = () => menu(false);
 $('#frame').onkeydown = e => { if (e.key === 'Escape' && $('#frame').classList.contains('menu')) { menu(false); $('#b-menu').focus(); } };
 // A search looks through all files. It shows its results on Folders, and it goes back to the first place after that.
 let from = 'folders';
-// On Recipes, the same box finds a recipe by its name or an ingredient.
 const find = searchBox({
-  what: () => at() === 'recipes' ? '' : 'Files and folders',
+  what: () => desks[at()] ? '' : 'Files and folders',
   other: ['Search the Library', 'library/'],
-  hits: () => $$(at() === 'recipes' ? '#recipe-list button' : '#body .list .link'),
+  hits: () => desks[at()]?.rows() || $$('#body .list .link'),
   set(words) {
-    if (at() === 'recipes') return findRecipes(words);
+    if (desks[at()]) return desks[at()].find(words);
     const had = query, back = from;
     query = words.trim();
     if (query && place !== 'folders') { from = place; to('folders'); }
@@ -169,7 +172,7 @@ const find = searchBox({
     else if (place === 'folders') draw();
   },
 });
-function clear() { query = ''; from = 'folders'; find.clear(); findRecipes(''); }
+function clear() { query = ''; from = 'folders'; find.clear(); for (const d of Object.values(desks)) d.find(''); }
 
 const showFile = path => { if (query) clear(); to('folders'); browse.show(path).catch(trouble); };
 onFile(showFile);

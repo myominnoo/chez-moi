@@ -11,7 +11,7 @@ import { all, bestOf, change, eaten, energy, kcal, litersOf, meals, newId, now, 
 import { home } from './home.js';
 import { analyse, nutrients, panel, permitFood } from './nutrition.js';
 import { openRecipe } from './recipepage.js';
-import { addRecipe, recipeOf, recipes, serving } from './recipes.js';
+import { recipeOf, recipes, serving, store } from './recipes.js';
 import { suggester } from './suggest.js';
 export { answer } from './nutrition.js';
 const KEEP = 1280, SEND = 768, MOST = 3, urls = new Map(), jobs = new Map();
@@ -239,7 +239,7 @@ export function food(box, k) {
     return t;
   }
   // A meal can have one recipe. A meal can also become a new recipe.
-  const make = (r, link) => addRecipe(r).then(got => { link(got); toast(`The recipe “${got.name}” is in Recipes.`, { label: 'Open', run: () => openRecipe(got) }); }).catch(trouble);
+  const make = (r, link) => store.add(r).then(got => { link(got); toast(`The recipe “${got.name}” is in Recipes.`, { label: 'Open', run: () => openRecipe(got) }); }).catch(trouble);
   function choose(anchor, m) {
     const at = recipeOf(m.recipe), link = r => edit(m.id, x => { x.recipe = { id: r.id, name: r.name }; });
     menu(anchor, {
