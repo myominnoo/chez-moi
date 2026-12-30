@@ -49,9 +49,13 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   const root = () => folder.root(), shown = () => page.open;
 
   /* One job at a time, with its progress in the bar */
+  // A short job, without a Stop button, ends soon. The next job waits for it, so no command of the person is lost.
   async function work(text, fn, stop = true) {
+    while (job?.short) await job.short;
     if (job) return toast('Chez Moi is still busy with the last step.');
     const mine = job = new AbortController();
+    let end;
+    if (!stop) mine.short = new Promise(done => { end = done; });
     state(text, stop);
     try { return await fn(mine.signal, t => state(t, stop)); } catch (e) {
       if (e.name !== 'AbortError') {
@@ -60,6 +64,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
       }
     } finally {
       job = null;
+      end?.();
       if (shown()) await draw();
       else state();
     }

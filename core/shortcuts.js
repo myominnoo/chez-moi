@@ -2,9 +2,12 @@
 import './window.js';
 import { theme } from '../lib/shared-ui/js/index.js';
 import { $, el } from './dom.js';
-import { covered, fullscreen } from './full.js';
+import { covered, fullscreen, visit } from './full.js';
 import * as side from './side.js';
 import { GUIDE } from './guide.js';
+import { homeFolder, locate } from './folders.js';
+import { openGuide } from './guidebook.js';
+import { button, trouble } from './ui.js';
 import { render } from '../library/js/markdown.js';
 import { icon } from '../lib/shared-ui/js/index.js';
 export const mac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
@@ -99,12 +102,22 @@ $('#keys-list').append(...LIST.map(([name, rows]) => {
   part.append(el('h4', '', name), ul);
   return part;
 }));
+// Opens the note with the pictures. The Library page is there already, or it opens now.
+async function pictures(name) {
+  const root = await homeFolder(), dirs = root && await locate(root);
+  if (!dirs?.library) throw new Error('Open your home folder first. The guide with pictures is in it.');
+  sessionStorage.libraryGo = JSON.stringify({ open: await openGuide(root, dirs, name), read: true });
+  $('#settings').close();
+  if (location.pathname.endsWith('/library/')) dispatchEvent(new Event('wish'));
+  else visit(new URL('../library/#notes', import.meta.url).href);
+}
 // The guide: one panel for each part.
-$('#guide').append(...GUIDE.split(/^## /m).slice(1).map(text => {
-  const at = text.indexOf('\n'), part = el('details'), head = el('summary'), body = el('div');
+$('#guide').append(...GUIDE.map(({ name, text }) => {
+  const part = el('details'), head = el('summary'), body = el('div'), open = button('Open with pictures', 'notebook-pen');
+  open.onclick = () => pictures(name).catch(trouble);
   part.name = 'guide';
-  head.append(el('span', '', text.slice(0, at)), icon('chevron-down'));
-  body.append(...render(text.slice(at + 1), {}));
+  head.append(el('span', '', name), icon('chevron-down'));
+  body.append(...render(text, {}), open);
   part.append(head, body);
   return part;
 }));

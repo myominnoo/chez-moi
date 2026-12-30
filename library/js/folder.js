@@ -456,6 +456,9 @@ export function initFolder({ renamed, addFiles, toast, changed, listed, openId, 
   }
   return {
     access,
+    // The state that is known now: 'granted', 'prompt', 'none', or 'unsupported'.
+    state: () => able() ? state : 'unsupported',
+    setUp,
     ready,
     wake,
     path,

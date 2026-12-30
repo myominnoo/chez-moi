@@ -155,7 +155,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <h3>Mac apps</h3>
       <p id="mac-now"></p>
     </section>
-    <section data-page="help"><div id="keys"><input id="keys-find" type="search" aria-label="Search the help" placeholder="Search the help" autocomplete="off"><p id="keys-none" role="status" hidden>The help does not have these words.</p><div id="guide-part"><h3>Guide</h3><p>The same guide is in your home folder, in the file <b>Chez Moi guide.md</b>.</p><div id="guide" class="folds"></div></div><h3 id="keys-title">Keyboard shortcuts</h3><div id="keys-list"></div></div></section>
+    <section data-page="help"><div id="keys"><input id="keys-find" type="search" aria-label="Search the help" placeholder="Search the help" autocomplete="off"><p id="keys-none" role="status" hidden>The help does not have these words.</p><div id="guide-part"><h3>Guide</h3><p>The guide with pictures is in Notes, in the folder <b>Chez Moi guide</b>.</p><div id="guide" class="folds"></div></div><h3 id="keys-title">Keyboard shortcuts</h3><div id="keys-list"></div></div></section>
     <section data-page="about">
       <div id="about-top"><img src="${icon}" alt="" width="64" height="64"><div><span class="mark">Chez <b>Moi</b></span><p id="set-version"></p></div></div>
       <p>Chez Moi keeps your folders, books, and notes in order. It works offline. Your files, notes, and reading time stay in your home folder. There is no account, no advertising, and no tracking.</p>

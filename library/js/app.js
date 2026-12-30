@@ -600,6 +600,8 @@ const openMark = (id, note) => {
   location.hash = id;
 };
 const library = initLibrary({
+  add: () => adding.open(),
+  sample,
   notepage: () => notepage,
   timepage: () => goalpage,
   folder,
@@ -859,13 +861,13 @@ const away = keep => async (items, about) => {
 };
 const adding = adder({ library: true, ready: () => !lock.on, books: items => addFiles(items.flatMap(i => i.files.map(f => f.file))), place: away(false), keep: away(true) });
 $$('[data-pick]').forEach(b => b.onclick = adding.open);
-$('#sample').onclick = async () => {
+async function sample() {
   try {
     const r = await fetch('books/guide.epub');
     if (!r.ok) throw 0;
     await addFiles([new File([await r.blob()], 'Library - A Short Guide.epub')], { show: true });
   } catch { toast('The guide could not be loaded. Check your connection and try again.'); }
-};
+}
 /* PWA */
 window.launchQueue?.setConsumer(async p => {
   if (p.files?.length) {
@@ -914,14 +916,16 @@ function wished() {
     else toast('The Library did not find this book. Scan the folder again.');
   }).catch(fail);
   else if (wish) {
-    const { note, past, open, ...where } = wish;
+    const { note, past, open, read, ...where } = wish;
     if (!open) library.go(where);
-    else folder.loaded.then(async () => { await notepage.book.refresh(); await notepage.go(open, { edit: true }); }).catch(fail);
+    else folder.loaded.then(async () => { await notepage.book.refresh(); await notepage.go(open, { edit: !read, read }); }).catch(fail);
     if (past) goalpage.open();
     if (note) folder.loaded.then(() => $('#note-new').click()).catch(fail);
   }
 }
 wished();
+// Settings, Help can ask for a note of the guide on this page.
+addEventListener('wish', wished);
 library.search();
 folder.loaded.then(homeFolder).then(checkVault).catch(console.warn);
 // During full screen, Home can open above this page. After that, this page reads its folder again.

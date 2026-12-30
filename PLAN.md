@@ -56,7 +56,8 @@ Folders has two parts:
 - **Structure**: the folders of the first two levels stay in their places, for example `02 Areas/21 Health`. This rule is also for project folders, and for Ask AI. One exception: a completed project can go to `99 Archive/01 Projects`, but only when the person authorizes that one move. The project has an Archive button that asks first. Ask AI can plan the move only if the person writes about the Archive, and it moves nothing before the person approves. The Inbox, the Archive, and folders that are not a part of the structure have only the first level.
 - **Tools** (`js/dirtools.js`): an open folder from the third level has buttons for a new name, an icon, a color, a different folder, and the Archive. The icons and colors are in `.chez-moi/folders.json`. An item from `21 Health` goes to `99 Archive/21 Health`.
 - **Top level**: its files are locked. The columns do not accept a drop there, and a message leads to `00 Inbox`. If Finder puts something new there while the app is open, a message can move it to the Inbox.
-- **Guide** (`core/guide.js`): one text for Settings, Help and for `Chez Moi guide.md` in the home folder. A new version replaces the file only if the person did not change it. Change this text when a feature changes.
+- **Empty pages**: a page with nothing to show has one card at the top left: a heading, a text, and the buttons. All pages use `vacant()` in `core/ui.js`. `needsHome()` gives the card for a page without a home folder.
+- **Guide** (`core/guide.js`): one text for Settings, Help and for the notes with pictures in `Notes/Chez Moi guide`. `core/guidebook.js` writes the notes and the pictures. It writes only over its own files. A note that the person changed stays, and a removed note comes back only from Help. Change the text when a feature changes, and then run `python3 tools/pictures.py`. The script makes the pictures from the sandbox files, and it names each button that it does not find.
 - **Hidden files**: a button, or the key `.`, shows them in the columns only. The search, the AI, and “To sort” do not use them, and the app does not move or change them.
 - **Previews**: a Markdown file shows with its format, its links, and its pictures. It is only for reading.
 - **Changes from other apps** show in the columns immediately (`core/watch.js`). Chrome reports them. Without this function in the browser, the app looks again when the person comes back to the window.
@@ -287,6 +288,7 @@ In this test, the 2B model was better with names than with numbers in the catalo
 | `lib/` | `shared-ui` and the PDF viewer |
 | `tools/bridge.py` | The local server: the app, the AI, and MCP for AI tools |
 | `tests/` | Tests for the pages and the bridge |
+| `tools/pictures.py` | Makes the pictures of the guide in `guide/`, and their fingerprints in `core/pictures.js`. It uses no model and no network |
 | `tools/sandbox.py` | Makes the folder `sandbox/`: a full test home, files to add, and instructions for a test by hand. Git ignores the folder. The instructions are in `tools/sandbox.md` |
 
 ## Limits of the browser

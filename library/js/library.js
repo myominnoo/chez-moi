@@ -8,6 +8,8 @@ import { dirOf, nameOf } from '../../core/disk.js';
 import { ask, flip, menu } from '../../lib/shared-ui/js/index.js';
 import { arrive, RISE } from '../../core/arrive.js';
 import { enter, tools } from '../../core/frame.js';
+import { button, vacant } from '../../core/ui.js';
+import { needFolder } from './need.js';
 import * as prefs from '../../core/prefs.js';
 import { entry, note } from './vault.js';
 import { subject } from './dewey.js';
@@ -43,7 +45,7 @@ export const cards = (b, open) => b.notes.map(n => {
   return c;
 });
 
-export function initLibrary({ notepage, timepage, folder, savedNotes, openId, openNote, toast, organise, edit }) {
+export function initLibrary({ notepage, timepage, folder, savedNotes, openId, openNote, toast, organise, edit, add, sample }) {
   const view = { place: 'all', status: 'all', sort: 'recent', q: '' };
   const SORTS = ['recent', 'title', 'author', 'subject'], sorted = v => { if (SORTS.includes(v)) view.sort = v; };
   sorted(prefs.get('sort'));
@@ -220,6 +222,19 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     };
   }
   const has = (q, ...texts) => texts.join(' ').toLowerCase().includes(q);
+  // The card of a Library without books. It changes only with its reason, so a click never loses its button.
+  let why = '';
+  function nothing() {
+    const now = folder.state();
+    if (now === why) return;
+    why = now;
+    const more = button('Add book', 'file-plus', 'solid'), guide = button('Open the short guide', 'book-open');
+    more.onclick = add;
+    guide.onclick = sample;
+    $('#empty').replaceChildren(now === 'granted'
+      ? vacant('Your library is empty', 'Drop an EPUB or PDF on this page, or add one.', more, guide)
+      : needFolder(folder, now, 'Your books show here.', 'This browser cannot use folders, but it can keep the books that you add.', ...now === 'unsupported' ? [more, guide] : []));
+  }
   function draw() {
     sidebar();
     const q = view.q.trim().toLowerCase(),
@@ -243,6 +258,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     const bare = !items.length && !folder.busy();
     // The current book and the time of today are above the books, but not above a choice of them.
     const strip = view.place === 'all' && view.status === 'all' && !q && !!items.length;
+    if (bare && !inNotes) nothing();
     $('#empty').hidden = !bare || inNotes;
     $('#now-strip').hidden = !strip;
     if (strip) { homeNow(); timepage().draw(); }

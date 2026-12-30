@@ -22,7 +22,8 @@ To start again, delete your copy of **Test home**, and copy it again. If Obsidia
 
 The test home has the folders of older versions. The app must move them by itself.
 
-- [ ] Open **Folders**. The top level has `Folder standard.md`, `AGENTS.md`, and `Chez Moi guide.md`. The app made them.
+- [ ] Open **Folders**. The top level has `Folder standard.md` and `AGENTS.md`. The app made them.
+- [ ] Open **Notes**. The folder **Chez Moi guide** has 10 notes with pictures. The app made them.
 - [ ] Open `03 Resources`, `30 Library`. There is no `Inbox` and no `Archive` in it.
 - [ ] Open `00 Inbox`. It has `Rudyard Kipling - Kim.epub` and `old book in the inbox.pdf` from the old Inbox.
 - [ ] Open `99 Archive`, `Library`. It has `Old archived book.epub`.
@@ -60,6 +61,7 @@ Use the **+** button, or drop the files on the page. The original files always s
 
 - [ ] The columns show the folders, and each main folder has its color.
 - [ ] Drag the line between two columns. The width stays after you open the page again.
+- [ ] Open five folders, one in the other. Scroll to the side above a column. The first columns come back.
 - [ ] Open `03 Resources`, `31 Articles`, `Previews`, and select each file. You see the previews of an image, a table, a PDF, and formatted Markdown. `page.html` shows as text, and no message opens. `unknown.xyz` has no preview.
 - [ ] Open `35 Audio and video`, `Recordings`. The sound plays. The video plays, if it is there.
 - [ ] Drag `Cafes.txt` from `38 Places`, `Portugal`, `Lisbon` to `37 Software`, or to a different folder. Then select **Undo**.
@@ -159,7 +161,8 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Drag the edge of the side menu to the left: first only icons, then no menu. Press S to show it again.
 - [ ] Press F for the full screen, and open a different page. The full screen stays.
 - [ ] Hold the Command key for 3 seconds. The shortcuts show on the buttons.
-- [ ] Open Settings, Help. Search for “time block”. The guide shows the correct part.
+- [ ] Open Settings, Help. Search for “time block”. The guide shows the correct part. Select **Open with pictures**. The note opens, and its pictures show.
+- [ ] Change a note of the guide, and open the app again. Your text stays.
 - [ ] Change the reading goal and the sleep goal. The ring and the grid follow them.
 - [ ] Settings, AI shows your answers about online data. Remove one. The app asks again.
 - [ ] Stop the network, and open the app again. The pages, the books, and the notes operate without it.

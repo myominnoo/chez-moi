@@ -48,8 +48,6 @@ h1 { font: 600 28px/1.2 var(--serif); }
 small { font-size: 14px; color: var(--soft); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .note { margin: 12px 0; color: var(--soft); font-size: 14px; }
-.empty { padding: 36px 28px; display: grid; gap: 14px; justify-items: start; }
-.empty h2 { font: 600 22px var(--serif); }
 /* The space at the top of the content is already below the tools. */
 .actions { position: sticky; top: -12px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-radius: var(--r-dialog); padding: 6px; margin-bottom: 14px; }
 .actions .say { flex: 1; min-width: 140px; padding: 0 12px; font-size: 14px; color: var(--soft); }
@@ -155,7 +153,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 .crumbs button[style*="--h"] { color: oklch(var(--tone) var(--c,.15) var(--h)); font-weight: 600; }
 .crumbs svg { width: 15px; height: 15px; color: var(--soft); }
 .columns { flex: 1; display: flex; min-height: 320px; overflow: auto hidden; border-radius: var(--r-panel); background: var(--card); box-shadow: 0 0 0 .5px var(--line); overscroll-behavior-x: contain; }
-.column { flex: none; width: var(--wide,250px); padding: 8px; overflow: hidden auto; overscroll-behavior: contain; }
+.column { flex: none; width: var(--wide,250px); padding: 8px; overflow: hidden auto; overscroll-behavior: auto contain; }
 /* The line between two columns. The area for the pointer is wider than the line. */
 .grip { position: relative; z-index: 1; flex: none; width: 11px; margin: 0 -5px; cursor: col-resize; touch-action: none; }
 .grip::after { content: ""; position: absolute; inset: 0 5px; width: 1px; background: var(--line); transition: background .2s, box-shadow .2s; }

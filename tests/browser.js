@@ -431,6 +431,7 @@
     await until('the changed recipe', async () => !$('#recipe').open && (await read('03 Resources/33 Recipes/Lentil soup.md')).includes('400 g'));
     click('[data-recipe="Lentil soup"] [aria-label^=Delete]');
     await until('the empty page', () => !$('[data-recipe]') && labelled('Undo'));
+    check('An empty page has a card with the next step', $('#recipe-none .vacant h2')?.textContent === 'You have no recipes yet');
     check('Delete moves a recipe to the root archive', (await read('99 Archive/Recipes/Lentil soup.md')).includes('400 g') && await read('03 Resources/33 Recipes/Lentil soup.md', 1) === null);
     click(labelled('Undo'));
     await until('the recipe again', () => $('[data-recipe="Lentil soup"]'));
@@ -1066,16 +1067,30 @@
     drag(entry('02 Areas'), entry('Mine'));
     check('A preset folder stays, and the app tells the reason', $('.toast')?.textContent.includes('stays in its place') && !$('.columns.moving'));
     {
-      const { fixed, home, moveAll, scan } = await import('/js/home.js'), { GUIDE, GUIDE_FILE } = await import('/core/guide.js'), column = [...document.querySelectorAll('.column')][0];
+      const { fixed, home, moveAll, scan } = await import('/js/home.js'), { GUIDE, GUIDE_DIR, guideNote } = await import('/core/guide.js'), { openGuide } = await import('/core/guidebook.js'), { PICTURES } = await import('/core/pictures.js'), G = `03 Resources/30 Library/Notes/${GUIDE_DIR}`, start = `${G}/${GUIDE[0].note}.md`, last = `${G}/${GUIDE.at(-1).note}.md`, old = 'Chez Moi guide.md', column = [...document.querySelectorAll('.column')][0];
       drag(entry('Mine/drag me.txt'), column);
       check('The top level takes no items, and a message names the Inbox', $('.toast').textContent.includes('Inbox') && await read('Mine/drag me.txt') === 'drag' && (await moveAll([{ path: 'Mine/drag me.txt', to: 'drag me.txt' }])).failed.length === 1);
-      check('The files of the app at the top level are locked', ['Folder standard.md', 'AGENTS.md', 'CLAUDE.md', GUIDE_FILE].every(f => fixed(f)) && !home.waiting.some(f => f.name === GUIDE_FILE));
-      check('The home folder has the guide', await read(GUIDE_FILE) === GUIDE);
-      await put(GUIDE_FILE, 'My guide');
+      check('The files of the app at the top level are locked', ['Folder standard.md', 'AGENTS.md', 'CLAUDE.md'].every(f => fixed(f)));
+      const all = GUIDE.flatMap(p => p.pictures || []);
+      check('Each picture of the guide has a file and a fingerprint', all.length > 25 && String(all.map(p => p[0]).sort()) === String(Object.keys(PICTURES).sort()));
+      check('Notes has the guide, one note for each part, with links', (await Promise.all(GUIDE.map(async p => await read(`${G}/${p.note}.md`) === guideNote(p)))).every(Boolean) && GUIDE.slice(1).every(p => guideNote(GUIDE[0]).includes(`[[${p.note}`)));
+      check('Notes has the pictures of the guide', !!await until('the pictures', async () => (await Promise.all(all.map(p => read(`${G}/Pictures/${p[0]}.webp`)))).every(Boolean)));
+      check('The columns scroll to the side below a pointer', getComputedStyle(column).overscrollBehaviorX === 'auto');
+      await put(start, 'My guide');
+      await root.getDirectoryHandle('03 Resources').then(d => d.getDirectoryHandle('30 Library')).then(d => d.getDirectoryHandle('Notes')).then(d => d.getDirectoryHandle(GUIDE_DIR)).then(d => d.removeEntry(`${GUIDE.at(-1).note}.md`));
       await scan();
-      check('A guide that the person changed stays', await read(GUIDE_FILE) === 'My guide');
-      await root.removeEntry(GUIDE_FILE);
-      await scan();
+      check('A guide that the person changed stays', await read(start) === 'My guide');
+      check('A note of the guide that the person removed does not come back by itself', await read(last) == null);
+      const dirs = { library: '03 Resources/30 Library', archive: '99 Archive' };
+      check('Help makes a note of the guide again, and keeps the changed one', await openGuide(root, dirs, GUIDE.at(-1).name) === `${GUIDE_DIR}/${GUIDE.at(-1).note}.md` && await read(last) === guideNote(GUIDE.at(-1)) && await read(start) === 'My guide');
+      // The guide of a version before 0.35.0: one file at the top level.
+      const print = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const before = async text => { await put(old, text); await put('.chez-moi/guide.json', JSON.stringify({ print: await print('Old guide') })); await scan(); };
+      await before('Old guide');
+      check('The old guide goes from the top level to the Archive', await read(old) == null && await read(`99 Archive/${old}`) === 'Old guide' && !home.waiting.some(f => f.name === old));
+      await before('Old guide with my words');
+      check('An old guide with text of the person goes to the new folder', await read(old) == null && await read(`${G}/${old}`) === 'Old guide with my words');
+      await (await root.getDirectoryHandle('99 Archive')).removeEntry(old);
       await put('New thing/x.txt', 'x');
       click('#rescan');
       await until('the message', () => $('.toast').textContent.includes('“New thing” is at the top level') && labelled('Move to the Inbox'));
@@ -1333,10 +1348,10 @@
     motionSet('on');
     await navigator.serviceWorker.ready;
     const cache = await caches.open('chez-moi-' + self.CHEZ_MOI);
-    // The PDF viewer has a cache of its own.
+    // The PDF viewer has a cache of its own. The pictures of the guide go to the home folder, not to the cache.
     const viewer = await caches.open('chez-moi-pdf-6.5.438');
     const missing = [];
-    for (const e of performance.getEntriesByType('resource')) if (e.name.startsWith(location.origin) && !/tests\/|sw\.js/.test(e.name) && !await cache.match(e.name) && !await viewer.match(e.name)) missing.push(e.name);
+    for (const e of performance.getEntriesByType('resource')) if (e.name.startsWith(location.origin) && !/tests\/|sw\.js|\/guide\//.test(e.name) && !await cache.match(e.name) && !await viewer.match(e.name)) missing.push(e.name);
     check('The offline copy has all files', missing.length ? missing : true);
   }
   addEventListener('error', e => out.push(['No error in the page', e.message]));

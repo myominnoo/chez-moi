@@ -27,7 +27,7 @@ import { forget } from './days.js';
 import { drawRecipes } from './recipes.js';
 import { watch } from '../core/watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
-import { button, once, trouble } from '../core/ui.js';
+import { button, needsHome, once, trouble } from '../core/ui.js';
 
 // Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
 let query = '', asking = null;
@@ -261,7 +261,7 @@ function draw() {
   if (!on) $('#setup').replaceChildren(begin());
   arriveHome();
   if (on) sort.draw();
-  else $('#sort').replaceChildren(el('p', 'note', 'Open your home folder first.'));
+  else $('#sort').replaceChildren(needsHome('The files that wait for a place show here.', () => to('home')));
   drawPast().catch(trouble);
   if ($('#folders').hidden) return;
   $('#open-past').hidden = $('#open-ask').hidden = $('#show-hidden').hidden = !on;
@@ -269,10 +269,7 @@ function draw() {
   $('#folders').classList.toggle('wide', !query);
   browse.crumbs.hidden = !on || !!query;
   if (!on) {
-    const card = el('div', 'card empty'), b = button('Go to Home', 'house', 'solid');
-    b.onclick = () => to('home');
-    card.append(el('h2', '', 'Open your home folder first'), b);
-    $('#body').replaceChildren(card);
+    $('#body').replaceChildren(needsHome('Your folders and files show here.', () => to('home')));
   } else if (query) results(query, path => { clear(); draw(); browse.show(path).catch(trouble); });
   else if (!browse.box.isConnected) {
     $('#body').replaceChildren(browse.box);
@@ -280,7 +277,7 @@ function draw() {
   }
 }
 function begin() {
-  const card = el('div', 'card empty'), row = el('div', 'row');
+  const card = el('div', 'vacant'), row = el('div', 'row');
   const say = (head, text) => card.append(el('h2', '', head), el('p', 'soft', text));
   if (!disk.able()) say('Use Chrome or Edge on a computer', 'This browser cannot move files in a folder.');
   else if (!home.handle) {

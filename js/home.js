@@ -10,8 +10,8 @@ import { ARCHIVE, archiveAt, INBOX as ARRIVALS, isStored, libraryRoot } from '..
 import { GENERAL, isDewey } from '../library/js/dewey.js';
 import { BEFORE, FILE, MEMORY, PRESET, readStandard } from './standard.js';
 import { GUIDES, guideText } from './guides.js';
-import { GUIDE, GUIDE_FILE } from '../core/guide.js';
-const LOG = '.chez-moi/history.json', GUIDED = '.chez-moi/guide.json', FACES = '.chez-moi/folders.json', KEEP = 300, LIMIT = 50000;
+import { writeGuide } from '../core/guidebook.js';
+const LOG = '.chez-moi/history.json', FACES = '.chez-moi/folders.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
 export const hidden = name => SKIP.test(name);
@@ -141,14 +141,6 @@ async function guides(areas) {
   } catch (e) { console.warn(name, e); }
   return out;
 }
-// The guide for the person. The app writes a new one only over its own text, so a guide that the person changed stays.
-async function writeGuide(areas) {
-  if (!areas) return;
-  const h = await find(home.handle, GUIDE_FILE), text = h ? await (await h.getFile()).text() : '';
-  if (text === GUIDE || h && await print(text) !== (await readJSON(home.handle, GUIDED))?.print) return;
-  await write(home.handle, GUIDE_FILE, GUIDE);
-  await write(home.handle, GUIDED, JSON.stringify({ print: await print(GUIDE) }));
-}
 // Adds the text to the end of a file of the person. The app asks before it does this.
 export const addGuide = name => alone(async () => {
   const h = await find(home.handle, name), text = h ? await (await h.getFile()).text() : '';
@@ -156,7 +148,7 @@ export const addGuide = name => alone(async () => {
   home.guides = home.guides.filter(n => n !== name);
 });
 // The files at the top that the app uses. All the other files there are loose, and they wait in the list To sort.
-export const OWN = [FILE, GUIDE_FILE, ...GUIDES];
+export const OWN = [FILE, ...GUIDES];
 // The folders in one subject, as paths that start in it.
 export const inside = (part, sub) => { const at = `${join(home.dirs[part], sub)}/`; return home.tree.filter(p => p.startsWith(at)).map(p => p.slice(at.length)); };
 // The Journal was in Areas before version 0.32.0. Its day notes go to the Journal in Notes. All other files stay in their place.
@@ -173,13 +165,17 @@ const oldJournal = dirs => navigator.locks.request('chez-moi-note', async () => 
 });
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
 export async function scan() {
-  const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
+  let top = await list(home.handle);
+  const names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
   const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), shelves: [], marked: new Set(), faces: await readJSON(home.handle, FACES).catch(() => null) || {}, repos: 0, inboxDirs: 0, full: false, vault: null };
   await oldJournal(next.dirs).catch(e => console.warn('Journal', e));
   // The Library had an Inbox of its own before version 0.34.0. The first call of the Library code moves its books to the Inbox.
   if (next.dirs.library && await dirAt(home.handle, join(next.dirs.library, ARRIVALS)).catch(() => null)) await books().catch(e => console.warn('Library', e));
   next.guides = await guides(next.dirs.areas);
-  await writeGuide(next.dirs.areas).catch(e => console.warn(GUIDE_FILE, e));
+  // The pictures of the guide come from the web, so the scan does not wait for them.
+  await writeGuide(home.handle, next.dirs).then(g => { g.pictures.catch(e => console.warn('Guide', e)); }).catch(e => console.warn('Guide', e));
+  // The guide of an older version goes from the top level to its new place.
+  if (top.some(e => e.name === 'Chez Moi guide.md')) top = await list(home.handle);
   next.vault = await vaultState(home.handle, next.dirs.inbox);
   const known = Object.values(next.dirs);
   next.others = names.filter(n => !known.includes(n));

@@ -3,13 +3,14 @@
 The dates are near today, so run it again before a new test. It replaces only its own two folders and its instructions.
 All names, addresses, and numbers in the files are fictional. It needs only Python 3. With ffmpeg, there is also a video.
 """
-import datetime, hashlib, html, io, json, math, shutil, struct, subprocess, sys, wave, zipfile, zlib
+import datetime, hashlib, html, io, json, math, os, shutil, struct, subprocess, sys, wave, zipfile, zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = Path(sys.argv[1]).expanduser().resolve() if len(sys.argv) > 1 else ROOT / 'sandbox'
 HOME, ADD, HELP = BASE / 'Test home', BASE / 'Files to add', BASE / 'READ ME FIRST.md'
-NOW = datetime.date.today()
+# tools/pictures.py uses one constant day, so new pictures have the same dates.
+NOW = datetime.date.fromisoformat(os.environ['SANDBOX_DAY']) if os.environ.get('SANDBOX_DAY') else datetime.date.today()
 ago = lambda n: (NOW - datetime.timedelta(n)).isoformat()
 YEAR, LAST = NOW.year, NOW.year - 1
 LIB = '03 Resources/30 Library'
@@ -204,7 +205,7 @@ def library():
     put(HOME, f'{data}/reading/0a1b2c3d.json', json.dumps({'version': 1, 'days': days, 'books': {ids[0]: 'The Time Machine', ids[1]: 'A Short Book of Numbers'}}))
 
 
-now_ms = lambda n: int((datetime.datetime.now() - datetime.timedelta(n)).timestamp() * 1000)
+now_ms = lambda n: int((datetime.datetime.combine(NOW, datetime.datetime.now().time()) - datetime.timedelta(n)).timestamp() * 1000)
 
 
 def notes():

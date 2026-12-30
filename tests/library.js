@@ -216,6 +216,7 @@ async function library() {
     $('[aria-label^="Archive Notes on Care"]').click();
     await until(() => $('dialog.ask[open]'), 'the question');
     $$('dialog.ask[open] button').find(b => b.textContent.trim() === 'Archive').click();
+    // The job before this one can continue for a short time. The app must not lose the command.
     await until(async () => await inArchive(at) !== null, 'the book in the root archive');
     const gone = !(await paths()).some(p => p.endsWith('Notes on Care.epub'));
     await until(() => !tile('Notes on Care'), 'the shelf without the book');
@@ -399,6 +400,19 @@ async function ownNotes() {
     title('Big plan');
     await until(async () => (await body('Health/Tea.md'))?.includes('See [[Big plan]] and `[[Plan]]`'), 'the new link');
     return !(await paths()).includes('Notes/Plan.md') && (await body('Health/Tea.md')).includes('plugin: keep me');
+  });
+  await check('a note from Settings, Help opens in the read view, and the saved view stays', async () => {
+    mode('edit');
+    const was = JSON.stringify({ ...localStorage });
+    sessionStorage.libraryGo = JSON.stringify({ open: 'Health/Tea.md', read: true });
+    dispatchEvent(new Event('wish'));
+    await until(() => $('#notes-page').dataset.mode === 'read' && $('#note-title').value === 'Tea', 'the read view');
+    const stays = JSON.stringify({ ...localStorage }) === was;
+    // The next tests use this note.
+    sessionStorage.libraryGo = JSON.stringify({ open: 'Big plan.md' });
+    dispatchEvent(new Event('wish'));
+    await until(() => $('#notes-page').dataset.mode === 'edit' && $('#note-title').value === 'Big plan', 'the note Big plan');
+    return stays;
   });
   await check('a title that is in use changes nothing', async () => {
     await put('Notes/Other.md', 'Other text');
@@ -917,7 +931,10 @@ async function send(path, data) { await fetch(path, { method: 'POST', body: JSON
 
 if (!sessionStorage.ready) {
   // First visit: there is no home folder. Then Chez Moi selects one.
-  await check('without a home folder, the library is empty and shows the way', () => until(() => !$('#empty').hidden && $('#pick-dir').textContent.trim() === 'Set up folders', 'the empty library'));
+  await check('without a home folder, the library is empty and shows the way', async () => {
+    await until(() => !$('#empty').hidden && $('#pick-dir').textContent.trim() === 'Set up folders', 'the empty library');
+    return same([$('#empty .vacant h2').textContent, $('#empty .vacant .solid').textContent], ['Open your home folder first', 'Go to Home']);
+  });
   await fill();
   await setHome(home);
   sessionStorage.ready = 1;

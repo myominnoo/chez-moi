@@ -7,7 +7,7 @@ import { dirAt, dirOf, find, free, join, stemOf, write } from '../core/disk.js';
 import { $, count, el } from '../core/dom.js';
 import { noteLink } from '../core/obsidian.js';
 import { wording } from '../core/streak.js';
-import { button, once, trouble } from '../core/ui.js';
+import { button, needsHome, once, trouble, vacant } from '../core/ui.js';
 import { ai } from './ai.js';
 import { all, energy, kcal, of, rangeOf } from './days.js';
 import { home, relocate, undo } from './home.js';
@@ -209,7 +209,9 @@ export function startRecipes(add) {
     if (next === shown && rows.children.length === hits.length) return;
     shown = next;
     rows.replaceChildren(...hits.map(r => card(r, times.get(r))));
-    note.textContent = !open ? 'Open your home folder on Home first.' : !list.length ? 'You have no recipes yet. Select New recipe, or link a meal in Food to a new recipe.' : hits.length ? '' : 'No recipe has these words.';
+    note.replaceChildren(...!open ? [needsHome('Your recipes show here.', () => { location.hash = ''; })]
+      : !list.length ? [vacant('You have no recipes yet', 'Select New recipe, or link a meal in Food to a new recipe.')]
+      : hits.length ? [] : ['No recipe has these words.']);
   };
 }
 export const drawRecipes = () => page?.();

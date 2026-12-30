@@ -127,10 +127,6 @@
 .tag svg { width: 14px; height: 14px; }
 .tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #shelf .error { font-size: 13px; color: var(--soft); }
-#empty { max-width: 500px; margin: 12vh auto 0; }
-#empty h2 { font: 600 28px/1.2 var(--serif); }
-#empty p { margin: 12px 0 24px; }
-#empty div { display: flex; flex-wrap: wrap; gap: 10px; }
 #none { padding: 20px 0; }
 #all-notes, #found-notes { max-width: 720px; }
 #shelf:not(:empty)~:is(#all-notes,#found-notes), #found-notes:not([hidden])~#all-notes { margin-top: 48px; }
@@ -1388,7 +1384,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #library[data-place=notes]:not(.unset)>#shelf-scroll { padding-bottom: 20px; overflow: hidden; display: flex; flex-direction: column; }
 #notes-page:not([hidden]) { flex: 1; min-height: 0; display: flex; }
 #notes-in:not([hidden]) { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: clamp(220px,22%,290px) minmax(0,1fr); gap: 20px; }
-#notes-need button { margin-top: 12px; }
+#notes-need { flex: 1; min-width: 0; }
 #note-side, #note-main { min-height: 0; min-width: 0; display: flex; flex-direction: column; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); }
 /* The buttons for the list are in the row above it. */
 #note-pick[hidden], #library.unset #note-pick { display: none; }

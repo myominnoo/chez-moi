@@ -6,6 +6,19 @@ export const button = (text, sign, className = 'quiet') => {
   b.append(...sign ? [icon(sign)] : [], text);
   return b;
 };
+// The card of a page that has nothing to show: what to do, why, and the buttons for it.
+export function vacant(head, text, ...buttons) {
+  const card = el('div', 'vacant'), row = el('div', 'row');
+  card.append(el('h2', '', head), ...text ? [el('p', 'soft', text)] : [], ...buttons.length ? [row] : []);
+  row.append(...buttons);
+  return card;
+}
+// The same card on each page that needs the home folder. go() opens Home.
+export function needsHome(text, go, ...more) {
+  const b = button('Go to Home', 'house', 'solid');
+  b.onclick = go;
+  return vacant('Open your home folder first', text, b, ...more);
+}
 // Changes the sign and the words of a button.
 export const face = (b, sign, text) => b.replaceChildren(icon(sign), text);
 export function copier(text) {

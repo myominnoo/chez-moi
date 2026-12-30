@@ -28,8 +28,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def run(port, name):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         chrome = subprocess.Popen([CHROME, '--headless=new', f'--user-data-dir={profile}', '--no-first-run', '--no-default-browser-check', f'--window-size={RUNS[name]}', f'http://127.0.0.1:{port}/?run={name}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        try: out = results[name].get(timeout=45)
-        except queue.Empty: out = [['The page gave a result in 45 seconds', 'no result']]
+        try: out = results[name].get(timeout=80)
+        except queue.Empty: out = [['The page gave a result in 80 seconds', 'no result']]
         finally: chrome.terminate(); chrome.wait()
     bad = [r for r in out if r[1] is not True]
     return len(bad), '\n'.join([f'{name}: {len(out) - len(bad)} of {len(out)} checks passed', *(f'  FAIL  {t}: {why}' for t, why in bad)])

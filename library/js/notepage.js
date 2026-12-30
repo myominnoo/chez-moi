@@ -8,6 +8,7 @@ import { noteLink } from '../../core/obsidian.js';
 import { mod, named } from '../../core/shortcuts.js';
 import { cards } from './library.js';
 import { button, trouble as report } from '../../core/ui.js';
+import { needFolder } from './need.js';
 import { flip, menu, place } from '../../lib/shared-ui/js/index.js';
 import { liveEditor } from './live.js';
 import { render, toggle } from './markdown.js';
@@ -137,8 +138,9 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   }
 
   /* The open note */
-  async function open(path, { edit = false } = {}) {
-    if (cur?.path === path) { unfold(dirOf(path)); draw(); return page.classList.add('open'); }
+  // edit, read: the view for this time. Without them, the note has the view that the person selected last.
+  async function open(path, { edit = false, read = false } = {}) {
+    if (cur?.path === path) { if (read) look('read', false); unfold(dirOf(path)); draw(); return page.classList.add('open'); }
     await flush();
     refine.close();
     from = null;
@@ -155,7 +157,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     page.classList.add('open');
     $('#note-open').hidden = false;
     $('#note-none').hidden = true;
-    look(edit && mode === 'read' ? 'edit' : mode, false);
+    look(read ? 'read' : edit ? 'edit' : mode, false);
     area.setSelectionRange(0, 0);
     area.scrollTop = view.scrollTop = 0;
     below();
@@ -202,7 +204,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     const got = target ? book.resolve(target, cur.path) : { note: { path: cur.path } };
     if (isDay(target, got)) { sessionStorage.homeDay = nameOf(target); return void flush().then(() => visit('../')); }
     if (got?.book) return openBook(got.book.path);
-    if (got) return open(got.note.path).then(() => part && jump(part.slice(1))).catch(trouble);
+    if (got) return open(got.note.path, { read: page.dataset.mode === 'read' }).then(() => part && jump(part.slice(1))).catch(trouble);
     const name = nameOf(target);
     menu(at, { label: target, options: [{ value: 'new', icon: 'file-plus', name: 'Create this note', hint: `“${clean(name)}”` }, { value: 'open', icon: 'external-link', name: 'Look in Obsidian', hint: 'It can be in a different folder' }], onPick: v => v === 'new' ? add(name).catch(trouble) : obsidian(target) });
   }
@@ -633,9 +635,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     $('#notes-in').hidden = !ok;
     $('#library').classList.toggle('unset', !ok);
     if (!ok) {
-      $('#notes-need p').textContent = how === 'prompt' ? `Allow access to “${folder.name()}” to show your notes.` : how === 'unsupported' ? 'This browser cannot save files in a folder. Use Chrome or Edge on a computer to write notes.' : 'The app saves your notes in the Library folder. Create your home folder first.';
-      $('#notes-need button').hidden = how === 'unsupported';
-      $('#notes-need button').textContent = how === 'prompt' ? 'Allow' : 'Set up folders';
+      $('#notes-need').replaceChildren(needFolder(folder, how, 'Your notes show here.', 'This browser cannot save files in a folder, so it has no notes.'));
       return;
     }
     draw();
@@ -643,7 +643,6 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     listen().catch(console.warn);
     if (first) { enter($('#note-side'), $('#note-main')); await refresh(); }
   }
-  $('#notes-need button').onclick = () => folder.ready();
   const refresh = async () => { try { await book.refresh(); await outside(); } catch (e) { trouble(e); } };
   // The browser reports a change of a different app. A browser without this function looks again after some seconds.
   let live = null, watched = null;

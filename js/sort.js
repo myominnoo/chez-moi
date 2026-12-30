@@ -19,7 +19,7 @@ import * as disk from './home.js';
 import { home } from './home.js';
 import { clean, deep, rename } from './naming.js';
 import { guess } from './para.js';
-import { button, once, trouble } from '../core/ui.js';
+import { button, once, trouble, vacant } from '../core/ui.js';
 import { visit } from '../core/full.js';
 import { guideText } from './guides.js';
 import { bunch, lesson, reply } from './place.js';
@@ -386,7 +386,7 @@ export async function sorter({ settings, rescan }) {
     $('#badge').hidden = !list.length;
     // A new drawing keeps the field that the person uses, with its text.
     const now = box.contains(document.activeElement) && document.activeElement.closest('.file') && document.activeElement, path = now && now.closest('.file').dataset.path, index = now ? [...now.closest('.file').querySelectorAll('input,select')].indexOf(now) : -1, text = now?.value;
-    if (!list.length) return void box.replaceChildren(el('p', 'note', 'All files are in a folder. Select + to add files.'), ...notes());
+    if (!list.length) return void box.replaceChildren(vacant('All files are in a folder', 'Select + to add files.'), ...notes());
     const bar = el('div', 'actions g firm'), say = el('p', 'say'), open = button(working ? 'Stop' : '', working ? 'square' : 'sparkles'), go = button('', 'check', 'solid'), rows = el('div', 'card rows');
     say.setAttribute('role', 'status');
     bar.id = 'actions';

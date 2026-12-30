@@ -488,3 +488,7 @@ body { height: 100dvh; overflow: hidden; }
 .props { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 18px; margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--fill); font: 14px/1.5 var(--sans,system-ui); }
 .props dt { color: var(--soft); }
 .props dd { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; }
+/* The card of a page that has nothing to show. */
+.vacant { padding: 36px 28px; border-radius: var(--r-tile); background: var(--card); color: var(--ink); box-shadow: 0 0 0 .5px var(--line); display: grid; gap: 14px; justify-items: start; }
+.vacant h2 { font: 600 22px var(--serif); }
+.vacant .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
