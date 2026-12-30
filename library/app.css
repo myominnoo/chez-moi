@@ -1410,7 +1410,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 /* The icon is a button of its own, above the button of the folder. */
 #note-list .sign { position: absolute; left: 28px; top: 0; min-width: 26px; padding: 0; }
 #note-list .sign:hover { background: var(--fill); }
-#note-list .dir>div:has(>.sign)>button:first-child>svg { margin-right: 25px; }
+#note-list .dir>div:has(>.sign)>button:first-child>svg:first-child { margin-right: 25px; }
 #note-list form { flex: 1; min-width: 0; }
 #note-list form input { width: 100%; min-height: 32px; padding: 0 10px; border-radius: 10px; font-size: 15px; font-weight: 600; }
 #note-list .dir>div>button:first-child { flex: 1; min-width: 0; justify-content: flex-start; gap: 8px; padding: 0 10px 0 8px; border-radius: 10px; }
@@ -1422,6 +1422,7 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #note-list .dir>div .badge { width: 17px; height: 17px; color: oklch(var(--tone) var(--c,.15) var(--h)); }
 #note-list .plus { flex: none; min-width: 28px; padding: 0; opacity: 0; }
 #note-list [data-note]>button:first-child:has(>svg) { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+#note-list .dir>div .system { width: 13px; height: 13px; }
 #note-list [data-note]>button>svg { flex: none; width: 13px; height: 13px; color: var(--soft); }
 #note-list .plus svg { width: 16px; height: 16px; color: var(--soft); }
 #note-list :is(.dir>div,[data-note]):hover>.plus, #note-list .plus:focus-visible { opacity: 1; }
@@ -1475,7 +1476,12 @@ details[open]>summary>svg:last-child { rotate: 180deg; }
 #marks-close { display: none; flex: none; min-width: 44px; padding: 0; }
 #marks-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 30px 30px; }
 #marks-in .note { max-width: 740px; }
-#note-back:not([hidden]) { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; max-height: 96px; overflow: auto; padding: 10px 30px 14px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+#note-back:not([hidden]) { display: flex; align-items: center; gap: 2px 12px; max-height: 96px; overflow: auto; padding: 7px 30px 8px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; line-height: 1.5; }
+#note-back button { min-width: 0; min-height: 0; max-width: 260px; padding: 0; border-radius: 4px; overflow: hidden; background: none; color: var(--accent); font: inherit; text-overflow: ellipsis; white-space: nowrap; }
+#note-back button:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+#note-back.all { flex-wrap: wrap; }
+#note-back :is(span,.more) { flex: none; white-space: nowrap; }
+#note-back .more { color: var(--soft); font-weight: 600; }
 #note-links { padding: 6px; border-radius: 18px; scrollbar-width: none; }
 #note-links button { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; min-height: 40px; padding: 0 12px; border-radius: 12px; }
 #note-links svg { flex: none; width: 16px; height: 16px; color: var(--soft); }

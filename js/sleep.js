@@ -50,7 +50,8 @@ export function sleepOn(ring, redraw) {
   for (const [key, name] of KNOBS) {
     const l = el('label', 'field', name), i = Object.assign(el('input'), { type: 'time' });
     i.dataset.sleep = key;
-    i.onchange = () => change(k, r => { r.sleep = { ...r.sleep, [key]: i.value }; }).catch(trouble);
+    // The field can get its old value again while the app waits for the file, so the app reads it first.
+    i.onchange = () => { const { value } = i; change(k, r => { r.sleep = { ...r.sleep, [key]: value }; }).catch(trouble); };
     l.append(i);
     times.append(l);
   }

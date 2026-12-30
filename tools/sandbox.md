@@ -141,6 +141,7 @@ Use the **+** button, or drop the files on the page. The original files always s
 ## 8. Notes
 
 - [ ] Open `Start here`. You see a list with checkboxes, a callout, code, a table, a footnote, and a picture.
+- [ ] In the list, `Journal`, `Recipes`, `Chez Moi guide`, the days, and the notes of the guide have a lock. Your own notes and the recipes have none.
 - [ ] Select the open checkbox. The file changes too.
 - [ ] Select `Budget ideas`. The note opens, and it shows that `Start here` has a link to it.
 - [ ] Select `A note that is not there`. The app offers to make it, or it makes it.

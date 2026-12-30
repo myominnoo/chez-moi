@@ -128,6 +128,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - **From books** is the last folder of the list. It has the highlights, with one row for each book. They stay in the file beside each book.
 - `library/js/markdown.js` makes each element itself. HTML in a note does not run, and a picture from the internet stays a link.
 - `[[Links]]` lead to a note or a book. A new title corrects the links in the other notes of this folder, but not in notes in other folders. A new file name of a book also corrects its links.
+- **Links to a note**: one line below the note has the first four notes that link to it. “more” shows all of them.
 - **Two apps** (`library/js/notebook.js`): the app reads the file again before each save. If the text is different from the text that the person started from, the app asks. The text that the person does not select goes to `99 Archive/Notes`.
 - Text that is not in the file yet stays in the browser until the file has it.
 - A removed note goes to `99 Archive/Notes`. The app does not delete notes.
@@ -150,7 +151,7 @@ A folder is one item, and it stays complete. It can become a new project. The ap
 - The timeline has one bar for each block, with the color of its area. The height follows the time, up to a limit. A bar at the top shows the part of each area. It shows only the sleep, the blocks, and the free times. The other habits have their own tabs.
 - **Folders in Notes**: a click on the icon of a folder shows the icons to select, and a double click (or F2) on the folder changes its name. Links with the path of the folder change too. `core/faces.js` keeps the icons and the colors in `.chez-moi/folders.json`, so Folders and Notes show the same ones. Journal, Recipes, and the guide keep their names, because the app finds them by name.
 - **Labels** (`core/written.js`): a note that the app writes or reads has a label at the top, in Notes and in the preview in Folders. It tells what a change does, and its button opens the review, the recipe, or the book. The app does not stop a change. In a Journal note, the part of the app has a background, and one message tells what occurs when a person writes there. The app asks before it renames, moves, or archives such a note. In the folder standard, the label and the page To sort name the lines that the app cannot use (`faults` in `js/standard.js`). Notes of time blocks have no label, because a change there is safe.
-- The list of Notes shows a lock beside each day with data. The editor shows the line with the data as one closed line, and it opens when the cursor is in it. The search and the AI do not get this line.
+- The list of Notes shows a lock beside each file and folder that the app makes: the days with data, the notes of the guide, and the folders Journal, Recipes, and Chez Moi guide. A recipe has no lock, because its text is from the person. The editor shows the line with the data as one closed line, and it opens when the cursor is in it. The search and the AI do not get this line.
 
 ## Food and AI
 

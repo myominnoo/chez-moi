@@ -223,6 +223,7 @@ export const GUIDE = [
 - **Ask AI** (key I) answers a question about the note, or about the part that you selected. You can add the answer to the note.
 - The three buttons above the question field suggest a clearer text. You see the changes first.
 - You can print a note, or save it as a PDF.
+- A lock in the list marks a file or a folder that the app makes: the Journal and its days, the folder Recipes, and this guide.
 - Select the icon of a folder to change it. Double-click a folder to change its name.
 - The folder **Journal** in Notes has one note for each day. It is a system file with a lock in the list, because it has the data of the day. The app writes the part with a background. Your own text outside that part stays.
 - To change the data of a day, use the review. Do not rename, move, or delete a note with a lock.
@@ -233,7 +234,7 @@ export const GUIDE = [
         'Make a new folder or a new note.',
         'Select a link to open a note or a book.',
         'Change between **Read** and **Edit**.',
-        'The notes that have a link to this note.',
+        'The notes that have a link to this note. Select **more** to see all of them.',
       ]],
       ['edit', 'Write a note', [
         'The tools change the format of the selected words.',

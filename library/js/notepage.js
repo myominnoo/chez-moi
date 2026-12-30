@@ -284,11 +284,21 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-print').onclick = () => paper().catch(trouble);
   addEventListener('keydown', e => { if (mod(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p' && on() && cur && !document.querySelector('dialog[open]')) { e.preventDefault(); paper().catch(trouble); } });
   const jump = head => { const key = fold(head).trim(), h = [...(view.hidden ? area.querySelectorAll('.h') : view.querySelectorAll('[data-level]'))].find(h => fold(h.textContent).replace(/^\s*#+\s+/, '').trim() === key); h?.scrollIntoView({ block: 'start' }); };
-  // The notes that link to this one.
-  function below() {
-    const list = book.back(cur.path), box = $('#note-back');
+  // The notes that link to this one, as short links in one line. “more” shows all of them.
+  const FEW = 4;
+  let wide = '';
+  function below(focus = false) {
+    const list = book.back(cur.path), box = $('#note-back'), all = wide === cur.path || list.length <= FEW + 1;
     box.hidden = !list.length;
-    box.replaceChildren(el('span', '', count(list.length, 'note links here:', 'notes link here:')), ...list.map(n => { const b = el('button', 'link', n.title); b.onclick = () => open(n.path).catch(trouble); return b; }));
+    box.classList.toggle('all', all);
+    box.replaceChildren(el('span', '', count(list.length, 'note links here:', 'notes link here:')), ...(all ? list : list.slice(0, FEW)).map(n => { const b = el('button', '', n.title); b.onclick = () => open(n.path).catch(trouble); return b; }));
+    if (list.length <= FEW + 1) return;
+    const more = el('button', 'more', all ? 'Show less' : `${list.length - FEW} more`);
+    more.setAttribute('aria-expanded', all);
+    more.onclick = () => { wide = all ? '' : cur.path; below(true); };
+    // In the full list, the button is at the start, so it always shows.
+    if (all) box.firstChild.after(more); else box.append(more);
+    if (focus) more.focus();
   }
   function changed() { if (!cur) return; cur.dirty = true; later(); }
   async function rename(to) {
@@ -492,11 +502,19 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   const keepShut = () => { localStorage[SHUT] = JSON.stringify([...shut]); };
   // Opens the folder and the folders above it.
   function unfold(dir) { let hit = false; for (let d = dir; d; d = dirOf(d)) hit = shut.delete(d) || hit; if (hit) keepShut(); }
+  // The mark of a file or a folder that the app makes.
+  function lockOn(b, name, what) {
+    const s = sign('lock');
+    s.classList.add('system');
+    $('b', b).after(s);
+    b.title = `${b.title || name}. Chez Moi makes this system ${what}.`;
+    b.setAttribute('aria-label', `${name}, a system ${what}`);
+  }
   function noteRow(n) {
     const li = el('li'), b = el('button');
     li.dataset.path = li.dataset.note = n.path;
     b.append(el('b', '', n.title));
-    if (kindOf(n.path, n.text) === 'day') { b.append(sign('lock')); b.setAttribute('aria-label', `${n.title}, a system file`); }
+    if (['day', 'guide'].includes(kindOf(n.path, n.text))) lockOn(b, n.title, 'file');
     b.title = n.dir ? `${n.title} (${n.dir})` : n.title;
     b.onclick = () => open(n.path).catch(trouble);
     const bin = el('button', 'plus');
@@ -594,6 +612,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
       b.append(sign('chevron-right'), el('b', '', nameOf(d)), el('small', '', inside.length || ''));
       b.setAttribute('aria-expanded', isOpen);
       b.title = `${nameOf(d)}. Double-click to change the name (F2)`;
+      if (FIXED.includes(d) || dirOf(d) === GUIDE_DIR) { b.title = nameOf(d); lockOn(b, nameOf(d), 'folder'); }
       // The first click opens or closes the folder, so a double click puts it back.
       b.onclick = e => { if (e.detail < 3) toggleDir(d, `${d}/`); if (e.detail === 2) nameDir(d); };
       b.onkeydown = e => { if (e.key === 'F2') { e.preventDefault(); nameDir(d); } };

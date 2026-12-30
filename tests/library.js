@@ -606,7 +606,7 @@ async function ownNotes() {
     mode('edit');
     const say = $('#note-written button')?.textContent, part = $$('#note-area .own').map(e => e.textContent), type = at => { area.focus(); area.setSelectionRange(at, at); area.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', bubbles: true, cancelable: true })); }, told = () => !!$$('.toast:not([hidden])').find(t => t.textContent.includes('keeps the data of the day'));
     // The line of the data is closed, the row has a lock, and a search does not read the data.
-    const shut = $('#note-area .data .m').offsetParent === null && !!$(`#note-list [data-note="${file}"] use[href="#i-lock"]`);
+    const shut = $('#note-area .data .m').offsetParent === null && !!$(`#note-list [data-note="${file}"] .system`) && !!$('#note-list [data-path="Journal/"]>div .system') && !$('#note-list [data-path="Health/"]>div .system') && !$('#note-list [data-note="Other.md"] .system');
     type(2);
     const early = told();
     type(area.value.indexOf('25 min'));
@@ -619,6 +619,21 @@ async function ownNotes() {
     await until(() => !$(`#note-list [data-note="${file}"]`), 'the archive');
     await seen('Other');
     return same([say, part.length, part[0].startsWith('<!-- chez-moi:start'), shut, early, late, $('#note-written').hidden], ['Open the review', 7, true, true, false, true, true]);
+  });
+  await check('the links to a note are short, and “more” shows all of them', async () => {
+    for (let i = 1; i < 10; i++) await put(`Notes/Many/Link ${i}.md`, '[[Goal]]');
+    await put('Notes/Many/Goal.md', 'Goal');
+    dispatchEvent(new Event('focus'));
+    await seen('Goal');
+    const box = $('#note-back'), n = () => $$('button:not(.more)', box).length, few = [n(), $('.more', box).textContent, box.offsetHeight < 44];
+    $('.more', box).click();
+    const all = [n(), $('.more', box).textContent];
+    $('.more', box).click();
+    const back = n();
+    await seen('Other');
+    $('#note-list [data-path="Many/"] .plus:last-child').click();
+    await until(() => !$('#note-list [data-path="Many/"]'), 'the archive');
+    return same([few, all, back], [[4, '5 more', true], [9, 'Show less'], 4]);
   });
   await check('a person can select the icon of a folder, and change its name with a double click', async () => {
     const at = d => $(`#note-list [data-path="${d}/"]>div`), sign = d => $('.sign use', at(d)).getAttribute('href'), name = async (d, v) => { $('button', at(d)).dispatchEvent(new MouseEvent('click', { detail: 2, bubbles: true })); await until(() => $('form', at(d)), 'the field'); input($('form input', at(d)), v); $('form', at(d)).requestSubmit(); };

@@ -35,6 +35,7 @@ async function put() {
   if (!c?.dirty) return true;
   if (c.clash) return false;
   c.dirty = false;
+  c.busy = true;
   const r = now();
   try {
     const got = await saveRecipe(c.path, r, c.base);
@@ -43,7 +44,7 @@ async function put() {
     c.clash = got;
     stash();
     if (cur === c) clash();
-  } catch (e) { c.dirty = true; stash(); if (cur === c) say('Not saved'); trouble(e); }
+  } catch (e) { c.dirty = true; stash(); if (cur === c) say('Not saved'); trouble(e); } finally { c.busy = false; }
   return false;
 }
 const touch = () => { if (!cur) return; cur.dirty = true; later(); };
@@ -291,8 +292,8 @@ function draw() {
     $('#recipe-list').replaceChildren(...hits.map(r => { const li = el('li'), b = el('button', '', r.name); b.dataset.recipe = r.path; b.title = r.name; b.onclick = () => open(r).catch(trouble); li.append(b); return li; }));
     $('#recipe-miss').hidden = hits.length > 0;
   }
-  // A change from a different app shows when the person has no text that is not saved.
-  if (cur && !cur.dirty && !cur.clash) {
+  // A change from a different app shows when the person has no text that is not saved, and no text that the app saves now.
+  if (cur && !cur.dirty && !cur.busy && !cur.clash) {
     const r = list.find(x => x.path === cur.path) || cur.r.id && list.find(x => x.id === cur.r.id);
     if (!r) { cur = null; close(); return; }
     if (r.path !== cur.path || r.text !== cur.base) fill(r);

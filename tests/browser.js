@@ -349,7 +349,8 @@
       check('The part between the handles moves both', !!await until('the two times', async () => { const s = (await record())?.sleep; return s?.to === '10:05' && s.from === '02:00'; }));
       delete box.setPointerCapture;
     }
-    fill('[data-sleep=from]', '23:00');
+    // A redraw during the save puts the old time in the field. The app must save the new time.
+    await navigator.locks.request('library-notes', async () => { fill('[data-sleep=from]', '23:00'); $('[data-sleep=from]').value = '02:00'; await new Promise(r => setTimeout(r, 100)); });
     await until('the start of the sleep', async () => (await record())?.sleep?.from === '23:00');
     fill('[data-sleep=to]', '07:30');
     await until('the sleep', () => $('#strip [data-habit=sleep]').textContent.includes('8 h 30 min, 23:00 to 07:30'));
@@ -490,6 +491,8 @@
     const D = await import('/core/disk.js'), H = await import('/js/home.js'), oldDir = '03 Resources/33 Recipes';
     await D.write(H.home.handle, `${noteDir}/Lentil soup.md`, (await file('Lentil soup')).replace('300 g', '500 g'));
     edit('- 400 g lentils');
+    // A scan at the time of the save must not replace the text of the person.
+    await navigator.locks.request('library-notes', async () => { await new Promise(r => setTimeout(r, 900)); await store.loadRecipes(); });
     await until('the question', () => !$('#recipe-clash').hidden);
     check('The app does not write over the text of a different app', (await file('Lentil soup')).includes('500 g'));
     click('#recipe-clash button');
@@ -1171,7 +1174,8 @@
       check('Help makes a note of the guide again, and keeps the changed one', await openGuide(root, dirs, GUIDE.at(-1).name) === `${GUIDE_DIR}/${GUIDE.at(-1).note}.md` && await read(last) === guideNote(GUIDE.at(-1)) && await read(start) === 'My guide');
       // The guide of a version before 0.35.0: one file at the top level.
       const print = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
-      const before = async text => { await put(old, text); await put('.chez-moi/guide.json', JSON.stringify({ print: await print('Old guide') })); await scan(); };
+      // The lock stops a scan of the app between the two files.
+      const before = async text => { await navigator.locks.request('chez-moi-guide', async () => { await put(old, text); await put('.chez-moi/guide.json', JSON.stringify({ print: await print('Old guide') })); }); await scan(); };
       await before('Old guide');
       check('The old guide goes from the top level to the Archive', await read(old) == null && await read(`99 Archive/${old}`) === 'Old guide' && !home.waiting.some(f => f.name === old));
       await before('Old guide with my words');
@@ -1449,5 +1453,5 @@
   }
   addEventListener('error', e => out.push(['No error in the page', e.message]));
   addEventListener('unhandledrejection', e => out.push(['No error in the page', String(e.reason)]));
-  addEventListener('load', () => run().catch(e => out.push(['The test completed', e.message])).then(() => real('/result' + location.search, { method: 'POST', body: JSON.stringify(out) })));
+  addEventListener('load', () => run().catch(e => out.push(['The test completed', `${e.message} The last check: ${out.at(-1)?.[0]}. The place: ${/browser\.js[^:]*:(\d+)/.exec(e.stack || '')?.[1] || '?'}`])).then(() => real('/result' + location.search, { method: 'POST', body: JSON.stringify(out) })));
 })();

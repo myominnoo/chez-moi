@@ -44,7 +44,7 @@ export function body(k) {
   const face = Object.assign(el('input'), { type: 'number', inputMode: 'decimal', min: 20, max: 400, step: .1 });
   face.dataset.body = 'weight';
   // A number that is not possible stays in the field, and the app does not save it.
-  face.onchange = () => { if (face.reportValidity()) change(k, r => { if (face.value) r.weight = +face.value; else delete r.weight; }).then(draw).catch(trouble); };
+  face.onchange = () => { const { value } = face; if (face.reportValidity()) change(k, r => { if (value) r.weight = +value; else delete r.weight; }).then(draw).catch(trouble); };
   field.append(face);
   tall.dataset.body = 'height';
   tall.title = 'Change the height in Settings';
