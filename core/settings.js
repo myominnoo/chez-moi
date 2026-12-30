@@ -52,8 +52,8 @@ export function initSettings({ library, change, ai, before }) {
   document.addEventListener('measures', height);
   $('#set-height').onchange = e => { if (e.target.reportValidity()) measure({ height: e.target.value ? +e.target.value : '' }); };
   document.addEventListener('set-height', () => { setup.open('goals'); $('#set-height').closest('details').open = true; $('#set-height').focus(); });
-  $('#contents').checked = options.contents;
-  $('#contents').onchange = e => saveOptions({ contents: e.target.checked }).catch(err => toast(`The settings were not saved. ${err.message}`));
+  $('#ai-reads').checked = options.contents;
+  $('#ai-reads').onchange = e => saveOptions({ contents: e.target.checked }).catch(err => toast(`The settings were not saved. ${err.message}`));
   $('#change').onclick = once(async () => { await change(); setup.refresh(); });
   $('#reset').onclick = once(reset);
   setup.lookup = initLookup();

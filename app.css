@@ -75,8 +75,6 @@ small { font-size: 14px; color: var(--soft); }
 .preset li { display: flex; gap: 12px; align-items: center; padding: 6px 0; }
 .preset svg { color: var(--accent); }
 .preset small { display: block; }
-details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
-details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   .actions .say { flex-basis: 100%; padding-top: 4px; }
   .actions button { flex: 1; }

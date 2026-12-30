@@ -5,7 +5,7 @@
 #auto-times input { width: auto; }
 #auto-say { font-size: 14px; }
 #auto-light>* { animation: rise .32s var(--glide) backwards; }
-#auto-light .seg { max-width: 400px; }
+#auto-light .seg { max-width: 400px; margin-bottom: 10px; }
 #chat-set label { display: block; margin-bottom: 12px; color: var(--soft); }
 #chat-set :is(input,select,textarea) { margin-top: 4px; color: var(--ink); }
 #ai-links { list-style: none; margin: 0 0 18px; padding: 0; }
@@ -102,12 +102,6 @@
 #vault-steps li { margin: 0 0 8px; }
 .settings-body>section>h3:first-child { margin-top: 0; }
 .settings-body :is(.tile,details)+p, .settings-body .field+p { margin-top: 10px; }
-.settings-body details.card { margin: 14px 0; padding: 14px 16px; border-radius: 16px; }
-.settings-body details.card summary { display: list-item; list-style: disclosure-closed inside; min-height: 0; padding: 0; cursor: pointer; font-weight: 600; }
-.settings-body details.card summary::before { content: none; }
-.settings-body details.card[open] summary { list-style-type: disclosure-open; }
-.settings-body details.card summary::-webkit-details-marker { display: revert; }
-.settings-body details.card>p { margin: 10px 0; }
 .settings-body #vault { margin-top: 6px; }
 @media (max-width: 700px) {
   #goals-days { grid-auto-flow: row; grid-template-columns: repeat(4,1fr); }
@@ -117,6 +111,7 @@
 /* The window is as large as the + dialog. On a phone it fills the screen. */
 @media (min-width: 700px) { #settings { --w: var(--wide-w); height: var(--wide-h); min-height: var(--wide-least); } }
 .settings-body .folds { max-width: 720px; }
+.settings-body .tile+.folds { margin-top: 10px; }
 #ai-connect.on svg { color: var(--accent); }
 #about-top .mark { font-size: 26px; }
 #about-top .mark b { font: inherit; }

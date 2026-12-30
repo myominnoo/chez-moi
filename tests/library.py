@@ -110,7 +110,8 @@ def files_agree():
     used = set(re.findall(r'#i-([\w-]+)', page + code)) | set(re.findall(r"\bicon(?:: |\()'([\w-]+)'", code))
     wrong += [f'the icon {name} does not exist' for name in used - symbols]
     for file, text in pages.items():
-        ids = re.findall(r'\sid="([\w-]+)"', text)
+        # The Settings window is on all pages, so its IDs must be different from the IDs of each page.
+        ids = re.findall(r'\sid="([\w-]+)"', text + scripts['core/window.js'])
         wrong += [f'{file} has the ID {name} more than once' for name in set(ids) if ids.count(name) > 1]
     return wrong
 

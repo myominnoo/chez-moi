@@ -82,8 +82,8 @@
     click(labelled('See the steps'));
     check('The message leads to the steps', $('#settings').open && $('#vault-steps').offsetHeight > 0);
     $('#settings').close();
-    check('The first pages go to the AI unless the person says no', $('#contents').checked);
-    click('#contents');
+    check('The first pages go to the AI unless the person says no', $('#ai-reads').checked);
+    click('#ai-reads');
     const { nameFor } = await import('/js/naming.js'), wrong = [['stmt_2024-03-15_acct 88.pdf', 'Bank statement account 88', '2024-03-15 Bank statement account 88.pdf'], ['20240315-scan.PDF', 'Rent contract', '2024-03-15 Rent contract.PDF'], ['report 2023-07.docx', '2023-07 yearly report', '2023-07 Yearly report.docx'],
       ['IMG_2031.jpg', 'A photo', 'IMG 2031.jpg'], ['tax_form.pdf', 'Tax form 2025', 'Tax form.pdf'], ['Idea.md', 'A better idea', 'Idea.md'], ['x.pdf', '', 'X.pdf'], ['Scan passport Myint.pdf', 'Passport scan', 'Scan passport Myint.pdf'], ['Lease v2.pdf', 'Lease v2.pdf', 'Lease v2.pdf'], ['2024-13-45 a.txt', 'Letter', '2024-13-45 a.txt'], ['2024-03-15.pdf', 'Letter', '2024-03-15 Letter.pdf']].map(([a, b, c]) => [nameFor(a, b), c]).filter(([a, c]) => a !== c);
     check('The app makes safe names', wrong.length ? wrong : true);
@@ -1193,7 +1193,7 @@
     await until('the PDF', () => entry('Mine/x7.pdf'));
     click(entry('Mine/x7.pdf'));
     await until('the preview', () => $('.preview')?.dataset.path === 'Mine/x7.pdf');
-    $('#contents').checked || click('#contents');
+    $('#ai-reads').checked || click('#ai-reads');
     sent = '';
     click('.preview [data-edit=ai]');
     await until('the question', () => $('dialog.ask[open]'));
