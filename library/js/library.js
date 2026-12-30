@@ -534,7 +534,7 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
 
   $$('#side-nav [data-place]').forEach(b => b.onclick = () => { clear(); go({ place: b.dataset.place, status: 'all' }); });
   $$('[data-status]').forEach(b => b.onclick = () => go({ status: b.dataset.status }));
-  const find = searchBox({ what: 'Books and notes', other: ['Search the folders', '../#folders'], hits: () => $$('#shelf .open, #found-notes button.note, #all-notes button.note, #note-list :is([data-note],[data-marks])>button'), set: words => {
+  const find = searchBox({ what: () => 'Books and notes', other: ['Search the folders', '../#folders'], hits: () => $$('#shelf .open, #found-notes button.note, #all-notes button.note, #note-list :is([data-note],[data-marks])>button'), set: words => {
     view.q = words;
     draw();
   } });

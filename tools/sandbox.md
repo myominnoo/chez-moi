@@ -146,6 +146,10 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Select `Budget ideas`. The note opens, and it shows that `Start here` has a link to it.
 - [ ] Select `A note that is not there`. The app offers to make it, or it makes it.
 - [ ] Select the link to `The Time Machine`. The book opens.
+- [ ] The list has two groups: `Your notes`, and `From Chez Moi`.
+- [ ] In a note, write `[[` and a part of the name of a file in `02 Areas`. Select the file. In Read, select the link. The file opens in Folders, and the line below its buttons shows your note.
+- [ ] In Folders, give this file a new name with **Edit**. A message tells that the app corrected the links. The note has the new name. Select Undo, and the note has the old name again.
+- [ ] Give the folder of this file a new name, from the third level or below. The link in the note still opens the file.
 - [ ] Write `[[` in a note. A list of the notes and the books opens.
 - [ ] Search for `tramway`. The result is the note `Lisbon`.
 - [ ] Make a note and a folder. Move the note, and give it a new name. The links to it stay correct.
@@ -163,7 +167,8 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Change the number of servings with the buttons. The energy of one serving changes. The line `tags: soup` in `Lentil soup` stays in the file.
 - [ ] Add one serving of a recipe to today. It is in the Food tab.
 - [ ] Add two links, and remove one of them.
-- [ ] Make a new recipe with N. Then archive it with the three dots, and undo this.
+- [ ] Make a new recipe with N. Then archive it with the button **Move to the Archive**, and undo this.
+- [ ] Write an ingredient in the search box at the top. The list shows only the recipes with this word.
 
 ## 10. Settings and all pages
 

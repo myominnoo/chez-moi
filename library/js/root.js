@@ -3,11 +3,15 @@
 // Undo use one kind of path.
 import { dirAt, join, move, taken } from '../../core/disk.js';
 import { INBOX as FIRST, locate } from '../../core/folders.js';
+import { followMoves } from '../../core/links.js';
 import { bringNotes } from '../../core/notes.js';
 export const ARCHIVE = 'Archive', INBOX = 'Inbox', SHELF = 'Library', ROOT = '99 Archive';
 export const isStored = path => path.startsWith(ARCHIVE + '/');
 // The archive of the Library in the home folder.
 export const archiveAt = dirs => join(dirs.archive || ROOT, SHELF);
+
+// The path in the home folder for a path of the Library.
+export const placeOf = (path, dirs) => isStored(path) ? archiveAt(dirs) + path.slice(ARCHIVE.length) : path.startsWith(`${INBOX}/`) ? (dirs.inbox || FIRST.dir) + path.slice(INBOX.length) : join(dirs.library, path);
 
 // The data of the Library is in the data folder of the app, at the top of the home folder. The code of the Library sees it as ".chez-moi".
 const DATA = '.chez-moi', OURS = `${DATA}/library`;
@@ -42,6 +46,8 @@ export async function libraryRoot(home) {
     name: real.name,
     // The folder itself, for functions of the browser that need a real one.
     real,
+    // Corrects the links to books that moved, in all the notes. moves: [{ from, to }], as the Library sees them.
+    follow: moves => followMoves(home, moves.map(m => ({ from: placeOf(m.from, dirs), to: placeOf(m.to, dirs) }))),
     // An archive or an Inbox from an older version, in the Library folder. mover.js empties it.
     old: name => real.getDirectoryHandle(name).catch(quiet),
     dropOld: name => real.removeEntry(name),

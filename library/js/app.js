@@ -575,7 +575,6 @@ addEventListener('hashchange', route);
 let chosen = null, pt;
 const chapterName = () => $('#chapter').textContent;
 const folder = initFolder({
-  renamed: list => notepage.book.books(list).catch(fail),
   toast,
   arrived: list => arrived(list.length),
   openId: id => location.hash = id,

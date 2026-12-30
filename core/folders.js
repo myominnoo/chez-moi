@@ -42,6 +42,11 @@ export async function createAll(handle) {
   for (const p of ALL) if (!have[p.id] || p.set) await dirAt(handle, have[p.id] = join(p.in ? have[p.in] : '', p.dir), true);
 }
 
+const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
+const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
+export const hidden = name => SKIP.test(name);
+// The Mac shows these folders as one file.
+export const isBundle = name => BUNDLE.test(name);
 export const isBook = name => /\.(epub|pdf|mobi|azw3?|fb2|djvu|cbz|cbr)$/i.test(name);
 // The most files in one folder that the app copies or moves as one item.
 export const MOST = 5000;

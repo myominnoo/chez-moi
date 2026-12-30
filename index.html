@@ -100,11 +100,12 @@
     <div class="top"><h1>Recipes</h1><button class="solid" id="recipe-new" data-keys="N" aria-label="New recipe" title="New recipe (N)"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New recipe</span></button></div>
     <div id="recipe-none" class="soft" role="status"></div>
     <div id="recipes-in" hidden>
-      <div id="recipe-side"><input id="recipe-find" type="search" placeholder="Find a recipe or an ingredient" aria-label="Find a recipe" autocomplete="off"><ul id="recipe-list"></ul><p id="recipe-miss" class="soft" role="status" hidden>No recipe has these words.</p></div>
+      <div id="recipe-side"><ul id="recipe-list"></ul><p id="recipe-miss" class="soft" role="status" hidden>No recipe has these words.</p></div>
       <div id="recipe-main">
         <p id="recipe-blank" class="soft">Select a recipe.</p>
         <article id="recipe" aria-label="Recipe" hidden>
-          <div id="recipe-head"><button id="recipe-back" aria-label="Back to the list" title="Back to the list"><svg aria-hidden="true"><use href="#i-chevron-left"/></svg></button><input id="recipe-name" aria-label="Name of the recipe" maxlength="100" autocomplete="off" spellcheck="false"><span id="recipe-say" role="status"></span><button class="solid" id="recipe-eat"><svg aria-hidden="true"><use href="#i-plus"/></svg>Add to today</button><button id="recipe-more" aria-label="More" title="More"><svg aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div>
+          <div id="recipe-head"><button id="recipe-back" aria-label="Back to the list" title="Back to the list"><svg aria-hidden="true"><use href="#i-chevron-left"/></svg></button><input id="recipe-name" aria-label="Name of the recipe" maxlength="100" autocomplete="off" spellcheck="false"><span id="recipe-say" role="status"></span></div>
+          <div id="recipe-acts"><button class="solid" id="recipe-eat"><svg aria-hidden="true"><use href="#i-plus"/></svg>Add to today</button><button class="quiet" id="recipe-notes"><svg aria-hidden="true"><use href="#i-notebook-pen"/></svg>Open in Notes</button><button class="quiet" id="recipe-obsidian"><svg aria-hidden="true"><use href="#i-external-link"/></svg>Open in Obsidian</button><button class="quiet" id="recipe-drop"><svg aria-hidden="true"><use href="#i-archive"/></svg>Move to the Archive</button></div>
           <div id="recipe-clash" role="alert" hidden></div>
           <div id="recipe-facts">
             <div id="recipe-web"><ul id="recipe-links" aria-label="Links"></ul><button id="recipe-plus" class="quiet"><svg aria-hidden="true"><use href="#i-plus"/></svg>Link</button><form id="recipe-link" novalidate hidden><input type="url" aria-label="Address of a web page or a video" placeholder="https://" autocomplete="off"><button class="solid">Add</button><button type="button" id="recipe-cancel" aria-label="Cancel" title="Cancel"><svg aria-hidden="true"><use href="#i-x"/></svg></button><p id="recipe-wrong" role="alert"></p></form></div>

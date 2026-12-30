@@ -5,13 +5,15 @@ import { visit } from '../core/full.js';
 import { count, el, smooth } from '../core/dom.js';
 import { grip } from '../core/grip.js';
 import { dirAt, dirOf, extOf, fileAt, find, join, nameOf } from '../core/disk.js';
-import { ALL, isNote } from '../core/folders.js';
+import { ALL, hidden, isBundle, isNote } from '../core/folders.js';
 import { enter } from '../core/frame.js';
+import { linkIndex } from '../core/links.js';
+import { linkRow } from '../core/linkrow.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
 import { kindOf as written, label } from '../core/written.js';
 import { dirTools, dress, hasTools } from './dirtools.js';
-import { bookPath, fixed, hidden, history, inHidden, home, inNotes, isBundle, shelfPath, isProject, loose, OWN, TOP } from './home.js';
+import { allPaths, backTo, bookPath, fixed, history, inHidden, home, inNotes, shelfPath, isProject, loose, OWN, TOP } from './home.js';
 import { openRecipe } from './recipepage.js';
 import { recipes } from './recipes.js';
 import { openReview } from './review.js';
@@ -145,26 +147,20 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
   }
   const free = () => { for (const u of urls) URL.revokeObjectURL(u); urls = []; };
   const keep = f => { const u = URL.createObjectURL(f); urls.push(u); return u; };
-  // The file that a link in a note names: a path from the note or from the top, or only a name, as in Obsidian.
-  function linked(target, dir) {
-    const flat = (dir ? `${dir}/${target}` : target).split('/').reduce((all, x) => x === '..' ? all.slice(0, -1) : x === '.' || !x ? all : [...all, x], []).join('/').toLowerCase(), end = target.replace(/^(\.{0,2}\/)+/, '').toLowerCase();
-    const is = want => f => { const p = f.path.toLowerCase(); return want(p) || want(p.replace(/\.md$/, '')); }, all = [...home.files, ...home.waiting.filter(f => !f.folder)];
-    return end && (all.find(is(p => p === flat)) || all.find(is(p => p === end)) || all.find(is(p => p.endsWith(`/${end}`))))?.path || '';
-  }
   // The note with its format. It is only for reading, so a task does not change.
   function note(text, dir) {
-    const page = el('div');
+    const page = el('div'), index = linkIndex([allPaths()], home.dirs), linked = target => index.resolve(target, dir);
     page.id = 'file-read';
     page.tabIndex = 0;
     page.append(...render(text, {
       link(target) {
-        const to = target && linked(target, dir), b = el('button', `to-note${to || !target ? '' : ' missing'}`);
+        const to = target && linked(target), b = el('button', `to-note${to || !target ? '' : ' missing'}`);
         b.title = to || (target ? 'This file is not in the home folder' : 'A part of this note');
         b.onclick = () => to ? show(to).catch(trouble) : target && toast('This file is not in the home folder.');
         return b;
       },
       picture(src, name) {
-        const to = linked(src, dir), lost = () => el('span', 'soft', `Picture not found: ${src}`);
+        const to = linked(src), lost = () => el('span', 'soft', `Picture not found: ${src}`);
         if (!to || !isPicture(to)) return lost();
         const i = image(src, name);
         fileAt(home.handle, to).then(h => h.getFile()).then(f => { if (page.isConnected) i.src = keep(f); }).catch(() => i.replaceWith(lost()));
@@ -175,6 +171,12 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     for (const c of page.querySelectorAll('input')) c.disabled = true;
     if (!page.childNodes.length) page.append(el('p', 'soft', 'This note is empty.'));
     return page;
+  }
+  const toNotes = path => { sessionStorage.libraryGo = JSON.stringify({ open: path.slice(home.dirs.notes.length + 1) }); visit('library/#notes'); };
+  // The notes that link to this file. To find them, the app reads the notes, so the preview does not wait.
+  async function back(path, row) {
+    const list = await backTo(path);
+    if (row.isConnected && list.length) linkRow(row, path, count(list.length, 'note links here:', 'notes link here:'), list.map(p => ({ name: nameOf(p).replace(/\.(md|canvas)$/i, ''), title: p.split('/').join(' › '), open: () => inNotes(p) && /\.md$/i.test(p) ? toNotes(p) : show(p).catch(trouble) })));
   }
   // The label of a note that the app writes or reads, with the safe way to change it.
   async function about(path, text) {
@@ -199,7 +201,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     file = path;
     side.dataset.path = path;
     side.changed = f && `${f.size} ${f.lastModified}`;
-    const kind = f ? kindOf(name) : '', view = el('div', 'view'), acts = el('div', 'row');
+    const kind = f ? kindOf(name) : '', view = el('div', 'view'), acts = el('div', 'row'), links = el('div');
     if (kind === 'text') {
       const text = await f.slice(0, TEXT).text();
       if (mine !== job) return;
@@ -244,7 +246,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     } else if (inNotes(path)) {
       if (/\.md$/i.test(name)) {
         const b = button('Open in Notes', 'square-pen', 'solid');
-        b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ open: path.slice(home.dirs.notes.length + 1) }); visit('library/#notes'); };
+        b.onclick = () => toNotes(path);
         acts.prepend(b);
         acts.querySelector('a.solid')?.classList.replace('solid', 'quiet');
       }
@@ -272,7 +274,8 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     };
     acts.append(app, finder);
     const facts = f ? [extOf(name).slice(1).toUpperCase(), size(f.size), new Date(f.lastModified).toLocaleDateString([], { dateStyle: 'medium' })] : ['Package'];
-    side.append(view, el('h2', '', name), el('p', 'note', facts.filter(Boolean).join(', ')), acts);
+    side.append(view, el('h2', '', name), el('p', 'note', facts.filter(Boolean).join(', ')), acts, links);
+    links.hidden = true;
     // The last change of this file.
     const batch = (await history().catch(() => [])).findLast(b => !b.undone && b.moves.some(m => m.to === path));
     if (mine !== job) return;
@@ -286,6 +289,7 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     if (!canOpen()) side.append(el('p', 'note', 'To open files in Mac apps, start the bridge: double-click “Start Chez Moi” in the folder of the app.'));
     strip.querySelector('.preview')?.remove();
     strip.append(side);
+    if (!inHidden(path)) back(path, links).catch(console.warn);
     mark();
     enter(side);
     last();

@@ -293,6 +293,7 @@ async function ownNotes() {
     bin('New note (2).md').click();
     await until(async () => await body('New note (2).md') === null, 'the Archive');
     const open = title();
+    await until(() => $('.toast').textContent.includes('“New note (2)” is in the Archive'), 'the message');
     $('.toast button').click();
     await until(async () => await body('New note (2).md') === '', 'Undo');
     const back = title();
@@ -635,6 +636,43 @@ async function ownNotes() {
     await until(() => !$('#note-list [data-path="Many/"]'), 'the archive');
     return same([few, all, back], [[4, '5 more', true], [9, 'Show less'], 4]);
   });
+  await check('a move corrects the links in all notes, and the way back gives the same text', async () => {
+    const { correctLinks, linkIndex } = await import('/core/links.js'), D = await import('/core/disk.js');
+    const top = await (await navigator.storage.getDirectory()).getDirectoryHandle('Links test', { create: true }), text = async p => (await (await D.fileAt(top, p)).getFile()).text(), old = {
+      '01 Projects/House/Budget.xlsx': 'x', '01 Projects/House/Plan.md': 'See [[Budget.xlsx]] and [[../House/Budget.xlsx|this]].', '02 Areas/Money/Rules.pdf': 'x', '02 Areas/Money/Old (2).pdf': 'x', '02 Areas/Old/Rules.pdf': 'x',
+      '04 Notes/A.md': '[[Budget.xlsx|Cost]] ![[01 Projects/House/Budget.xlsx#Total]] [m](../02%20Areas/Money/Old%20(2).pdf#page=2) `[[Budget.xlsx]]` [[Plan]] [[No file]] [[02 Areas/Money/Rules.pdf]]',
+      '04 Notes/B.canvas': '{"nodes":[{"type":"file","file":"01 Projects/House/Budget.xlsx"}]}', '99 Archive/Notes/Plan.md': 'old',
+    };
+    for (const [p, t] of Object.entries(old)) await D.write(top, p, t);
+    const go = async list => { for (const m of list) await D.move(top, m.from, m.to); return correctLinks(top, list); }, all = async () => [await text('04 Notes/A.md'), await text('04 Notes/B.canvas')];
+    const moves = [['01 Projects/House/Budget.xlsx', '02 Areas/Home/Cost #1.xlsx'], ['02 Areas/Money/Old (2).pdf', '02 Areas/Money/New (3).pdf'], ['02 Areas/Money/Rules.pdf', '03 Resources/Rules.pdf'], ['01 Projects/House/Plan.md', '01 Projects/Home/Plan.md']].map(([from, to]) => ({ from, to }));
+    const n = await go(moves), now = [...await all(), await text('01 Projects/Home/Plan.md')], sign = '02%20Areas/Home/Cost%20%231.xlsx';
+    await go(moves.map(m => ({ from: m.to, to: m.from })));
+    const back = await all(), find = linkIndex([Object.keys(old)], { notes: '04 Notes', archive: '99 Archive' });
+    const leads = [find.resolve('Plan'), find.resolve('Rules.pdf', '02 Areas/Money'), find.resolve('Wrong/Budget.xlsx'), find.resolve('Wrong/Budget.xlsx', '', true), find.nameFor('02 Areas/Money/Rules.pdf'), find.nameFor('01 Projects/House/Plan.md')];
+    await (await navigator.storage.getDirectory()).removeEntry('Links test', { recursive: true });
+    return same([n, now, back[1], back[0].includes('[[Plan]]') && back[0].includes('01%20Projects/House/Budget.xlsx') && back[0].includes('02%20Areas/Money/Old%20%282%29.pdf#page=2'), leads], [3, [
+      `[Cost](Cost%20%231.xlsx) ![Cost #1.xlsx](${sign}#Total) [m](02%20Areas/Money/New%20%283%29.pdf#page=2) \`[[Budget.xlsx]]\` [[Plan]] [[No file]] [[03 Resources/Rules.pdf]]`, '{"nodes":[{"type":"file","file":"02 Areas/Home/Cost #1.xlsx"}]}', `See [Cost #1.xlsx](Cost%20%231.xlsx) and [this](${sign}).`],
+    old['04 Notes/B.canvas'], true, ['01 Projects/House/Plan.md', '02 Areas/Money/Rules.pdf', '01 Projects/House/Budget.xlsx', '', '02 Areas/Money/Rules.pdf', '01 Projects/House/Plan']]);
+  });
+  await check('a note can link to each file of the home folder, and the list has two groups', async () => {
+    const D = await import('/core/disk.js');
+    await D.write(home, '01 Projects/House/Budget list.xlsx', 'x');
+    dispatchEvent(new Event('focus'));
+    await seen('Other');
+    mode('edit');
+    const was = area.value;
+    await until(() => { input(area, `${was}\n[[budget l`); return $('#note-links:popover-open')?.textContent.includes('Budget list.xlsx'); }, 'the file');
+    const hint = $('#note-links small').textContent;
+    $('#note-links button').click();
+    const line = area.value.split('\n').at(-1);
+    mode('read');
+    const link = $$('#note-read .to-note').at(-1), got = [link.textContent, link.title, link.classList.contains('missing')];
+    mode('edit');
+    input(area, was);
+    const names = $$('#note-list>.group').map(g => g.textContent), at = p => $$('#note-list>li').findIndex(l => l.dataset.path === p), second = $$('#note-list>.group')[1], mine = $$('#note-list>li').indexOf(second);
+    return same([hint, line, got, names, at('Health/') < mine, at('Journal/') > mine], ['01 Projects › House', '[[Budget list.xlsx]]', ['Budget list.xlsx', '01 Projects › House › Budget list.xlsx', false], ['Your notes', 'From Chez Moi'], true, true]);
+  });
   await check('a person can select the icon of a folder, and change its name with a double click', async () => {
     const at = d => $(`#note-list [data-path="${d}/"]>div`), sign = d => $('.sign use', at(d)).getAttribute('href'), name = async (d, v) => { $('button', at(d)).dispatchEvent(new MouseEvent('click', { detail: 2, bubbles: true })); await until(() => $('form', at(d)), 'the field'); input($('form input', at(d)), v); $('form', at(d)).requestSubmit(); };
     await put('Notes/Trips/Old/Map.md', 'A map');
@@ -660,7 +698,7 @@ async function ownNotes() {
     $('#note-folder .solid').click();
     await until(async () => await body('Health/Food/Other.md') === 'Other text', 'the new folder');
     $('#note-archive').click();
-    await until(async () => await body('Health/Food/Other.md') === null && $('.toast button:not([hidden])')?.textContent === 'Undo', 'the archive');
+    await until(async () => await body('Health/Food/Other.md') === null && $('.toast').textContent.includes('“Other” is in the Archive'), 'the archive');
     $('.toast button').click();
     await until(async () => await body('Health/Food/Other.md') === 'Other text', 'the note again');
   });

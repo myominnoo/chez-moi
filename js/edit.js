@@ -100,7 +100,7 @@ export function editor({ advise, move }) {
     disk.linked().then(all => {
       if (item !== mine || !all.has(item.name.normalize('NFC').toLowerCase()) && !all.has(stemOf(item.name).normalize('NFC').toLowerCase())) return;
       linked = true;
-      if (!job && $('#edit-say').hidden) say('A note links to this file. A new name can break the link, but a new folder does not.');
+      if (!job && $('#edit-say').hidden) say('A note links to this file. If you change the name or the folder, the app corrects the link.');
     }).catch(console.warn);
     if (now && ai.model) ask();
   };

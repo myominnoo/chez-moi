@@ -54,6 +54,8 @@ function rename(data, moves, forward) {
     if (Object.keys(next).length) data.books[to] = next;
   }
 }
+// The book and its notes, for the links in the notes of the person.
+const paths = (list, forward) => list.flatMap(m => [m, ...m.notes || []]).map(x => forward ? { from: x.from, to: x.to } : { from: x.to, to: x.from });
 // Read marks made by the reader's own library page are kept under the same paths.
 async function marks(root, moves, forward) {
   try {
@@ -112,6 +114,7 @@ export const run = (root, kind, jobs, step = () => {}) => alone(async () => {
   const done = moves.filter(m => m.state === 'done');
   await update(d => rename(d, done, true));
   await marks(root, done, true);
+  await root.follow?.(paths(done, true));
   await log(all => all.map(b => b.id === batch.id ? batch : b));
   return { batch, done, failed: moves.filter(m => m.state === 'failed') };
 });
@@ -154,6 +157,7 @@ export const undo = (root, id, one, step = () => {}) => alone(async () => {
   }
   await update(d => rename(d, back, false));
   await marks(root, back, false);
+  await root.follow?.(paths(back, false));
   await log(all => all.map(b => b.id === id ? batch : b));
   return { done: back, failed: todo.filter(m => m.state === 'done') };
 });
@@ -222,6 +226,7 @@ export const recover = root => alone(async () => {
     }
     await update(d => rename(d, now, true));
     await marks(root, now, true);
+    await root.follow?.(paths(now, true));
   }
   await log(list => list.map(b => open.find(o => o.id === b.id) || b));
   return open.length;

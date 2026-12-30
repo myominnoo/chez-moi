@@ -504,10 +504,29 @@
     await H.scan();
     await store.loadRecipes();
     check('Old recipes move to Notes', !!await until('the old recipe', () => row('Old tea')) && !!await file('Old tea') && await read(`${oldDir}/Page.txt`) === 'A page' && await read(`${oldDir}/Old tea.md`, 1) === null);
-    fill('#recipe-find', 'lentils', 'input');
+    // A file that moves keeps the links to it. Folders shows the notes with a link.
+    await D.write(H.home.handle, '02 Areas/21 Health/Lentil facts.pdf', 'x');
+    await D.write(H.home.handle, '04 Notes/Facts.md', 'Read [[02 Areas/21 Health/Lentil facts.pdf]].');
+    await H.scan();
+    const shifted = await H.relocate('02 Areas/21 Health/Lentil facts.pdf', '02 Areas/21 Health', 'Lentil data.pdf'), corrected = await read('04 Notes/Facts.md');
+    await H.scan();
+    const backs = await H.backTo(shifted.to);
+    await H.undo(shifted.id);
+    check('A new name corrects the link, and Undo puts the old link back', corrected === 'Read [[02 Areas/21 Health/Lentil data.pdf]].' && shifted.links === 1 && backs.join() === '04 Notes/Facts.md' && await read('04 Notes/Facts.md') === 'Read [[02 Areas/21 Health/Lentil facts.pdf]].', [corrected, shifted, backs]);
+    sessionStorage.folderGo = '02 Areas/21 Health/Lentil facts.pdf';
+    click('#rescan');
+    check('A link to a file opens it in Folders, with the notes that link to it', !!await until('the links', () => $('.preview .link-row:not([hidden]) button')?.textContent === 'Facts') && location.hash === '#folders');
+    click('.crumb');
+    await until('the top', () => document.querySelectorAll('.column').length === 1);
+    location.hash = '#recipes';
+    await until('the recipes', () => !$('#recipes').hidden && row('Lentil soup'));
+    for (const p of ['02 Areas/21 Health/Lentil facts.pdf', '04 Notes/Facts.md']) await (await D.dirAt(H.home.handle, D.dirOf(p))).removeEntry(D.nameOf(p));
+    await H.scan();
+    check('All the buttons of a recipe show, without a menu', ['#recipe-eat', '#recipe-notes', '#recipe-drop'].every(b => $(b).checkVisibility()) && $('#find').placeholder === 'Search recipes' && !$('#recipe-side input'));
+    fill('#find', 'lentils', 'input');
     check('The search finds an ingredient', !!row('Lentil soup') && !row('Old tea'));
-    fill('#recipe-find', '', 'input');
-    const store3 = async name => { click(row(name)); await until(name, () => $('#recipe-name').value === name); click('#recipe-more'); click([...document.querySelectorAll('[role=menuitem]')].find(b => b.textContent.includes('Archive'))); await until('the end', () => !row(name)); };
+    fill('#find', '', 'input');
+    const store3 = async name => { click(row(name)); await until(name, () => $('#recipe-name').value === name); click('#recipe-drop'); await until('the end', () => !row(name)); };
     await store3('Old tea');
     await store3('Lentil soup');
     await until('the empty page', () => $('#recipes-in').hidden && labelled('Undo'));
@@ -655,7 +674,7 @@
       Object.defineProperty(document, 'fullscreenElement', { value: document.body, configurable: true });
       click(add);
       await until('the page Notes', () => out.length);
-      check('A new note opens in Notes and has a link to its day', out[0].endsWith('library/#notes') && JSON.parse(sessionStorage.libraryGo).open === `Meetings/${today} Meeting about the plan.md` && (await read(meet)).startsWith(`Day: [[${today}]]\n`) && (await block()).note === meet || out);
+      check('A new note opens in Notes and has a link to its day', out[0].endsWith('library/#notes') && JSON.parse(sessionStorage.libraryGo).open === `Meetings/${today} Meeting about the plan.md` && (await read(meet)).startsWith(`Day: [[${today}]]\n`) && (await block()).note === meet || [sessionStorage.libraryGo, (await block()).note, await read(meet), today]);
       check('The Journal has a link to the note', !!await until('the Journal', async () => (await read(J))?.includes(`11:00 to 12:00 Home: Meeting about the plan ([[${meet.slice(0, -3)}|note]])`)));
       // A different app gives the note a new name.
       { let d = root; for (const p of `${N}/Meetings`.split('/')) d = await d.getDirectoryHandle(p); await (await d.getFileHandle(`${today} Meeting about the plan.md`)).move('Kickoff.md'); }

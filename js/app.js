@@ -24,7 +24,7 @@ import { drawBook, newNote, startDoing } from './doing.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
-import { drawRecipes } from './recipepage.js';
+import { drawRecipes, findRecipes, onFile } from './recipepage.js';
 import { watch } from '../core/watch.js';
 import { arriveHome, drawTrackers, loadTrackers, startTrackers } from './trackers.js';
 import { button, needsHome, once, queued, trouble } from '../core/ui.js';
@@ -32,7 +32,7 @@ import { button, needsHome, once, queued, trouble } from '../core/ui.js';
 // Home shows the day, and it opens the list of items to sort. Folders shows the columns and the history.
 let query = '', asking = null;
 const ready = () => home.open && !disk.lacking().length;
-const sort = await sorter({ settings: options, rescan: found => rescan(found), showFile: path => { to('folders'); browse.show(path).catch(trouble); } }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, placed: () => asking?.place(), move: (...a) => shiftTo(...a), inbox: (...a) => toInbox(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
+const sort = await sorter({ settings: options, rescan: found => rescan(found), showFile: path => showFile(path) }), edit = editor({ advise: sort.advise, move: (...a) => shiftTo(...a) }), browse = browser({ noteLink, placed: () => asking?.place(), move: (...a) => shiftTo(...a), inbox: (...a) => toInbox(...a), edit: (path, now) => edit(path, now).catch(trouble), undo: ids => sort.undo(ids) });
 const box = adder({
   ready() {
     if (ready()) return true;
@@ -121,10 +121,12 @@ let place = '';
 const at = () => ({ '#folders': 'folders', '#sort': 'sort', '#recipes': 'recipes' })[location.hash] || 'home';
 // One change of the side menu and the content. Only a new place has motion.
 function go() {
-  const now = at(), fresh = place && now !== place, page = { home: '#home', sort: '#sorting', folders: '#folders', recipes: '#recipes' };
+  const now = at(), was = place, fresh = place && now !== place, page = { home: '#home', sort: '#sorting', folders: '#folders', recipes: '#recipes' };
   place = now;
   // A different place ends the search.
-  if (now !== 'folders' && query) clear();
+  if (now !== 'folders' && query || fresh && [now, was].includes('recipes')) clear();
+  $('#find').ariaLabel = now === 'recipes' ? 'Search the recipes' : 'Search files and folders';
+  $('#find').placeholder = now === 'recipes' ? 'Search recipes' : 'Search';
   const change = () => {
     $('#frame').dataset.page = now;
     for (const [name, box] of Object.entries(page)) $(box).hidden = name !== now;
@@ -153,11 +155,13 @@ $('.scroll').onclick = () => menu(false);
 $('#frame').onkeydown = e => { if (e.key === 'Escape' && $('#frame').classList.contains('menu')) { menu(false); $('#b-menu').focus(); } };
 // A search looks through all files. It shows its results on Folders, and it goes back to the first place after that.
 let from = 'folders';
+// On Recipes, the same box finds a recipe by its name or an ingredient.
 const find = searchBox({
-  what: 'Files and folders',
+  what: () => at() === 'recipes' ? '' : 'Files and folders',
   other: ['Search the Library', 'library/'],
-  hits: () => $$('#body .list .link'),
+  hits: () => $$(at() === 'recipes' ? '#recipe-list button' : '#body .list .link'),
   set(words) {
+    if (at() === 'recipes') return findRecipes(words);
     const had = query, back = from;
     query = words.trim();
     if (query && place !== 'folders') { from = place; to('folders'); }
@@ -165,7 +169,10 @@ const find = searchBox({
     else if (place === 'folders') draw();
   },
 });
-function clear() { query = ''; from = 'folders'; find.clear(); }
+function clear() { query = ''; from = 'folders'; find.clear(); findRecipes(''); }
+
+const showFile = path => { if (query) clear(); to('folders'); browse.show(path).catch(trouble); };
+onFile(showFile);
 
 /* The home folder */
 // found() runs after the scan and before the list forgets old items.
@@ -181,7 +188,11 @@ async function rescan(found) {
   draw();
   checkVault(home.handle).catch(trouble);
   loadTrackers(current().catch(console.warn)).catch(trouble);
-  if (place === 'folders' && !query) browse.refresh().catch(trouble);
+  const goal = sessionStorage.folderGo;
+  delete sessionStorage.folderGo;
+  // A link in a note leads to this file.
+  if (goal) showFile(goal);
+  else if (place === 'folders' && !query) browse.refresh().catch(trouble);
   parcel();
   follow();
 }
@@ -230,7 +241,7 @@ const shiftTo = queued(async (path, dir, name, sure) => {
   if (!r) return;
   browse.moved(path, r.to);
   await rescan();
-  toast(`The new place is ${r.to.split('/').join(' › ')}.`, { label: 'Undo', run: () => r.book ? bookBack(r.id) : sort.undo([r.id]) });
+  toast(`The new place is ${r.to.split('/').join(' › ')}.${r.links ? ` The app corrected the links in ${count(r.links, 'note')}.` : ''}`, { label: 'Undo', run: () => r.book ? bookBack(r.id) : sort.undo([r.id]) });
 });
 const bookBack = queued(async id => {
   try { await disk.unshelve(id); } finally { await rescan(); }

@@ -97,7 +97,7 @@ export const GUIDE = [
       ['columns', 'The columns', [
         'Select a folder to open it in the next column.',
         'The path shows where you are.',
-        'The last column shows a preview of the file.',
+        'The last column shows a preview of the file, and the notes that link to it.',
         '**Edit** changes the name and the folder.',
         'The eye button shows hidden files.',
       ]],
@@ -217,7 +217,9 @@ export const GUIDE = [
     note: '06 Notes and Journal',
     text: `- Notes are plain Markdown files in **04 Notes**, and Obsidian opens the same files.
 - **Edit** shows the format while you write. **Read** shows the finished note.
-- Write **[[** and a name to link to a different note or a book.
+- Write **[[** and a name to link to a different note, a book, or each other file in your folders. A link to such a file opens it in Folders.
+- If you move a file or change its name in Chez Moi, the app corrects the links to it in all your notes. This is also true for a folder.
+- The list has two groups: your notes, and the notes from Chez Moi.
 - Drag the line between the list and the note to change their widths.
 - The typewriter (key T) is a full-screen page with only your note.
 - **Ask AI** (key I) answers a question about the note, or about the part that you selected. You can add the answer to the note.
@@ -232,14 +234,14 @@ export const GUIDE = [
       ['notes', 'Read a note', [
         'The folders and the notes. Select one to open it.',
         'Make a new folder or a new note.',
-        'Select a link to open a note or a book.',
+        'Select a link to open a note, a book, or a file.',
         'Change between **Read** and **Edit**.',
         'The notes that have a link to this note. Select **more** to see all of them.',
       ]],
       ['edit', 'Write a note', [
         'The tools change the format of the selected words.',
         'The text shows its format while you write.',
-        'Write two square brackets to see the notes and the books.',
+        'Write two square brackets to see the notes, the books, and the files.',
       ]],
       ['typewriter', 'The typewriter', [
         'The page has only your note. The line that you write stays in the center.',
@@ -258,12 +260,13 @@ export const GUIDE = [
     note: '07 Recipes',
     text: `- Each recipe is a note in **04 Notes / Recipes**, so you see it in Notes and in Obsidian too.
 - The names are at the left, and the open recipe is at the right. The app saves each change itself.
-- Select **New recipe** (key N) to write one. The three dots move a recipe to the Archive.
+- Select **New recipe** (key N) to write one. The buttons below the name add it to today, open it in Notes, or move it to the Archive.
+- The search box at the top finds a recipe by its name or by an ingredient.
 - **Servings** is the number of portions that the full recipe makes. If you change it, the energy of one serving changes, and the ingredients stay the same.
 - **Add to today** puts one serving in the food of today. The Food tab also suggests recipes while you type.`,
     pictures: [
       ['recipes', 'The page Recipes', [
-        'The names of the recipes, with a search.',
+        'The names of the recipes. The search box at the top finds them.',
         'The number of servings.',
         'Each link is separate. The button adds one more.',
         'The energy and the nutrients of one serving. The AI estimates them.',

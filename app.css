@@ -459,7 +459,6 @@ small { font-size: 14px; color: var(--soft); }
 #recipes:not([hidden]) { display: flex; flex-direction: column; height: calc(100% + 36px); margin-bottom: -36px; }
 #recipes .top { flex: none; }
 #recipes .top h1 { margin-right: auto; }
-#recipe-find { width: 100%; min-height: 40px; margin-bottom: 10px; }
 @media (min-width: 1000px) and (max-width: 1199px) { #recipe-new { min-width: 44px; padding: 0; } #recipe-new span { display: none; } }
 #recipes-in:not([hidden]) { flex: 1; min-height: 0; display: flex; overflow: hidden; border-radius: var(--r-panel); background: var(--card); box-shadow: 0 0 0 .5px var(--line); }
 #recipe-side { flex: 0 0 min(var(--wide,240px),50%); min-width: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 14px 10px; }
@@ -480,8 +479,9 @@ small { font-size: 14px; color: var(--soft); }
 #recipe-name:hover { background: var(--fill); }
 #recipe-say { color: var(--accent); font-size: 13px; }
 #recipe-back { display: none; }
-#recipe-head :is(#recipe-back,#recipe-more) { flex: none; min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
-#recipe-eat { flex: none; }
+#recipe-back { flex: none; min-width: 40px; min-height: 40px; padding: 0; color: var(--soft); }
+#recipe-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+#recipe-acts button { flex: none; min-height: 40px; }
 :is(#recipe-clash,#days-lost) { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; border-radius: 16px; background: color-mix(in oklab,var(--accent) 12%,var(--card)); }
 #days-lost { margin-bottom: 14px; }
 :is(#recipe-clash,#days-lost)[hidden] { display: none; }
@@ -516,7 +516,6 @@ small { font-size: 14px; color: var(--soft); }
   #recipe { padding: 10px 16px 0; }
   #recipe-head { flex-wrap: wrap; }
   #recipe-name { font-size: 23px; }
-  #recipe-eat { order: 1; flex: 1 0 100%; }
 }
 .web { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-size: 13px; color: var(--accent); }
 .web svg { width: 14px; height: 14px; }

@@ -1,8 +1,8 @@
 // Shows Markdown as Obsidian writes it. It makes each element itself and never parses HTML, so nothing in a note can run.
 import { el } from '../../core/dom.js';
-import { nameOf } from '../../core/disk.js';
+import { nameOf, webPath } from '../../core/disk.js';
 const CODE = /(^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\2[`~]*[ \t]*$|$(?![\s\S]))|`+[^`\n]+`+)/m;
-const WIKI = /(!?)\[\[([^[\]\n]+)\]\]/g, INLINE_LINK = /\]\((<[^>\n]+>|[^\s()<>]+)\)/g;
+const WIKI = /(!?)\[\[([^[\]\n]+)\]\]/g, INLINE_LINK = /\]\((<[^>\n]+>|[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)\)/g;
 export const FRONT = /^---[ \t]*\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\n|$)/;
 export const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/, FENCE = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/, RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/, QUOTE = /^ {0,3}> ?/, FOOT = /^\[\^([^\]\s]+)\]:\s*(.*)$/;
 export const DASHES = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
@@ -35,15 +35,20 @@ export function links(text) {
   const out = [];
   outside(text, t => {
     for (const m of t.matchAll(WIKI)) out.push(split(m[2]).target);
-    for (const m of t.matchAll(INLINE_LINK)) if (!remote(plain(m[1]))) out.push(plain(m[1]).split('#')[0]);
+    for (const m of t.matchAll(INLINE_LINK)) if (!remote(plain(m[1]))) out.push(plain(m[1].replace(/^<|>$/g, '').split('#')[0]));
     return t;
   });
   return [...new Set(out.filter(Boolean))];
 }
 // Gives each target to change(target), which gives the new target, or nothing to keep the old one.
+// A name with a sign that the short form cannot have becomes a usual Markdown link.
 export const relink = (text, change) => outside(text, t => t
-  .replace(WIKI, (all, bang, inner) => { const { target } = split(inner), now = target && change(target); return now ? `${bang}[[${inner.replace(target, () => now)}]]` : all; })
-  .replace(INLINE_LINK, (all, url) => { const [target, ...part] = plain(url).split('#'), now = target && !remote(target) && change(target); return now ? `](${[encodeURI(now), ...part].join('#')})` : all; }));
+  .replace(WIKI, (all, bang, inner) => {
+    const { target, part, name } = split(inner), now = target && change(target);
+    if (!now) return all;
+    return /[[\]#^|]/.test(now) ? `${bang}[${(name || nameOf(now)).replace(/[[\]]/g, '')}](${webPath(now)}${part})` : `${bang}[[${inner.replace(target, () => now)}]]`;
+  })
+  .replace(INLINE_LINK, (all, url) => { const bare = url.replace(/^<|>$/g, ''), [path, ...part] = bare.split('#'), target = plain(path), now = target && !remote(target) && change(target); return now ? `](${[webPath(now), ...part].join('#')})` : all; }));
 // The first words, without the signs.
 export const brief = text => content(text).replace(/^\s*(#{1,6}|>|[-*+]( \[.\])?|\d+[.)])\s+/gm, '').replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<!--[\s\S]*?-->|%%[\s\S]*?%%|[*`]|~~|==/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
 

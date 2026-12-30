@@ -393,6 +393,14 @@ body { height: 100dvh; overflow: hidden; }
 }
 .link { color: var(--accent); font-size: 14px; padding: 0 10px; gap: 6px; }
 .link svg { width: 16px; height: 16px; }
+/* A short row of links (linkrow.js) */
+.link-row { display: flex; align-items: center; gap: 2px 12px; max-height: 96px; overflow: auto; color: var(--soft); font-size: 13px; line-height: 1.5; }
+.link-row[hidden] { display: none; }
+.link-row button { min-width: 0; min-height: 0; max-width: 260px; padding: 0; border-radius: 4px; overflow: hidden; background: none; color: var(--accent); font: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.link-row button:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.link-row.all { flex-wrap: wrap; }
+.link-row :is(span,.more) { flex: none; white-space: nowrap; }
+.link-row .more { color: var(--soft); font-weight: 600; }
 
 /* The line above the results of a search. It is the same on all pages. */
 .search-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 14px; color: var(--soft); font-size: 14px; }

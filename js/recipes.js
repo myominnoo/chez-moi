@@ -1,6 +1,7 @@
 // The recipes. Each recipe is one note in Notes / Recipes, so Obsidian and the page Notes show it also.
 // The app reads and writes only its own lines at the top of the note. All other text is from the person.
 import { dirAt, dirOf, find, free, join, move, nameOf, stemOf, write } from '../core/disk.js';
+import { correctLinks } from '../core/links.js';
 import { RECIPES } from '../core/written.js';
 import { all, energy, of } from './days.js';
 import { home } from './home.js';
@@ -51,6 +52,7 @@ export function compose(old, r) {
 /* The files. The page Notes can write to the same files, so all changes wait for each other. */
 const lock = fn => navigator.locks.request('library-notes', fn);
 const read = async path => { const h = await find(home.handle, path); return h ? (await h.getFile()).text() : null; };
+const fix = (from, to) => correctLinks(home.handle, [{ from, to }]).catch(e => { console.warn('Links', e); });
 const entry = (path, text) => ({ ...parse(text), text, name: stemOf(nameOf(path)), path });
 const put = (was, now) => { list = [...list.filter(r => r.path !== was), ...now ? [now] : []].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); changed(); return now; };
 export async function loadRecipes() {
@@ -86,6 +88,7 @@ export const saveRecipe = (path, r, base) => lock(async () => {
 export const renameRecipe = (path, name) => lock(async () => {
   const to = join(dirOf(path), `${clean(name)}.md`);
   await move(home.handle, path, to);
+  await fix(path, to);
   return put(path, entry(to, await read(to)));
 });
 const archive = () => join(home.dirs.archive || '99 Archive', 'Notes', RECIPES);
@@ -94,7 +97,8 @@ export const dropRecipe = path => lock(async () => {
   const to = await free(home.handle, join(archive(), nameOf(path)));
   await move(home.handle, path, to);
   put(path);
-  return () => lock(async () => { const back = await free(home.handle, path); await move(home.handle, to, back); return put(back, entry(back, await read(back))); });
+  await fix(path, to);
+  return () => lock(async () => { const back = await free(home.handle, path); await move(home.handle, to, back); await fix(to, back); return put(back, entry(back, await read(back))); });
 });
 // Keeps a text that the person did not select, as a copy in the Archive.
 export const spare = (name, text) => lock(async () => write(home.handle, await free(home.handle, join(archive(), `${clean(name)}.md`)), text));

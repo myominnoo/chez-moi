@@ -3,11 +3,12 @@ import { $, $$, count, el, icon } from '../../core/dom.js';
 import { faceOf, usualFace } from './notedirs.js';
 import { iconList, keepFaces, pickFace, readFaces, setFace } from '../../core/faces.js';
 import { homeFolder } from '../../core/folders.js';
-import { dirAt, dirOf, fold, join, nameOf } from '../../core/disk.js';
+import { dirOf, fold, join, nameOf } from '../../core/disk.js';
 import { enter } from '../../core/frame.js';
 import { grip } from '../../core/grip.js';
 import { GUIDE_DIR } from '../../core/guide.js';
 import { visit } from '../../core/full.js';
+import { linkRow } from '../../core/linkrow.js';
 import { noteLink } from '../../core/obsidian.js';
 import { mod, named } from '../../core/shortcuts.js';
 import { cards } from './library.js';
@@ -93,7 +94,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   const on = () => !page.hidden;
   // A name that is in use is not an error of the app.
   const trouble = e => e.plain ? toast(e.message) : report(e);
-  const book = initNotebook({ folder, changed: () => { if (on()) { draw(); if (cur) below(); } } });
+  const book = initNotebook({ folder, changed: news => { if (on()) { draw(); if (cur) below(); if (news) reading(); } } });
 
   /* A text that is not in the file yet. It stays in this browser until the file has it. */
   const KEY = () => `libraryNotes-${vault.data.id}`;
@@ -108,6 +109,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   // Gives true when the file has the text.
   async function put() {
     const c = cur;
+    // During a move, the note has no correct path.
+    await c?.moving;
     if (!c?.dirty) return true;
     if (c.clash) { stash(); return false; }
     const text = area.value;
@@ -236,6 +239,8 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     const got = target ? book.resolve(target, cur.path) : { note: { path: cur.path } };
     if (isDay(target, got)) return review(nameOf(target));
     if (got?.book) return openBook(got.book.path);
+    // All other files open in Folders, with their preview.
+    if (got?.file) return void flush().then(() => { sessionStorage.folderGo = got.file; visit('../#folders'); });
     if (got) return open(got.note.path, { read: page.dataset.mode === 'read' }).then(() => part && jump(part.slice(1))).catch(trouble);
     const name = nameOf(target);
     menu(at, { label: target, options: [{ value: 'new', icon: 'file-plus', name: 'Create this note', hint: `“${clean(name)}”` }, { value: 'open', icon: 'external-link', name: 'Look in Obsidian', hint: 'It can be in a different folder' }], onPick: v => v === 'new' ? add(name).catch(trouble) : obsidian(target) });
@@ -253,8 +258,9 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     link(target, part) {
       const a = el('button', 'to-note'), got = target ? book.resolve(target, cur.path) : { note: cur };
       if (isDay(target, got)) { a.prepend(sign('clock')); a.title = 'Open this day'; }
-      else if (!got) { a.classList.add('missing'); a.title = 'This note is not in Notes'; }
+      else if (!got) { a.classList.add('missing'); a.title = 'This file is not in the home folder'; }
       if (got?.book) a.prepend(sign('book-text'));
+      if (got?.file) { a.prepend(sign('file')); a.title = got.file.split('/').join(' › '); }
       a.onclick = () => follow(target, part, a);
       return a;
     },
@@ -284,29 +290,16 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   $('#note-print').onclick = () => paper().catch(trouble);
   addEventListener('keydown', e => { if (mod(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p' && on() && cur && !document.querySelector('dialog[open]')) { e.preventDefault(); paper().catch(trouble); } });
   const jump = head => { const key = fold(head).trim(), h = [...(view.hidden ? area.querySelectorAll('.h') : view.querySelectorAll('[data-level]'))].find(h => fold(h.textContent).replace(/^\s*#+\s+/, '').trim() === key); h?.scrollIntoView({ block: 'start' }); };
-  // The notes that link to this one, as short links in one line. “more” shows all of them.
-  const FEW = 4;
-  let wide = '';
-  function below(focus = false) {
-    const list = book.back(cur.path), box = $('#note-back'), all = wide === cur.path || list.length <= FEW + 1;
-    box.hidden = !list.length;
-    box.classList.toggle('all', all);
-    box.replaceChildren(el('span', '', count(list.length, 'note links here:', 'notes link here:')), ...(all ? list : list.slice(0, FEW)).map(n => { const b = el('button', '', n.title); b.onclick = () => open(n.path).catch(trouble); return b; }));
-    if (list.length <= FEW + 1) return;
-    const more = el('button', 'more', all ? 'Show less' : `${list.length - FEW} more`);
-    more.setAttribute('aria-expanded', all);
-    more.onclick = () => { wide = all ? '' : cur.path; below(true); };
-    // In the full list, the button is at the start, so it always shows.
-    if (all) box.firstChild.after(more); else box.append(more);
-    if (focus) more.focus();
-  }
+  // The notes that link to this one.
+  function below() { const list = book.back(cur.path); linkRow($('#note-back'), cur.path, count(list.length, 'note links here:', 'notes link here:'), list.map(n => ({ name: n.title, open: () => open(n.path).catch(trouble) }))); }
   function changed() { if (!cur) return; cur.dirty = true; later(); }
+  // Nothing reads or saves the open note while it moves.
+  function during(c, work) { toast.hide(); const job = work(); if (c) { c.moving = job.catch(() => {}); c.moving.then(() => { c.moving = null; }); } return job; }
   async function rename(to) {
     const c = cur;
     if (to === c.path) return;
     if (!await keeps(c.path, dirOf(to) === c.dir ? 'Rename' : 'Move') || !await flush()) return void (title.value = titleOf(c.path));
-    const got = await book.rename(c.path, to);
-    Object.assign(c, { path: got.path, dir: dirOf(got.path) });
+    const got = await during(c, async () => { const got = await book.rename(c.path, to); Object.assign(c, { path: got.path, dir: dirOf(got.path) }); return got; });
     // The note can have a link to itself.
     await outside();
     draw();
@@ -322,9 +315,9 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   // A change from a different app shows here when the person has no text that is not saved.
   async function outside() {
     const c = cur;
-    if (!c || c.dirty) return;
+    if (!c || c.dirty || c.moving) return;
     const raw = await book.read(c.path), text = raw?.replace(/\r\n/g, '\n');
-    if (cur !== c || c.dirty) return;
+    if (cur !== c || c.dirty || c.moving) return;
     if (raw == null) { toast('A different app moved this note.'); cur = null; return close(); }
     if (text === area.value) return;
     const { selectionStart: s, scrollTop: y } = area;
@@ -360,15 +353,16 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   popup.popover = 'manual';
   popup.id = 'note-links';
   popup.role = 'listbox';
-  popup.setAttribute('aria-label', 'Notes and books');
+  popup.setAttribute('aria-label', 'Notes, books, and files');
   document.body.append(popup);
   let hits = [];
   function suggest() {
     const m = document.activeElement === area && !area.parentElement.hidden && area.selectionStart === area.selectionEnd && /\[\[([^[\]\n|#]*)$/.exec(area.value.slice(Math.max(0, area.selectionStart - 200), area.selectionStart));
     if (!m) { hits = []; if (popup.matches(':popover-open')) popup.hidePopover(); area.removeAttribute('aria-activedescendant'); return; }
-    const key = fold(m[1].trim()), order = t => fold(t).startsWith(key) ? 0 : 1;
-    hits = [...book.all().filter(n => n.path !== cur.path).map(n => ({ name: n.title, hint: n.dir || 'Note', sign: 'file-text', text: book.nameFor(n.path) })), ...folder.files().map(f => ({ name: f.title, hint: f.author || 'Book', sign: 'book-text', link: book.bookLink(f.path, f.title) }))]
-      .filter(h => fold(h.name).includes(key)).sort((a, b) => order(a.name) - order(b.name)).slice(0, 8);
+    // A name that starts with the letters comes first. Notes come before books, and books before other files.
+    const key = fold(m[1].trim()), order = h => (fold(h.name).startsWith(key) ? 0 : 3) + (h.sign === 'file-text' ? 0 : h.sign === 'book-text' ? 1 : 2), deep = key.includes('/');
+    hits = [...book.all().filter(n => n.path !== cur.path).map(n => ({ name: n.title, hint: n.dir || 'Note', sign: 'file-text', text: book.nameFor(n.path) })), ...folder.files().map(f => ({ name: f.title, hint: f.author || 'Book', sign: 'book-text', link: book.bookLink(f.path, f.title) })), ...key ? book.files().map(p => ({ name: nameOf(p), hint: dirOf(p).split('/').join(' › '), sign: 'file', path: p })) : []]
+      .filter(h => fold(deep && h.path || h.name).includes(key)).sort((a, b) => order(a) - order(b)).slice(0, 8);
     if (!hits.length) { if (popup.matches(':popover-open')) popup.hidePopover(); return; }
     popup.replaceChildren(...hits.map((h, i) => {
       const b = el('button'), words = el('span');
@@ -393,7 +387,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   function choose(i) { popup.now = (i + hits.length) % hits.length; options().forEach((b, k) => b.setAttribute('aria-selected', k === popup.now)); options()[popup.now].scrollIntoView({ block: 'nearest' }); area.setAttribute('aria-activedescendant', `note-link-${popup.now}`); }
   function pick(i, typed) {
     const h = hits[i], s = area.selectionStart, tail = area.value.slice(s, s + 2) === ']]' ? 2 : 0;
-    type(area, s - typed - 2, s + tail, h.link || `[[${h.text}]]`);
+    type(area, s - typed - 2, s + tail, h.link || h.path && book.linkTo(h.path) || `[[${h.text}]]`);
     suggest();
   }
   area.addEventListener('keydown', e => {
@@ -583,8 +577,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     if (!await flush()) return;
     // The icon goes first, so the folder always shows it.
     faces = await keepFaces(await homeFolder(), [{ path: book.full(d), at: book.full(join(dirOf(d), name)) }]);
-    const to = await book.renameDir(d, name), now = p => p === d || p.startsWith(`${d}/`) ? to + p.slice(d.length) : p;
-    if (cur) { const path = now(cur.path); if (path !== cur.path) Object.assign(cur, { path, dir: dirOf(path) }); }
+    const c = cur, { to, now } = await during(c, async () => { const to = await book.renameDir(d, name), now = p => p === d || p.startsWith(`${d}/`) ? to + p.slice(d.length) : p; if (c) { const path = now(c.path); Object.assign(c, { path, dir: dirOf(path) }); } return { to, now }; });
     const was = [...shut];
     shut.clear();
     was.forEach(p => shut.add(now(p)));
@@ -601,6 +594,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
       cur = null;
       close();
     }
+    toast.hide();
     const { count: notes, undo } = await book.archiveDir(d);
     toast(`“${nameOf(d)}” is in the Archive${notes ? `, with ${count(notes, 'note')}` : ''}.`, { label: 'Undo', run: () => undo().catch(trouble) });
   }
@@ -636,6 +630,13 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     });
     return [...under, ...list.filter(n => n.dir === base).map(noteRow)];
   }
+  // The notes of the person come first. After them come the folders that the app makes: the Journal, the recipes, the guide, and the highlights.
+  const ours = path => FIXED.includes(path.split('/')[0]);
+  function groups(list, dirs, found) {
+    const rows = mine => { const pick = p => ours(p) !== mine, some = list.filter(n => pick(n.path)); return q ? some.map(noteRow) : level('', some, dirs.filter(pick)); };
+    const parts = [['Your notes', rows(true)], ['From Chez Moi', [...rows(false), ...bookRows(found)]]].filter(([, r]) => r.length);
+    return parts.flatMap(([name, r]) => { const li = el('li', 'group', name); li.dataset.path = `//${name}`; return [li, ...r]; });
+  }
   function draw() {
     if (!on()) return;
     const all = book.all(), dirs = book.dirs(), words = wordsOf(q), list = (q ? all.filter(n => has(n, words)) : [...all]).sort((a, b) => natural(a.title, b.title));
@@ -643,7 +644,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     const face = JSON.stringify([list.map(n => [n.path, n.title]), found.map(m => [m.id, m.title]), !q && dirs, [...shut], !!q, faces]);
     if (face !== drawn) {
       drawn = face;
-      flip($('#note-list'), 'path', () => $('#note-list').replaceChildren(...q ? list.map(noteRow) : level('', list, dirs), ...bookRows(found)));
+      flip($('#note-list'), 'path', () => $('#note-list').replaceChildren(...groups(list, dirs, found)));
     }
     for (const li of $$('#note-list :is([data-note],[data-marks])')) li.firstChild.setAttribute('aria-current', li.dataset.note ? li.dataset.note === cur?.path : li.dataset.marks === from);
     const m = from && (found.find(m => m.id === from) || marked.find(m => m.id === from));
@@ -684,6 +685,9 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
   async function archive(path = cur.path) {
     const mine = cur?.path === path;
     if (!await keeps(path, 'Archive') || mine && !await flush()) return;
+    if (mine) ({ path } = cur);
+    // An Undo of the change before must not stay on the page during this one.
+    toast.hide();
     const undo = await book.archive(path);
     if (mine) { cur = null; close(); }
     toast(`“${titleOf(path)}” is in the Archive.`, { label: 'Undo', run: () => undo().then(p => mine ? open(p) : draw()).catch(trouble) });
@@ -756,20 +760,21 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     draw();
     loadMarks().catch(console.warn);
     listen().catch(console.warn);
-    if (first) { enter($('#note-side'), $('#note-main')); await refresh(); }
+    if (first) { enter($('#note-side'), $('#note-main')); await refresh(true); }
   }
-  const refresh = async () => { loadFaces().catch(console.warn); try { await book.refresh(); await outside(); } catch (e) { trouble(e); } };
+  // all: also looks for new files in the full home folder, because a note can link to each of them.
+  const refresh = async all => { loadFaces().catch(console.warn); try { await book.refresh(); if (all) book.survey().catch(console.warn); await outside(); } catch (e) { trouble(e); } };
   // The browser reports a change of a different app. A browser without this function looks again after some seconds.
   let live = null, watched = null;
-  const again = () => { if (on() && page.offsetParent) refresh(); };
+  const again = all => { if (on() && page.offsetParent) refresh(all); };
   async function listen() {
-    const root = await folder.access() === 'granted' && await dirAt(await homeFolder(), book.full('')).catch(() => null);
+    const root = await folder.access() === 'granted' && await homeFolder();
     if (!root || await watched?.isSameEntry(root)) return;
     watched = root;
-    live = await watch(root, { near: again });
+    live = await watch(root, { near: () => again(), far: () => again(true) });
   }
   setInterval(() => { if (!document.hidden && !live?.()) again(); }, LOOK);
-  addEventListener('focus', () => { if (on()) refresh(); });
+  addEventListener('focus', () => { if (on()) refresh(true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { stash(); flush(); } });
   addEventListener('pagehide', () => { stash(); flush(); });
   return {

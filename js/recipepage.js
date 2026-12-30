@@ -1,9 +1,10 @@
 // The page Recipes: the list of the names at the left, and one open recipe at the right. The app saves each change itself.
-import { icon, menu, toast } from '../lib/shared-ui/js/index.js';
+import { icon, toast } from '../lib/shared-ui/js/index.js';
 import { label, sees } from '../core/ai.js';
 import { fileAt, fold, join, nameOf, stemOf } from '../core/disk.js';
 import { $, $$, count, el } from '../core/dom.js';
 import { visit } from '../core/full.js';
+import { linkIndex } from '../core/links.js';
 import { grip } from '../core/grip.js';
 import { noteLink } from '../core/obsidian.js';
 import { wording } from '../core/streak.js';
@@ -13,7 +14,7 @@ import { image, toggle } from '../library/js/markdown.js';
 import { ai } from './ai.js';
 import { kcal, rangeOf } from './days.js';
 import { RECIPES } from '../core/written.js';
-import { home } from './home.js';
+import { allPaths, home, inNotes } from './home.js';
 import { clean } from './naming.js';
 import { analyse, macros, permitFood } from './nutrition.js';
 import { addRecipe, dropRecipe, eaten, folder, hasRecipes, parse, perServing, recipes, renameRecipe, saveRecipe, spare, web, wholeFrom, wholeOf } from './recipes.js';
@@ -21,7 +22,7 @@ const WAIT = 700, LAST = 'chezMoiRecipe', WIDTH = 'chezMoiRecipeList', DRAFT = '
 const short = wording({ month: 'short', day: 'numeric' });
 
 const text = $('#recipe-text'), title = $('#recipe-name'), box = $('#recipes-in');
-let cur = null, timer, saving = Promise.resolve(), job = null, pics = [], words = '', eat = async () => {}, shown = false;
+let cur = null, timer, saving = Promise.resolve(), job = null, pics = [], words = '', eat = async () => {}, toFile = () => {}, shown = false;
 
 /* Saving */
 // The text that shows, and the numbers, as one recipe.
@@ -156,6 +157,7 @@ function facts() {
   portions.down.disabled = n <= 1;
   portions.up.disabled = n >= MOST;
   drawLinks();
+  $('#recipe-obsidian').hidden = !noteLink(cur.path);
   $('#recipe-energy').textContent = job ? `${label(m)} estimates the recipe…` : known ? `${kcal([one.low, one.high, one.best ?? undefined])}${range ? `, probably ${range}` : ''}${stale ? '. The text changed after this estimate.' : ''}` : m ? 'No estimate. Write the ingredients with their amounts first.' : 'Select an AI in Settings for an estimate.';
   $('#recipe-macros').replaceChildren(...one.n && !job ? [macros(one.n)] : []);
   $('#recipe-eaten').textContent = times.n ? `Eaten ${count(times.n, 'time')}, last on ${short(times.last)}` : 'Not eaten yet';
@@ -194,9 +196,10 @@ liveEditor(text, {
   },
   follow({ url, target }) {
     if (url) { if (web(url)) window.open(url, '_blank', 'noopener'); return; }
-    const r = target && noteOf(target);
+    const r = target && noteOf(target), path = target && !r && linkIndex([allPaths()], home.dirs).resolve(target, folder());
     if (r) return void open(r).catch(trouble);
-    if (target) toast(`“${target}” is not a recipe. Open this recipe in Notes to follow the link.`);
+    if (path) return void (inNotes(path) && /\.md$/i.test(path) ? toNotes(path) : flush().then(() => toFile(path))).catch(trouble);
+    if (target) toast(`“${target}” is not in the home folder.`);
   },
   check(n) { text.change(toggle(text.value, n)); },
 });
@@ -244,30 +247,21 @@ const drop = once(async () => {
   if (cur === c) { cur = null; close(); }
   toast(`“${c.name}” is in 99 Archive › Notes › Recipes.`, { label: 'Undo', run: once(async () => open(await undo())) });
 });
-$('#recipe-more').onclick = e => {
-  const link = noteLink(cur.path);
-  menu(e.currentTarget, {
-    label: 'More',
-    options: [{ value: 'notes', icon: 'notebook-pen', name: 'Open in Notes' }, ...link ? [{ value: 'obsidian', icon: 'external-link', name: 'Open in Obsidian' }] : [], { value: 'drop', icon: 'archive', name: 'Move to the Archive' }],
-    onPick: async v => {
-      if (v === 'drop') return drop();
-      await flush();
-      if (v === 'obsidian') return void (location.href = link);
-      sessionStorage.libraryGo = JSON.stringify({ open: cur.path.slice(home.dirs.notes.length + 1) });
-      visit('library/#notes');
-    },
-  });
-};
+// The notes and the files open on other pages, so the recipe is saved first.
+const toNotes = async path => { await flush(); sessionStorage.libraryGo = JSON.stringify({ open: path.slice(home.dirs.notes.length + 1) }); visit('library/#notes'); };
+$('#recipe-drop').onclick = drop;
+$('#recipe-notes').onclick = () => toNotes(cur.path).catch(trouble);
+$('#recipe-obsidian').onclick = async () => { await flush(); location.href = noteLink(cur.path); };
 
 /* The list */
-const find = $('#recipe-find');
 box.querySelector('#recipe-side').after(grip({
   part: $('#recipe-side'), box, label: 'Width of the list of recipes', least: 160, most: 480, width: +localStorage[WIDTH] || 240,
   put(w, keep) { $('#recipe-side').style.setProperty('--wide', `${w}px`); if (keep) localStorage[WIDTH] = w; },
   names: () => $$('#recipe-list button'),
 }));
 const mark = () => $$('#recipe-list button').forEach(b => b.setAttribute('aria-current', b.dataset.recipe === cur?.path));
-find.oninput = () => { words = fold(find.value.trim()); draw(); };
+// The search box at the top of the page.
+export const findRecipes = text => { words = fold(text.trim()); draw(); };
 $('#recipe-list').onkeydown = e => {
   const all = $$('#recipe-list button'), to = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (!to || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -284,7 +278,6 @@ function draw() {
   if (!on) return;
   const have = hasRecipes(), list = recipes(), hits = list.filter(r => words.split(/\s+/).every(w => fold(`${r.name} ${r.body}`).includes(w))), face = JSON.stringify([have, hits.map(r => r.path)]);
   $('#recipe-new').hidden = !have;
-  find.hidden = !have || list.length < 2;
   box.hidden = !have || !list.length;
   $('#recipe-none').replaceChildren(...!have ? [needsHome('Your recipes show here.', () => { location.hash = ''; })] : list.length ? [] : [vacant('You have no recipes yet', 'Select New recipe, or link a meal in Food to a new recipe.')]);
   if (face !== drawn) {
@@ -312,6 +305,8 @@ export function openRecipe(r) {
 }
 // add(recipe) puts one serving in today.
 export function startRecipes(add) { eat = add; }
+// show(path) opens a file in Folders.
+export function onFile(show) { toFile = show; }
 // Runs after the first scan of the home folder.
 let first = true;
 export async function readyRecipes() {
