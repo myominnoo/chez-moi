@@ -181,7 +181,7 @@ Long parts of the settings use collapsible panels (`.folds` in shared-ui). Only 
 
 ## Shortcuts
 
-The function `common` in `core/shortcuts.js` does the shortcuts that are the same on all pages. The keys 1, 2, 3, and 4 open Home, Folders, the Library, and Notes. The other keys are for an open book.
+The function `common` in `core/shortcuts.js` does the shortcuts that are the same on all pages. The keys 1 to 5 open Home, Folders, the Library, Notes, and Recipes. The other keys are for an open book.
 
 ## The Library page
 
@@ -214,8 +214,8 @@ The usual catalog is in `core/catalog.js`, and the usual rules for names are in 
    - The old words stay if the title invents a number, or loses a word with a capital letter.
 5. Notes, and files that notes link to, keep their names.
 6. A book gets the name “Author - Title” and a Dewey subject, as in the Library (`js/bookname.js`). The subject comes from the AI, or from Open Library, which gets only the title. The app does not send the title of a PDF that possibly is not a book. The Library moves the approved book (`fileBooks` in `js/home.js`), so its notes and its reading place move with it, and its history is in Organise. The AI reads the first pages, and the app uses only a title and an author that the text has. If there is none, the old name stays.
-6. When a clear word in the name does not agree with the AI, the app does not select the file.
-7. AI never puts a file in Archive. Only the user does that.
+7. When a clear word in the name does not agree with the AI, the app does not select the file.
+8. AI never puts a file in Archive. Only the user does that.
 
 A person can change the name of a folder. The number stays, and the AI uses the new name.
 

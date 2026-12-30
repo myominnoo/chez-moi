@@ -54,7 +54,7 @@ async function helpers() {
   return Promise.all((ai.agents || []).filter(a => a.state === 'ready').map(async a => {
     const base = `${bridge.url}/api/ai/${a.id}/v1`,
       server = `${a.name} (${a.plan})`,
-      r = await fetch(base + '/models');
+      r = await fetch(base + '/models', { signal: AbortSignal.timeout(20000) });
     return { server, list: (await r.json()).data.map(m => ({ ...m, server, base, agent: a.name, ready: true })) };
   }));
 }

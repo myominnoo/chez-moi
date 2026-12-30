@@ -1,6 +1,7 @@
 // Prints a note, or saves it as a PDF, on a page with the name and the colors of Chez Moi.
 // The browser makes the PDF: in its print window, a person selects "Save as PDF". The page is always light, so it needs less ink.
 import { el } from '../../core/dom.js';
+const MOST = 4000;
 let sheet, name = '';
 const clear = () => { sheet?.remove(); sheet = null; document.documentElement.classList.remove('prints'); if (name) document.title = name; name = ''; };
 addEventListener('afterprint', clear);
@@ -26,7 +27,8 @@ export async function printNote({ title, place, changed, parts }) {
   document.body.append(sheet);
   // A link to a web page shows its address, because nobody can click on paper. A PDF keeps the link.
   for (const a of sheet.querySelectorAll('a[href^=http]')) if (a.textContent.trim() !== a.href) a.dataset.url = a.href.replace(/^https?:\/\/(www\.)?|\/$/g, '');
-  await Promise.all([document.fonts.ready, ...[...sheet.querySelectorAll('img')].map(i => i.decode().catch(() => {}))]);
+  // A picture that does not load must not stop the print.
+  await Promise.race([Promise.all([document.fonts.ready, ...[...sheet.querySelectorAll('img')].map(i => i.decode().catch(() => {}))]), new Promise(r => setTimeout(r, MOST))]);
   // The PDF gets the title of the note as its name.
   name = document.title;
   document.title = title;

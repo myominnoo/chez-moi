@@ -17,17 +17,18 @@ async function refused() {
   return false;
 }
 
-export async function call(path, body) {
+// most: the longest time in milliseconds. Without it, a request can wait for the person, for example to select a folder.
+export async function call(path, body, most) {
   const r = await fetch(
     bridge.url + path,
-    body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}
+    { ...body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, ...most && { signal: AbortSignal.timeout(most) } }
   );
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.error || `Bridge error ${r.status}`);
   return r.json();
 }
 export async function connect() {
   try {
-    const h = await call('/api/hello');
+    const h = await call('/api/hello', null, 8000);
     if (h.app !== 'chez-moi-bridge') throw 0;
     bridge.on = true;
     bridge.blocked = false;
