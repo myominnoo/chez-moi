@@ -8,8 +8,23 @@ import { clean, DATES, USUAL as NAMES } from './naming.js';
 export const FILE = 'Folder standard.md';
 // The most levels, with "02 Areas" as the first one.
 export const LEVELS = 6;
-// The fingerprint of the text that version 0.21.0 wrote. The app replaces the file only if the person did not change it.
-export const BEFORE = 'c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237';
+// The fingerprints of the texts that versions 0.21.0 and 0.22.0 wrote. The app replaces the file only if the person did not change it.
+export const BEFORE = ['c5d552978a9bd7ad705d15385b79abb4ad1f8d93ac7e377cf062a0e06b5d0237', '886ece2843872412a78643ca365500a255acbb10c24148d1c7f4036a8c999d0b'];
+// How each AI selects a folder. A file without the part "Sorting" gets these rules. last: the folders that are only for files without a specific subject.
+const SORTING = {
+  rules: [
+    'Find the facts first: the organization, the subject or item, the event, the type of document, and the date.',
+    'Select the folder by what the file is about. The type of document goes in the file name. For example, an invoice from a dentist goes with the dentist, not with other invoices.',
+    'The most specific subject is the best one. Use a general folder, such as Receipts, only for a file that has no specific subject.',
+    'Keep related files together: files about the same organization, item, event, or case go in one folder.',
+    'If related files are already in a folder, use that folder.',
+    'Go to the last level that the facts support. Do not stop at a general level.',
+    'If a necessary fact is missing, or if two folders fit equally, ask. Do not guess.',
+    'Do not add a level that the standard does not have.',
+  ],
+  last: ['22 Money / Bills', '22 Money / Receipts', '21 Health / Test results', '21 Health / Prescriptions', '31 Articles'],
+};
+export const MEMORY = 'Remembered folders';
 // The text of each subject comes from the catalog.
 export const PRESET = `# Folder standard
 
@@ -36,6 +51,16 @@ Rules:
 2. If a name or a year is not known, the path stops before it. There is no folder with the name Other.
 3. A folder that is already there is used again.
 4. The owner is in the path only when you ask for it. Write \`owner: Name\` in the description. The owner comes after the type, for example Passport / Name.
+
+## Sorting
+
+Each AI gets these rules when it selects a folder:
+
+${SORTING.rules.map((r, i) => `${i + 1}. ${r}`).join('\n')}
+
+These folders are only for files that have no specific subject:
+
+- Use last: ${SORTING.last.join(', ')}
 
 ## File names
 
@@ -154,10 +179,14 @@ You can change the values and the rules:
 
 ### 39 Ideas
 - {Topic}
+
+## ${MEMORY}
+
+When you change a suggestion, the app writes the name and your folder here. It uses that folder for the next related file. You can change or remove a line.
 `.replace(/^### (\d\d) .+$/gm, (line, code) => `${line}\n${USUAL.find(c => c.code === code).about}\n`);
 
 // "22 Money" and "Money" are equal, but "2025" and "2026" are not.
-const same = (a, b) => fold(a) === fold(b) || !!plain(fold(a)) && plain(fold(a)) === plain(fold(b));
+export const same = (a, b) => fold(a) === fold(b) || !!plain(fold(a)) && plain(fold(a)) === plain(fold(b));
 // One line, as a list of { text }, { year }, { list: [names] }, and { slot }.
 const read1 = line => line.split('/').map(t => {
   const t1 = t.trim(), inside = /^\{(.+)\}$/.exec(t1)?.[1].trim();
@@ -168,14 +197,15 @@ const read1 = line => line.split('/').map(t => {
 const VALUES = { form: 'form', date: 'date', 'most words': 'words', 'most letters': 'letters' };
 // Gives { projects: { '': [lines] }, areas: { '22 Money': [lines] }, …, catalog: [{ part, dir, about }], names: { form, date, words, letters, rules } }.
 export function readStandard(text) {
-  const out = { catalog: [], names: { rules: [] } };
-  let part = null, name = '', code = false, files = false, now = null;
+  const out = { catalog: [], names: { rules: [] }, sorting: { rules: [], last: null }, known: [] };
+  let part = null, name = '', code = false, files = false, now = null, head = '';
   for (const line of String(text).split(/\r?\n/)) {
     if (/^\s*```/.test(line)) code = !code;
     if (code) continue;
     const h = /^(#{1,3})\s+(.+?)\s*$/.exec(line), item = /^\s*(?:[-*+]|(\d+)[.)])\s+(.+?)\s*$/.exec(line);
     if (h && h[1] !== '###') {
-      files = plain(h[2]) === 'file names';
+      head = plain(h[2]);
+      files = head === 'file names';
       part = PARTS.find(p => p.id !== 'library' && p.id !== 'archive' && p.name.toLowerCase() === plain(h[2]))?.id;
       name = '';
       now = null;
@@ -188,6 +218,13 @@ export function readStandard(text) {
       const v = /^([\p{L} ]+):\s*(.+)$/u.exec(item[2]), key = !item[1] && VALUES[v?.[1].trim().toLowerCase()];
       if (key) out.names[key] = v[2].replace(/`/g, '').trim();
       else out.names.rules.push(item[2]);
+    } else if (item && head === 'sorting') {
+      const last = /^use last:\s*(.*)$/i.exec(item[2]);
+      if (last) out.sorting.last = last[1].split(',').map(s => s.trim()).filter(Boolean);
+      else if (item[1]) out.sorting.rules.push(item[2].slice(0, 300));
+    } else if (item && head === MEMORY.toLowerCase()) {
+      const at = item[2].lastIndexOf('='), to = at < 0 ? [] : item[2].slice(at + 1).split('/').map(n => clean(n, 60)).filter(Boolean), key = item[2].slice(0, at).trim();
+      if (at > 0 && key && to.length > 1) out.known.push({ name: key, path: to.slice(0, LEVELS - 1).join('/') });
     } else if (item && !item[1] && part && (name || part === 'projects')) {
       const p = read1(item[2]);
       if (p.length) (out[part][name] ??= []).push(p);
@@ -195,8 +232,15 @@ export function readStandard(text) {
   }
   // A file from before 0.22.0 has no text for the subjects.
   for (const c of out.catalog) c.about ||= USUAL.find(u => u.part === c.part && dirName(u) === c.dir)?.about || '';
+  if (!out.sorting.rules.length) out.sorting.rules = SORTING.rules;
+  out.sorting.rules = out.sorting.rules.slice(0, 15);
+  out.sorting.last ??= SORTING.last;
   return out;
 }
+// The rules for the AI.
+export const sorting = standard => (standard?.sorting?.rules || SORTING.rules).map(r => `- ${r}`).join('\n');
+// True for a line that is only for files without a specific subject.
+export const isLast = (standard, sub, line) => (standard?.sorting?.last || SORTING.last).some(t => { const [s, ...rest] = t.split('/').map(n => n.trim()); return same(s, sub) && fold(rest.join('/')) === fold(line.filter(p => p.text).map(p => p.text).join('/')); });
 
 // The lines for one folder of the second level. A folder that the file does not have gets the folders that are in it now.
 export function linesFor(standard, part, sub, inside = []) {
@@ -209,7 +253,7 @@ export function linesFor(standard, part, sub, inside = []) {
 export const keyOf = line => { const n = line.findIndex(p => !p.text), fixed = line.slice(0, n < 0 ? undefined : n); return fixed.length ? fixed.map(p => p.text).join(' / ') : line.map(p => p.slot || p.list?.join(', ') || 'Year').join(' / '); };
 export const asked = line => line.filter(p => p.slot || p.list);
 
-const words = text => fold(String(text ?? '')).match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+export const words = text => fold(String(text ?? '')).match(/[\p{L}\p{M}\p{N}]+/gu) || [];
 const EMPTY = /^(unknown|none|other|others|misc|miscellaneous|general|n\/?a|not known|unclear|null|undefined)$/i;
 // The owner that the person asks for: "owner: Ann Lee", or "owner Ann Lee". Gives '' without a request.
 export function ownerIn(about) {
@@ -220,45 +264,71 @@ export function ownerIn(about) {
 export const withoutOwner = about => { const o = ownerIn(about); return o ? about.replace(/[,;.\s]*\bowner\b(?:\s*[:=]|\s+is)?\s*/i, ' ').replace(o, '').replace(/\s+([,;.])/g, '$1').trim() : about; };
 const yearIn = text => /(?<!\d)(?:19|20)\d\d(?=(?:(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))?(?!\d))/.exec(String(text ?? ''))?.[0];
 
-// Makes the path below one subject. got: { names: [], year } from the AI. inside: the folders that are in the subject now.
-// The app uses a name only if the file, its text, or the description has it, so the AI cannot make up a folder.
+// True if the text of the file has all the words of the name. A name that is only numbers or a file name says nothing.
+export const textOf = file => `${file.name} ${file.about || ''} ${file.start || ''}`;
+export function proven(name, file) {
+  const mine = words(name), have = new Set(words(textOf(file)));
+  return !!mine.length && !EMPTY.test(name) && mine.every(w => have.has(w)) && mine.some(w => /\p{L}{2}/u.test(w)) && fold(name) !== fold(file.name) && !(mine.length < 3 && mine.some(w => /\d{4,}/.test(w)));
+}
+// "Hotels" fits "hotel", and "Main dishes" fits "main dish".
+const near = (a, b) => { const least = Math.min(a.length, b.length), more = Math.abs(a.length - b.length); return a === b || (a.startsWith(b) || b.startsWith(a)) && (least > 2 && more < 2 || least > 3 && more < 3); };
+export const mentions = (name, list) => { const w = words(name); return !!w.length && w.every(x => list.some(y => near(x, y))); };
+const ORGANIZATION = /compan|bank|clinic|school|organi[sz]ation|business|service|employer|client|customer|store|shop/i;
+
+// The year of a file. The year from the AI must be in the text. One year in all of the text is correct also when the AI did not see it.
+export function yearOf(file, year) {
+  const said = yearIn(year), text = textOf(file), all = new Set(text.match(/(?<!\d)(?:19|20)\d\d(?!\d)/g));
+  return yearIn(file.name) || yearIn(file.about) || (said && text.includes(said) ? said : '') || (all.size === 1 ? [...all][0] : '');
+}
+
+// Makes the path below one subject. got: { names: [], year, who, thing, answers, known } from the AI. who, thing, and known (a year) are facts that the app examined before. inside: the folders that are in the subject now.
+// answers: the names that the person gave, by their place in the line. The app uses another name only if the file, its text, or the
+// description has it, so the AI cannot make up a folder. Gives { path, fresh, ask }. ask: the place in the line where the path stopped too early.
 export function pathFor(line, got, file, inside = []) {
-  const out = [], fresh = [], text = `${file.name} ${file.about || ''} ${file.start || ''}`, have = new Set(words(text)), names = [...Array.isArray(got.names) ? got.names : []];
+  const out = [], fresh = [], text = textOf(file), have = new Set(words(text)), names = [...Array.isArray(got.names) ? got.names : []];
   const there = () => { const at = out.join('/'), n = out.length; return inside.filter(p => p.split('/').length === n + 1 && (!n || fold(p).startsWith(`${fold(at)}/`))).map(p => p.split('/')[n]); };
   const put = name => { const old = there().find(n => same(n, name)); out.push(old || name); if (!old) fresh.push(name); };
   const owner = ownerIn(file.about || '');
-  let waits = !!owner;
+  let waits = !!owner, ask = -1, named = false;
   const own = () => { if (waits) { waits = false; put(owner); } };
-  for (const p of line) {
+  // "TD Canada Trust" goes into the folder "TD" that is already there.
+  const old = said => { const mine = words(said); return mine.length ? there().find(n => { const w = words(n); return w.length && (w.every(x => mine.includes(x)) || mine.every(x => w.includes(x))) && w.some(x => have.has(x)); }) : ''; };
+  for (const [i, p] of line.entries()) {
     if (!p.text) own();
     if (out.length >= LEVELS - 2) break;
     if (p.text) { put(p.text); continue; }
+    const told = clean(got.answers?.[i], 60);
     if (p.year) {
-      const said = yearIn(got.year), y = yearIn(file.name) || yearIn(file.about) || (said && yearIn(text) && text.includes(said) ? said : '');
-      if (!y) break;
+      const y = yearIn(told) || yearOf(file, got.year) || yearIn(got.known);
+      if (!y) { ask = named ? -1 : i; break; }
       put(y);
       continue;
     }
-    const said = clean(names.shift(), 60), mine = words(said);
     // A small model can write the word of the list, for example "Trip", as the name.
-    if (!mine.length || EMPTY.test(said) || p.slot && same(said, p.slot)) break;
+    let said = clean(names.shift(), 60);
+    if (EMPTY.test(said) || p.slot && same(said, p.slot)) said = '';
     if (p.list) {
-      const hit = p.list.find(n => same(n, said));
-      if (!hit) break;
+      const fit = p.list.filter(n => mentions(n, [...have])), hit = p.list.find(n => same(n, told)) || p.list.find(n => same(n, said)) || (fit.length === 1 ? fit[0] : '');
+      if (!hit) { ask = named ? -1 : i; break; }
       put(hit);
+      named = true;
       continue;
     }
-    // "TD Canada Trust" goes into the folder "TD" that is already there.
-    const old = there().find(n => { const w = words(n); return w.length && (w.every(x => mine.includes(x)) || mine.every(x => w.includes(x))) && w.some(x => have.has(x)); });
-    if (!old && !mine.every(w => have.has(w))) break;
-    put(old || said);
+    // If the AI gave no correct name for the place, the organization or the subject of the file can fill it.
+    const other = ORGANIZATION.test(p.slot) ? got.who : got.thing, name = told || [[said, false], [clean(other, 60), true]].map(([n, known]) => n && (old(n) || (known || proven(n, file) ? n : ''))).find(n => n && !out.some(o => same(o, n)));
+    if (!name) { ask = named ? -1 : i; break; }
+    put(name);
+    named = true;
   }
   own();
-  return { path: out.slice(0, LEVELS - 2).join('/'), fresh };
+  return { path: out.slice(0, LEVELS - 2).join('/'), fresh, ...ask >= 0 && { ask } };
 }
 
 /* The second question for the AI: the place in one subject */
-export const DETAIL = `You sort files into the folders of one subject. For each file, select one type from the list.
+export const DETAIL = standard => `You sort files into the folders of one subject. For each file, select one type from the list.
+
+Rules:
+${sorting(standard)}
 
 For each file, give:
 - "n": the number of the file.
@@ -279,11 +349,11 @@ Example answer:
 {"files":[{"n":1,"type":"Banks","names":["Nordic Bank"],"year":"2024"},{"n":2,"type":"Lease","names":["5 Hill Road"],"year":"2023"},{"n":3,"type":"Year / Trip / Tickets, Hotels, Plans","names":["Rome","Hotels"],"year":"2024"},{"n":4,"type":"Company / Product","names":["Canon","R6"],"year":""}]}
 
 Answer with only JSON in this form, with one object for each file.`;
-export function detail(subject, lines, files, inside) {
+export function detail(subject, lines, files, inside, last = () => false) {
   const list = lines.map(l => {
     const need = asked(l).map(p => p.slot || `one of ${p.list.join(', ')}`), at = keyOf(l).split(' / ').join('/'), first = l.findIndex(p => p.slot), base = l[0].text ? `${fold(at)}/` : '';
     const now = first >= 0 && first === l.findIndex(p => !p.text) ? [...new Set(inside.filter(p => fold(p).startsWith(base) && p.split('/').length === first + 1).map(p => p.split('/')[first]))].slice(0, 20) : [];
-    return `- ${keyOf(l)}${need.length ? ` (names: ${need.join('; ')})` : ''}${now.length ? ` (folders that are there: ${now.join(', ')})` : ''}`;
+    return `- ${keyOf(l)}${need.length ? ` (names: ${need.join('; ')})` : ''}${now.length ? ` (folders that are there: ${now.join(', ')})` : ''}${last(l) ? ' (only if no other type fits)' : ''}`;
   });
   const rows = files.map((f, i) => JSON.stringify({ n: i + 1, name: f.name, ...f.about && { about: f.about }, ...f.folder && { inside: f.inside?.slice(0, 10) }, ...f.start && { start: f.start } }));
   return `Subject: ${subject}\n\nTypes:\n${list.join('\n')}\n- None\n\nFiles:\n${rows.join('\n')}`;

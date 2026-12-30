@@ -85,6 +85,18 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 }
 #vault-steps li { margin: 8px 0; }
 .list li>a { margin-left: auto; }
+/* A question about one file, and the title of a group of related files */
+.where-to { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 6px; padding: 12px 14px; border-radius: 14px; background: var(--fill); }
+.where-to p { margin: 0; font-weight: 600; font-size: 14px; }
+.where-to .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.where-to .chip { min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--card); white-space: normal; text-align: left; }
+.where-to input { flex: 1 1 160px; min-width: 0; min-height: 36px; width: auto; }
+.bunch { display: flex; align-items: center; gap: 14px; padding: 14px 16px 10px; background: var(--fill); }
+.file+.bunch { border-top: .5px solid var(--line); }
+.bunch p { flex: 1; min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.bunch small { display: block; font-weight: 400; color: var(--soft); }
+.bunch .check { margin: 0; }
+.file.in { box-shadow: inset 3px 0 0 var(--fill); }
 .where { grid-column: 2; font-weight: 600; font-size: 14px; color: var(--accent); overflow-wrap: anywhere; }
 
 /* The columns of the Folders page. They fill the window, and each column scrolls. */

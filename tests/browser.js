@@ -112,6 +112,39 @@
       check('The AI goes down to level 6', got?.sub === '22 Money/Banks/Ann Lee/Nordic Bank/2024' && got.why.includes('New folder: Ann Lee, Nordic Bank') && !sent.includes('Ann Lee') && placed.includes('Subject: 22 Money') || got);
       sent = before;
     }
+    {
+      // The bridge has the same examples (tests/bridge.py).
+      const S = await import('/js/standard.js'), P = await import('/js/place.js'), std = S.readStandard(S.PRESET), wrong = [];
+      for (const t of await (await fetch('/tests/places.json')).json()) {
+        const line = [...S.linesFor(std, 'areas', t.subject)].find(l => S.keyOf(l) === t.type), got = S.pathFor(line, t, { name: 'x.pdf', about: `${t.names.join(' ')} ${t.year}` }, t.inside);
+        if (got.path !== t.path || got.ask >= 0 !== !!t.missing) wrong.push([t.path, got]);
+      }
+      check('The app and the bridge make the same paths', !wrong.length || wrong);
+      // The facts as an AI gives them. now: the folders that are there.
+      const place = (files, now = [], known = []) => {
+        const s = { ...std, known }, inside = (part, sub) => part === 'areas' ? sub ? now.filter(p => p.startsWith(`${sub}/`)).map(p => p.slice(sub.length + 1)) : now : [];
+        const rows = files.map(([name, about, subject, type, names, who = '', thing = '']) => { const file = { name, about }, lines = S.linesFor(s, 'areas', subject), last = l => S.isLast(s, subject, l), facts = { line: P.lineFor(lines.find(l => S.keyOf(l) === type), lines, file, last), names, who, thing, known: S.yearOf(file) }; return { file, plan: { part: 'areas', who, thing, ...P.settle(s, 'areas', subject, facts, file, inside('areas', subject)), facts } }; });
+        P.gather(s, rows, inside);
+        return rows.map(r => r.plan);
+      };
+      const clinic = 'Lake Eye Clinic', three = [['rx.pdf', `prescription from ${clinic} 2025`, '21 Health', 'Prescriptions', [], clinic], ['inv.pdf', `invoice from ${clinic} 2025`, '22 Money', 'Bills', [clinic], clinic], ['visit.pdf', `visit at ${clinic} 2024`, '21 Health', 'Doctors', [clinic], clinic]], got = place(three);
+      check('Related files go in one folder, and not in the folders for documents', got.map(p => p.sub).join('|') === [2025, 2025, 2024].map(y => `21 Health/Eyes/${clinic}/${y}`).join('|') && new Set(got.map(p => p.group)).size === 1 && got.every(p => !p.ask) || got);
+      const trip = place([['pass.pdf', 'boarding pass to Lisbon 2024', '28 Travel', 'Year / Trip / Tickets, Hotels, Plans', ['Lisbon', 'Tickets'], '', 'Lisbon'], ['h.pdf', 'hotel invoice for the Lisbon trip 2024', '22 Money', 'Bills', [''], '', 'Lisbon trip']]);
+      check('A bill of a trip goes with the trip', trip[1].sub === '28 Travel/2024/Lisbon/Hotels' || trip);
+      const there = place([['b.pdf', 'invoice from Birch Dental 2025', '22 Money', 'Bills', ['Birch Dental'], 'Birch Dental']], ['21 Health', '21 Health/Dental', '21 Health/Dental/Birch Dental']);
+      check('A file goes to the folder that is there for its organization', there[0].sub === '21 Health/Dental/Birch Dental/2025' && there[0].joined === 'Birch Dental' || there);
+      const apart = place([['s.pdf', 'account statement Nordic Bank 2024', '22 Money', 'Banks', ['Nordic Bank'], 'Nordic Bank'], ['c.pdf', 'credit card statement Nordic Bank 2024', '22 Money', 'Credit cards', ['Nordic Bank'], 'Nordic Bank']]);
+      check('A place that the words of the file show stays', apart[1].sub === '22 Money/Credit cards/Nordic Bank/2024' || apart);
+      const told = place([['a.pdf', 'paper from Acme 2024', '25 Work', 'Applications', [''], 'Acme']], [], [{ name: 'Acme', path: '25 Work/Business/Shop' }]);
+      check('A remembered folder is the first choice', told[0].sub === '25 Work/Business/Shop/2024' && told[0].told === 'Acme' || told);
+      const [bare, none] = place([['p.pdf', 'home insurance policy', '22 Money', 'Insurance', ['']], ['q.pdf', 'something', '21 Health', 'None', []]]);
+      check('A missing fact gives a question, and not a general folder', bare.ask.text === 'What is the name for “Company”?' && none.ask.choices.some(c => c.text === 'Eyes') || [bare, none]);
+      const next = P.reply(std, none, none.ask.choices.find(c => c.text === 'Eyes'), { name: 'q.pdf' }, []), end = P.reply(std, { ...none, ...next }, { text: 'Lake/../Clinic' }, { name: 'q.pdf' }, []);
+      check('An answer gives the next question, and then the path', next.sub === '21 Health/Eyes' && next.ask.free && !end.ask && /^21 Health\/Eyes\/[^/]+$/.test(end.sub) && !end.sub.includes('/..') || [next, end]);
+      check('Only a name that the folder does not show is remembered', P.lesson({ who: 'Acme', sub: '25 Work/Business/Shop/2024' }).path === '25 Work/Business/Shop' && P.lesson({ who: 'Acme', sub: '25 Work/Employment/Acme' }) === null);
+      const old = S.readStandard(S.PRESET.replace(/## Sorting[\s\S]*?(?=## File names)/, '')), mine = S.readStandard(S.PRESET.replace(/- Use last: .*/, '- Use last: 24 People / Events'));
+      check('A standard without the part Sorting gets the usual rules, and a changed one keeps its own', old.sorting.rules.length === 8 && old.sorting.last.length === 5 && mine.sorting.last.join() === '24 People / Events');
+    }
     const { options } = await import('/core/catalog.js'), opts = options({ projects: ['Japan trip'], areas: ['21 Fitness', 'Garden', 'Money'], resources: ['Garden'] }), by = c => opts.find(o => o.code === c)?.sub;
     check('The catalog uses the folders of the person', by('P1') === 'Japan trip' && by('21') === '21 Fitness' && by('22') === 'Money' && by('A1') === 'Garden' && by('33') === '33 Recipes' && new Set(opts.map(o => o.key.toLowerCase())).size === opts.length);
     $('#vault').value = 'My notes & more'; $('#vault').dispatchEvent(new Event('change'));
@@ -140,7 +173,8 @@
         await name({ name: '2ca15c7e-en.pdf', about: 'the style guide of the OECD' }, { title: 'Style guide', author: 'OECD' })];
       check('A book gets the name of the Library, only with words from its text', got.join('|') === 'OECD - OECD Style Guide.pdf|2ca15c7e-en.pdf|2ca15c7e-en.pdf|Daniel Kahneman - Thinking Fast and Slow.pdf|OECD - Style guide.pdf' || got);
       const { ai, suggest } = await import('/js/ai.js'), book = { path: 'x', name: '2ca15c7e-en.pdf', size: 1, changed: 1, start }, before = sent, names = [];
-      for (const linked of [new Set(), new Set([book.name])]) await suggest(ai.model, [book], {}, { signal: new AbortController().signal, linked, found: a => names.push(a.get('x')?.name) });
+      let got2;
+      for (const linked of [new Set(), new Set([book.name])]) await suggest(ai.model, [book], {}, { signal: new AbortController().signal, linked, found: a => { got2 = a.get('x')?.name; } }).then(() => names.push(got2));
       sent = before;
       check('The suggestion for a book has its new name, but a file with a link keeps its name', names.join('|') === 'OECD - OECD Style Guide.pdf|2ca15c7e-en.pdf' || names);
     }
@@ -167,6 +201,8 @@
     check('The AI gets the catalog', sent.includes('\n- Money: ') && sent.includes('\n- Maps\n'));
     check('An answer that is not sure is not selected', !card('daily.md').querySelector('[type=checkbox]').checked);
     check('The AI gets a folder as one item with its description', sent.includes('"about":"Plans for the new kitchen"') && sent.includes('img/a.jpg') && card('00 Inbox/Trip').querySelector('.where').textContent === '01 Projects › Kitchen renovation');
+    check('A file without a type gets a question, and the app does not select it', $('#approve').textContent === 'Approve 2 items' && [...card('00 Inbox/evil.txt').querySelectorAll('.where-to .chip')].some(c => c.textContent === 'Eyes'));
+    click(card('00 Inbox/evil.txt').querySelector('[type=checkbox]'));
     check('Three items are selected', $('#approve').textContent === 'Approve 3 items');
     click('#approve');
     await until('move', () => document.querySelectorAll('.file').length === 5);
@@ -667,6 +703,8 @@
     check('A new item keeps its description', (() => { const i = fresh()[0].querySelector('.about input'); i.value = ''; i.dispatchEvent(new Event('change')); return i.value; })() === 'Receipt and plans for the kitchen');
     check('The AI gets the description and the names in a folder', sent.includes('"about":"Receipt and plans for the kitchen"') && sent.includes('photos/wall.jpg') && sent.includes('- New project: ') && !sent.includes('evil.txt'));
     check('The app tells about a name that is in use', !!await until('the note', () => fresh()[1].querySelector('.where small')?.textContent.includes('in use')) && !fresh()[0].querySelector('.where small'));
+    check('The app asks for the type of a new item in Money', !!fresh()[0].querySelector('.where-to'));
+    click(fresh()[0].querySelector('[type=checkbox]'));
     const places = fresh().map(e => e.querySelector('.where').firstChild.textContent);
     check('The app shows the full place', places.join() === '02 Areas › 22 Money › Washing machine receipt.pdf,01 Projects › Kitchen renovation' || places);
     check('Nothing is written before the approval', await read('02 Areas/22 Money/Washing machine receipt.pdf') === null && await read('01 Projects/Kitchen renovation (2)/plan.txt') === null && await read('00 Inbox/scan001.pdf') === null);
@@ -716,6 +754,19 @@
       $('#settings').close();
       await save(`${S.PRESET.replace('`{Date} {Title}`', '`{Title}/../{Date}`').replace('Most words: 8', 'Most words: 900')}`);
       check('A value that is not possible gets the usual one', N.nameFor('x 2024-03-15.pdf', 'Letter from the bank') === '2024-03-15 Letter from the bank.pdf' && P.system([{}]).includes('Use 2 to 8 words.'));
+      // The memory, and the files for Claude Code and Codex.
+      await save(mine);
+      await disk.remember([{ name: 'Acme', path: '25 Work/Business/Shop' }]);
+      await disk.remember([{ name: 'acme', path: '25 Work/Business/Shop' }, { name: 'Oak', path: '23 Home/Repairs' }]);
+      check('The app adds only its lines to a changed standard', await read(S.FILE) === `${mine}\n- Acme = 25 Work / Business / Shop\n- Oak = 23 Home / Repairs\n` || (await read(S.FILE)).slice(-300));
+      await save(`${S.PRESET}\n- Acme = 25 Work / Business / Shop\n`);
+      check('The remembered folders are in use after a scan', disk.home.standard.known[0]?.path === '25 Work/Business/Shop' && disk.home.standard.known.length === 1);
+      const G = await import('/js/guides.js');
+      check('Claude Code and Codex get a file that names the standard', await read('CLAUDE.md') === G.guideText() && await read('AGENTS.md') === G.guideText() && !disk.home.waiting.some(f => G.GUIDES.includes(f.name)));
+      await put('CLAUDE.md', 'My rules'); await disk.scan();
+      const own = await read('CLAUDE.md'), named = disk.home.guides.join();
+      await disk.addGuide('CLAUDE.md');
+      check('The app changes a file of the person only after a yes', own === 'My rules' && named === 'CLAUDE.md' && await read('CLAUDE.md') === `My rules\n\n${G.guideText()}` && !disk.home.guides.length || [own, named]);
       await save(S.PRESET);
       check('The usual rules are in use again', C.CATALOG.every((c, i) => c === C.USUAL[i]) && N.nameFor('x 2024-03-15.pdf', 'Letter') === '2024-03-15 Letter.pdf');
     }

@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
-import bridge
+import bridge, places
 
 ID, ran, bad = 'a' * 32, [], []
 def check(name, ok):
@@ -62,6 +62,24 @@ with tempfile.TemporaryDirectory() as tmp:
     except ValueError: check('The bridge does not get a picture from the web', True)
     bridge.agent = lambda id: {'exe': id, 'off': []}
     check('Only a message with photos uses the JSON input', '--input-format' in bridge.agent_command('claude', 'haiku', '', '/', True) and '--input-format' not in bridge.agent_command('claude', 'haiku', '', '/'))
+
+    # The places for files. The app has the same examples (tests/browser.js).
+    text = (Path(__file__).parent.parent / 'js' / 'standard.js').read_text('utf-8'); text = text[text.index('## Projects'):text.index("`.replace(/^###")].replace('${MEMORY}', 'Remembered folders')
+    standard, _ = places.read(text)
+    for t in json.loads((Path(__file__).parent / 'places.json').read_text('utf-8')):
+        line = next(l for l in next(s for p in ('areas', 'resources') for n, s in standard[p].items() if n == t['subject']) if places.key(l) == t['type'])
+        got = places.path_for(line, t['names'], t['year'], t['inside'])
+        check(f"{t['subject']} gives {t['path']}, and not {got}", got[0] == t['path'] and bool(got[1]) == bool(t.get('missing')))
+    (home / places.FILE).write_text(text + '\n- Acme = 25 Work / Business / Shop\n')
+    (home / '02 Areas/21 Health/Eyes/Lake Clinic/2024').mkdir(parents=True)
+    ask = lambda **f: bridge.call(store, 'place_files', {'files': [{'name': 'a.pdf', **f}]})[0]
+    check('The tool uses a folder that is there', ask(subject='Health', type='Eyes', names=['Lake Clinic Ltd'], year='2025') == {'name': 'a.pdf', 'folder': '02 Areas/21 Health/Eyes/Lake Clinic/2025', 'new': True})
+    check('The tool tells that a fact is missing', 'Company' in ask(subject='22 Money', type='Bills', names=[]).get('ask', ''))
+    check('The tool names the related folder', ask(subject='22 Money', type='Bills', names=['Lake Clinic'], year='2025').get('related') == ['02 Areas/21 Health/Eyes/Lake Clinic'])
+    check('The tool remembers the folder of the person', ask(subject='22 Money', type='Bills', names=['Acme'])['folder'] == '02 Areas/25 Work/Business/Shop')
+    check('A name cannot leave its folder', ask(subject='22 Money', type='Bills', names=['../../..'], year='2025')['folder'].startswith('02 Areas/22 Money/Bills') and '..' not in ask(subject='22 Money', type='Bills', names=['../../..'], year='2025')['folder'])
+    try: bridge.call(store, 'place_files', {'files': [], 'folder': str(other)}); check('The tool refuses a folder that the app does not know', False)
+    except ValueError: check('The tool refuses a folder that the app does not know', True)
 
     # The real server, with its data in the temporary folder. Nothing opens, because each request must fail or only looks for the folder.
     with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]

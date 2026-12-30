@@ -1,0 +1,13 @@
+[
+  { "subject": "22 Money", "type": "Banks", "names": ["Nordic Bank"], "year": "2024", "inside": [], "path": "Banks/Nordic Bank/2024" },
+  { "subject": "22 Money", "type": "Banks", "names": ["TD Canada Trust"], "year": "2026", "inside": ["Banks", "Banks/TD", "Banks/TD/2025"], "path": "Banks/TD/2026" },
+  { "subject": "22 Money", "type": "Banks", "names": [""], "year": "2026", "inside": [], "path": "Banks", "missing": true },
+  { "subject": "22 Money", "type": "Banks", "names": ["Nordic Bank"], "year": "", "inside": [], "path": "Banks/Nordic Bank" },
+  { "subject": "22 Money", "type": "Receipts", "names": [], "year": "", "inside": [], "path": "Receipts", "missing": true },
+  { "subject": "21 Health", "type": "Eyes", "names": ["Unknown"], "year": "2025", "inside": [], "path": "Eyes", "missing": true },
+  { "subject": "27 Identity", "type": "Certificates", "names": ["Birth"], "year": "", "inside": [], "path": "Certificates/Birth" },
+  { "subject": "27 Identity", "type": "Driver license", "names": [], "year": "2024", "inside": [], "path": "Driver license" },
+  { "subject": "28 Travel", "type": "Year / Trip / Tickets, Hotels, Plans", "names": ["Lisbon", "Hotels"], "year": "2024", "inside": ["2024", "2024/Lisbon trip"], "path": "2024/Lisbon trip/Hotels" },
+  { "subject": "28 Travel", "type": "Year / Trip / Tickets, Hotels, Plans", "names": [""], "year": "2024", "inside": [], "path": "2024", "missing": true },
+  { "subject": "26 Learning", "type": "Courses", "names": ["Westbrook College", "Statistics 101"], "year": "", "inside": [], "path": "Courses/Westbrook College/Statistics 101" }
+]

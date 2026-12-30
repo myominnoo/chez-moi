@@ -7,7 +7,8 @@ import { opening, readable } from '../core/opening.js';
 import { clean, deep, rename, useNames } from './naming.js';
 import { useCatalog } from '../core/catalog.js';
 import { ARCHIVE, archiveAt, isStored, libraryRoot } from '../library/js/root.js';
-import { BEFORE, FILE, PRESET, readStandard } from './standard.js';
+import { BEFORE, FILE, MEMORY, PRESET, readStandard } from './standard.js';
+import { GUIDES, guideText } from './guides.js';
 const LOG = '.chez-moi/history.json', KEEP = 300, LIMIT = 50000;
 const SKIP = /^(\.|~\$|Icon\r$|desktop\.ini$|Thumbs\.db$)|\.(crdownload|download|part|partial|tmp|icloud)$/i;
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|rtfd|pages|numbers|key|xcodeproj|bundle|framework|sparsebundle)$/i;
@@ -16,7 +17,7 @@ export const hidden = name => SKIP.test(name);
 export const isBundle = name => BUNDLE.test(name);
 const alone = fn => navigator.locks.request('chez-moi-files', fn);
 
-export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, tree: [], standard: {}, repos: 0, inboxDirs: 0, full: false, vault: null };
+export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, tree: [], standard: {}, guides: [], repos: 0, inboxDirs: 0, full: false, vault: null };
 export { able };
 
 export async function restore() {
@@ -80,8 +81,11 @@ async function whole(dir, path, empty = false) {
   const { size, changed } = real.length ? await look(await find(dir, real[0]), path) : { size: 0, changed: 0 };
   return { path, name: dir.name, folder: true, size, changed, paths: files, bare, total: real.length, inside: real.slice(0, 15), books: !!real.length && real.every(isBook) };
 }
-// True if the file has the text of an earlier version, and the person did not change it.
-const usual = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('') === BEFORE;
+// True if the text is from an earlier version, and the person did not change it. The remembered folders are not a change.
+const print = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const usual = async text => BEFORE.includes(await print(text)) || BEFORE.includes(await print(`${split(text)[0].trimEnd()}\n`));
+const split = text => { const at = text.search(new RegExp(`^## ${MEMORY}\\s*$`, 'm')), kept = at < 0 ? [] : text.slice(at).split('\n').filter(l => /^\s*[-*+]\s.*=/.test(l)); return [at < 0 ? text : text.slice(0, at) + text.slice(at).split('\n').filter(l => !kept.includes(l)).join('\n'), kept]; };
+const withLines = (text, lines) => lines.length ? `${text.trimEnd()}\n${/^\s*[-*+]\s/.test(text.trimEnd().split('\n').at(-1)) ? '' : '\n'}${lines.join('\n')}\n` : text;
 // The folder standard of the person. The app makes the file when it is not there. A file that it cannot read changes nothing.
 async function standard() {
   try {
@@ -89,26 +93,61 @@ async function standard() {
     if (h) {
       const text = await (await h.getFile()).text();
       if (!await usual(text)) return readStandard(text);
-      await write(home.handle, FILE, PRESET);
-      return readStandard(PRESET);
+      const next = withLines(PRESET, split(text)[1]);
+      await write(home.handle, FILE, next);
+      return readStandard(next);
     }
     if ((await locate(home.handle)).areas) await write(home.handle, FILE, PRESET);
   } catch (e) { console.warn(FILE, e); }
   return readStandard(PRESET);
 }
+// Writes the folders that the person selected into the folder standard. list: [{ name, path }]. All other text in the file stays.
+export const remember = list => alone(async () => {
+  const h = await find(home.handle, FILE);
+  if (!h) return;
+  let text = await (await h.getFile()).text();
+  const at = text.search(new RegExp(`^## ${MEMORY}\\s*$`, 'm')), known = readStandard(text).known, lines = [];
+  for (const { name, path } of list) {
+    if (known.some(k => fold(k.name) === fold(name) && fold(k.path) === fold(path)) || lines.some(l => fold(l) === fold(`- ${name} = ${path.split('/').join(' / ')}`))) continue;
+    lines.push(`- ${name} = ${path.split('/').join(' / ')}`);
+  }
+  if (!lines.length) return;
+  if (at < 0) text = `${text.trimEnd()}\n\n## ${MEMORY}\n`;
+  // The part can have other parts after it.
+  const from = at < 0 ? text.indexOf(`## ${MEMORY}`) : at, end = text.slice(from + 3).search(/^#{1,2} /m), stop = end < 0 ? text.length : from + 3 + end;
+  await write(home.handle, FILE, withLines(text.slice(0, stop), lines) + (end < 0 ? '' : `\n${text.slice(stop)}`));
+});
+// The files that tell Claude Code and Codex to use the standard. The app makes a file only when it is not there.
+// Gives the names of the files of the person that do not name the standard.
+async function guides(areas) {
+  const out = [];
+  if (areas) for (const name of GUIDES) try {
+    const h = await find(home.handle, name);
+    if (!h) await write(home.handle, name, guideText());
+    else if (!(await (await h.getFile()).text()).includes(FILE)) out.push(name);
+  } catch (e) { console.warn(name, e); }
+  return out;
+}
+// Adds the text to the end of a file of the person. The app asks before it does this.
+export const addGuide = name => alone(async () => {
+  const h = await find(home.handle, name), text = h ? await (await h.getFile()).text() : '';
+  if (!text.includes(FILE)) await write(home.handle, name, `${text.trimEnd()}\n\n${guideText()}`);
+  home.guides = home.guides.filter(n => n !== name);
+});
 // The folders in one subject, as paths that start in it.
 export const inside = (part, sub) => { const at = `${join(home.dirs[part], sub)}/`; return home.tree.filter(p => p.startsWith(at)).map(p => p.slice(at.length)); };
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
 export async function scan() {
   const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
   const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), repos: 0, inboxDirs: 0, full: false, vault: null };
+  next.guides = await guides(next.dirs.areas);
   next.vault = await vaultState(home.handle, next.dirs.inbox);
   const known = Object.values(next.dirs);
   next.others = names.filter(n => !known.includes(n));
   const wait = async (e, path) => {
     try { next.waiting.push(await look(e, path)); } catch (x) { if (x.name !== 'NotFoundError') console.warn(path, x); }
   };
-  for (const e of top) if (e.kind === 'file' && e.name !== FILE && !SKIP.test(e.name)) await wait(e, e.name);
+  for (const e of top) if (e.kind === 'file' && e.name !== FILE && !GUIDES.includes(e.name) && !SKIP.test(e.name)) await wait(e, e.name);
   if (next.dirs.inbox) for (const e of await list(await home.handle.getDirectoryHandle(next.dirs.inbox))) {
     if (SKIP.test(e.name)) continue;
     if (e.kind === 'file') await wait(e, join(next.dirs.inbox, e.name));

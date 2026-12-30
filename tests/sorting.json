@@ -1,0 +1,376 @@
+{
+ "about": "Invented files for tests/sorting.py. All names of companies and places are not real, except product names.",
+ "files": [
+  {
+   "name": "scan_0012.pdf",
+   "about": "",
+   "start": "Clear Lake Eye Clinic. Prescription for glasses. Date: 2025-03-04. Right -1.25, left -1.50",
+   "group": "eye",
+   "want": [
+    "21 Health/Eyes/Clear Lake Eye Clinic/2025"
+   ]
+  },
+  {
+   "name": "INV-20931.pdf",
+   "about": "",
+   "start": "INVOICE. Clear Lake Eye Clinic. Eye examination and retina photo. 2025-03-04. Total 140.00",
+   "group": "eye",
+   "want": [
+    "21 Health/Eyes/Clear Lake Eye Clinic/2025"
+   ]
+  },
+  {
+   "name": "visit summary.pdf",
+   "about": "",
+   "start": "Clear Lake Eye Clinic. Summary of your visit on 2025-03-04. Next visit in 12 months",
+   "group": "eye",
+   "want": [
+    "21 Health/Eyes/Clear Lake Eye Clinic/2025"
+   ]
+  },
+  {
+   "name": "receipt 88.pdf",
+   "about": "receipt for tooth cleaning at Birch Dental, 2025",
+   "start": "",
+   "group": "dental",
+   "want": [
+    "21 Health/Dental/Birch Dental/2025"
+   ]
+  },
+  {
+   "name": "xray.jpg",
+   "about": "x-ray of my teeth from Birch Dental, 2025",
+   "start": "",
+   "group": "dental",
+   "want": [
+    "21 Health/Dental/Birch Dental/2025"
+   ]
+  },
+  {
+   "name": "estimate crown.pdf",
+   "about": "",
+   "start": "Birch Dental. Treatment plan and estimate for a crown on tooth 36. 2025-06-11",
+   "group": "dental",
+   "want": [
+    "21 Health/Dental/Birch Dental/2025"
+   ]
+  },
+  {
+   "name": "stmt_2024-03.pdf",
+   "about": "",
+   "start": "Nordic Bank. Account statement. March 2024. Opening balance 1,204.11",
+   "group": "bank",
+   "want": [
+    "22 Money/Banks/Nordic Bank/2024"
+   ]
+  },
+  {
+   "name": "stmt_2024-04.pdf",
+   "about": "",
+   "start": "Nordic Bank. Account statement. April 2024. Opening balance 990.20",
+   "group": "bank",
+   "want": [
+    "22 Money/Banks/Nordic Bank/2024"
+   ]
+  },
+  {
+   "name": "letter fee.pdf",
+   "about": "letter from Nordic Bank about a new account fee, 2024",
+   "start": "",
+   "group": "bank",
+   "want": [
+    "22 Money/Banks/Nordic Bank/2024"
+   ]
+  },
+  {
+   "name": "card_2024.pdf",
+   "about": "",
+   "start": "Maple Card Services. Credit card statement for 2024-05. Payment due",
+   "group": "card",
+   "want": [
+    "22 Money/Credit cards/Maple Card Services/2024"
+   ]
+  },
+  {
+   "name": "t1-2023.pdf",
+   "about": "tax return for 2023",
+   "start": "",
+   "group": "tax",
+   "want": [
+    "22 Money/Tax/2023"
+   ]
+  },
+  {
+   "name": "assessment.pdf",
+   "about": "",
+   "start": "Revenue Office. Notice of assessment. Tax year 2023",
+   "group": "tax",
+   "want": [
+    "22 Money/Tax/2023"
+   ]
+  },
+  {
+   "name": "bill oct.pdf",
+   "about": "",
+   "start": "Brightline Power. Electricity bill for October 2025. Amount due 81.20",
+   "group": "power",
+   "want": [
+    "22 Money/Bills/Brightline Power/2025"
+   ]
+  },
+  {
+   "name": "bill nov.pdf",
+   "about": "",
+   "start": "Brightline Power. Electricity bill for November 2025. Amount due 92.75",
+   "group": "power",
+   "want": [
+    "22 Money/Bills/Brightline Power/2025"
+   ]
+  },
+  {
+   "name": "groceries.jpg",
+   "about": "receipt for groceries, 2025-11-02",
+   "start": "",
+   "group": "",
+   "want": [
+    "22 Money/Receipts/2025"
+   ]
+  },
+  {
+   "name": "lease signed.pdf",
+   "about": "",
+   "start": "Residential lease. Address of the unit: 14 Harbour Road. Term from 2024-09-01",
+   "group": "lease",
+   "want": [
+    "23 Home/Lease/14 Harbour Road/2024"
+   ]
+  },
+  {
+   "name": "inspection.pdf",
+   "about": "",
+   "start": "Move-in inspection for the unit at 14 Harbour Road. 2024-09-01",
+   "group": "lease",
+   "want": [
+    "23 Home/Lease/14 Harbour Road/2024"
+   ]
+  },
+  {
+   "name": "rent receipt.pdf",
+   "about": "rent receipt for 14 Harbour Road, 2024",
+   "start": "",
+   "group": "lease",
+   "want": [
+    "23 Home/Lease/14 Harbour Road/2024"
+   ]
+  },
+  {
+   "name": "dishwasher invoice.pdf",
+   "about": "",
+   "start": "Invoice. Bosch dishwasher SMS6. Delivery and installation. 2025-01-20",
+   "group": "dish",
+   "want": [
+    "23 Home/Furniture and devices/Bosch dishwasher",
+    "23 Home/Furniture and devices/Dishwasher",
+    "23 Home/Furniture and devices/Bosch dishwasher SMS6"
+   ]
+  },
+  {
+   "name": "dishwasher warranty.pdf",
+   "about": "",
+   "start": "Warranty card. Bosch dishwasher SMS6. Valid for 5 years",
+   "group": "dish",
+   "want": [
+    "23 Home/Furniture and devices/Bosch dishwasher",
+    "23 Home/Furniture and devices/Dishwasher",
+    "23 Home/Furniture and devices/Bosch dishwasher SMS6"
+   ]
+  },
+  {
+   "name": "oil change.pdf",
+   "about": "",
+   "start": "Garage Nord. Invoice for the car: oil change and new filters. 2025-04-02",
+   "group": "car",
+   "want": [
+    "23 Home/Car/2025"
+   ]
+  },
+  {
+   "name": "car insurance.pdf",
+   "about": "",
+   "start": "Harbor Mutual. Car insurance policy 2025. Third party and collision",
+   "group": "",
+   "want": [
+    "22 Money/Insurance/Harbor Mutual/2025",
+    "23 Home/Car/2025"
+   ]
+  },
+  {
+   "name": "contract.pdf",
+   "about": "",
+   "start": "Employment contract between Fernhill Labs and the employee. Start 2024-02-01",
+   "group": "job",
+   "want": [
+    "25 Work/Employment/Fernhill Labs/2024"
+   ]
+  },
+  {
+   "name": "payslip 2024-06.pdf",
+   "about": "",
+   "start": "Fernhill Labs. Payslip June 2024. Gross pay",
+   "group": "job",
+   "want": [
+    "22 Money/Salary/Fernhill Labs/2024",
+    "25 Work/Employment/Fernhill Labs/2024"
+   ]
+  },
+  {
+   "name": "vacation policy.pdf",
+   "about": "vacation policy of Fernhill Labs, my employer, 2024",
+   "start": "",
+   "group": "job",
+   "want": [
+    "25 Work/Employment/Fernhill Labs/2024"
+   ]
+  },
+  {
+   "name": "cover letter.docx",
+   "about": "cover letter for the job at Osprey Design",
+   "start": "",
+   "group": "apply",
+   "want": [
+    "25 Work/Applications/Osprey Design"
+   ]
+  },
+  {
+   "name": "job ad.pdf",
+   "about": "",
+   "start": "Osprey Design is hiring. Senior analyst. Apply before May 30",
+   "group": "apply",
+   "want": [
+    "25 Work/Applications/Osprey Design"
+   ]
+  },
+  {
+   "name": "syllabus.pdf",
+   "about": "",
+   "start": "Westbrook College. Course: Statistics 101. Syllabus and reading list",
+   "group": "course",
+   "want": [
+    "26 Learning/Courses/Westbrook College/Statistics 101"
+   ]
+  },
+  {
+   "name": "hw3.pdf",
+   "about": "homework 3 for Statistics 101 at Westbrook College",
+   "start": "",
+   "group": "course",
+   "want": [
+    "26 Learning/Courses/Westbrook College/Statistics 101"
+   ]
+  },
+  {
+   "name": "tuition.pdf",
+   "about": "",
+   "start": "Westbrook College. Invoice for tuition. Course: Statistics 101",
+   "group": "course",
+   "want": [
+    "26 Learning/Courses/Westbrook College/Statistics 101"
+   ]
+  },
+  {
+   "name": "boarding.pdf",
+   "about": "",
+   "start": "Boarding pass. Flight LH 402 to Lisbon. 2024-05-12",
+   "group": "trip",
+   "want": [
+    "28 Travel/2024/Lisbon/Tickets",
+    "28 Travel/2024/Lisbon trip/Tickets"
+   ]
+  },
+  {
+   "name": "hotel.pdf",
+   "about": "",
+   "start": "Hotel Azul. Booking confirmation. Lisbon, 2024-05-12 to 2024-05-16",
+   "group": "trip",
+   "want": [
+    "28 Travel/2024/Lisbon/Hotels",
+    "28 Travel/2024/Lisbon trip/Hotels"
+   ]
+  },
+  {
+   "name": "invoice azul.pdf",
+   "about": "invoice from the hotel for my Lisbon trip in 2024",
+   "start": "",
+   "group": "trip",
+   "want": [
+    "28 Travel/2024/Lisbon/Hotels",
+    "28 Travel/2024/Lisbon trip/Hotels"
+   ]
+  },
+  {
+   "name": "passport.pdf",
+   "about": "scan of my passport, Norway",
+   "start": "",
+   "group": "",
+   "want": [
+    "27 Identity/Passport/Norway"
+   ]
+  },
+  {
+   "name": "birth.pdf",
+   "about": "my birth certificate",
+   "start": "",
+   "group": "",
+   "want": [
+    "27 Identity/Certificates/Birth"
+   ]
+  },
+  {
+   "name": "r6 guide.pdf",
+   "about": "",
+   "start": "Canon EOS R6. User guide. Before you use the camera",
+   "group": "",
+   "want": [
+    "32 Guides/Canon/EOS R6",
+    "32 Guides/Canon/R6"
+   ]
+  },
+  {
+   "name": "pasta.pdf",
+   "about": "recipe for baked pasta as a main dish",
+   "start": "",
+   "group": "",
+   "want": [
+    "33 Recipes/Main dishes"
+   ]
+  },
+  {
+   "name": "policy.pdf",
+   "about": "home insurance policy, 2025",
+   "start": "",
+   "group": "",
+   "want": [
+    "22 Money/Insurance"
+   ]
+  },
+  {
+   "name": "eye test.pdf",
+   "about": "result of an eye test, 2025",
+   "start": "",
+   "group": "",
+   "want": [
+    "21 Health/Eyes"
+   ]
+  },
+  {
+   "name": "recovery.txt",
+   "about": "recovery codes for my Fjordmail account",
+   "start": "",
+   "group": "",
+   "want": [
+    "29 Digital/Accounts/Fjordmail",
+    "29 Digital/Security/Fjordmail"
+   ]
+  }
+ ]
+}

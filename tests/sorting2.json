@@ -1,0 +1,222 @@
+{
+ "about": "A second set of invented files. The rules were not designed with it, so it shows how the rules operate with new files.",
+ "files": [
+  {
+   "name": "doc1.pdf",
+   "about": "",
+   "start": "Paws & Claws Vet. Vaccination record for Miso the cat. 2025-02-02",
+   "group": "vet",
+   "want": [
+    "24 People/Family/Miso"
+   ]
+  },
+  {
+   "name": "doc2.pdf",
+   "about": "",
+   "start": "Paws & Claws Vet. Invoice. Check-up for Miso the cat. 2025-02-02. Total 80.00",
+   "group": "vet",
+   "want": [
+    "24 People/Family/Miso"
+   ]
+  },
+  {
+   "name": "reminder.pdf",
+   "about": "",
+   "start": "Dr. Halden Family Practice. Reminder: your yearly check-up. 2025",
+   "group": "gp",
+   "want": [
+    "21 Health/Doctors/Dr. Halden Family Practice/2025",
+    "21 Health/Doctors/Halden Family Practice/2025",
+    "21 Health/Doctors/Dr Halden Family Practice/2025"
+   ]
+  },
+  {
+   "name": "bill 443.pdf",
+   "about": "",
+   "start": "Dr. Halden Family Practice. Invoice for a medical certificate. 2025-05-09",
+   "group": "gp",
+   "want": [
+    "21 Health/Doctors/Dr. Halden Family Practice/2025",
+    "21 Health/Doctors/Halden Family Practice/2025",
+    "21 Health/Doctors/Dr Halden Family Practice/2025"
+   ]
+  },
+  {
+   "name": "lab.pdf",
+   "about": "blood test ordered by Halden Family Practice, 2025",
+   "start": "",
+   "group": "gp",
+   "want": [
+    "21 Health/Doctors/Dr. Halden Family Practice/2025",
+    "21 Health/Doctors/Halden Family Practice/2025",
+    "21 Health/Doctors/Dr Halden Family Practice/2025",
+    "21 Health/Test results/2025"
+   ]
+  },
+  {
+   "name": "IMG_4410.jpg",
+   "about": "photo of the receipt for my Kestrel bicycle",
+   "start": "",
+   "group": "bike",
+   "want": [
+    "23 Home/Furniture and devices/Kestrel bicycle",
+    "23 Home/Furniture and devices/Kestrel",
+    "22 Money/Receipts"
+   ]
+  },
+  {
+   "name": "manual.pdf",
+   "about": "",
+   "start": "Kestrel bicycle. Owner's manual. Assembly and care",
+   "group": "bike",
+   "want": [
+    "32 Guides/Kestrel/Bicycle",
+    "32 Guides/Kestrel/Kestrel bicycle",
+    "32 Guides/Kestrel",
+    "23 Home/Furniture and devices/Kestrel bicycle"
+   ]
+  },
+  {
+   "name": "train.pdf",
+   "about": "",
+   "start": "Rail ticket. Oslo to Bergen. 2025-07-19. Seat 14",
+   "group": "fjord",
+   "want": [
+    "28 Travel/2025/Bergen/Tickets"
+   ]
+  },
+  {
+   "name": "cabin.pdf",
+   "about": "cabin booking for our Bergen holiday, July 2025",
+   "start": "",
+   "group": "fjord",
+   "want": [
+    "28 Travel/2025/Bergen/Hotels"
+   ]
+  },
+  {
+   "name": "ferry receipt.pdf",
+   "about": "receipt for the ferry on the Bergen trip, 2025",
+   "start": "",
+   "group": "fjord",
+   "want": [
+    "28 Travel/2025/Bergen/Tickets"
+   ]
+  },
+  {
+   "name": "w-form.pdf",
+   "about": "",
+   "start": "Tax form for 2024. Income from employment. Tallow Bakery",
+   "group": "",
+   "want": [
+    "22 Money/Tax/2024"
+   ]
+  },
+  {
+   "name": "offer.pdf",
+   "about": "",
+   "start": "Tallow Bakery. Offer of employment. 2024-01-15",
+   "group": "bakery",
+   "want": [
+    "25 Work/Employment/Tallow Bakery/2024"
+   ]
+  },
+  {
+   "name": "schedule.pdf",
+   "about": "my work schedule at Tallow Bakery, spring 2024",
+   "start": "",
+   "group": "bakery",
+   "want": [
+    "25 Work/Employment/Tallow Bakery/2024"
+   ]
+  },
+  {
+   "name": "grades.pdf",
+   "about": "",
+   "start": "Hollin School of Music. Transcript of grades. 2023",
+   "group": "music",
+   "want": [
+    "26 Learning/Transcripts/Hollin School of Music"
+   ]
+  },
+  {
+   "name": "fees.pdf",
+   "about": "",
+   "start": "Hollin School of Music. Invoice. Piano course, level 2. 2023",
+   "group": "music",
+   "want": [
+    "26 Learning/Courses/Hollin School of Music/Piano",
+    "26 Learning/Courses/Hollin School of Music/Piano course",
+    "26 Learning/Courses/Hollin School of Music/Piano level 2"
+   ]
+  },
+  {
+   "name": "piano notes.pdf",
+   "about": "notes from the piano course at Hollin School of Music",
+   "start": "",
+   "group": "music",
+   "want": [
+    "26 Learning/Courses/Hollin School of Music/Piano",
+    "26 Learning/Courses/Hollin School of Music/Piano course",
+    "26 Learning/Courses/Hollin School of Music/Piano level 2"
+   ]
+  },
+  {
+   "name": "savings.pdf",
+   "about": "",
+   "start": "Quill Credit Union. Savings account statement. 2025-01",
+   "group": "cu",
+   "want": [
+    "22 Money/Banks/Quill Credit Union/2025"
+   ]
+  },
+  {
+   "name": "fee notice.pdf",
+   "about": "",
+   "start": "Quill Credit Union. Notice about new fees. 2025-02",
+   "group": "cu",
+   "want": [
+    "22 Money/Banks/Quill Credit Union/2025"
+   ]
+  },
+  {
+   "name": "plumber.pdf",
+   "about": "invoice from the plumber for the leak in the kitchen, 2025",
+   "start": "",
+   "group": "",
+   "want": [
+    "23 Home/Repairs/2025"
+   ]
+  },
+  {
+   "name": "water bill.pdf",
+   "about": "",
+   "start": "Sundby Water. Water bill. First quarter 2025",
+   "group": "",
+   "want": [
+    "22 Money/Bills/Sundby Water/2025"
+   ]
+  },
+  {
+   "name": "card.pdf",
+   "about": "my permanent resident card, PR card",
+   "start": "",
+   "group": "",
+   "want": [
+    "27 Identity/Immigration/PR card"
+   ]
+  },
+  {
+   "name": "wedding invite.pdf",
+   "about": "invitation to the wedding of Priya and Tom",
+   "start": "",
+   "group": "",
+   "want": [
+    "24 People/Events/Wedding of Priya and Tom",
+    "24 People/Events/Wedding",
+    "24 People/Events/Priya and Tom wedding",
+    "24 People/Events/Priya and Tom"
+   ]
+  }
+ ]
+}

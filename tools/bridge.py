@@ -15,6 +15,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import places
+
 ROOT = Path(__file__).resolve().parent.parent
 COLORS = ('amber', 'moss', 'sky', 'rose')
 SITES = {'https://myominnoo.github.io'}  # Other websites that may use the bridge: the copy of the app on GitHub Pages.
@@ -95,6 +98,10 @@ TOOLS = [
     tool('list_books', 'Books known to the bridge, with their ids and highlight counts.'),
     tool('search_notes', 'Find highlights and notes. Leave query empty to list the newest.', {'query': TEXT, 'book': {**TEXT, 'description': 'Book id'}, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 200}}),
     tool('add_highlight', 'Highlight a sentence, optionally with a note. The quote must be copied exactly from the book. Defaults to the open book.', {'quote': TEXT, 'note': TEXT, 'color': COLOR, 'book': {**TEXT, 'description': 'Book id'}}, ('quote',)),
+    tool('place_files', 'Gives the correct folder for files in the home folder of Chez Moi, from the rules in "Folder standard.md". Read each file first. It does not move files. If an answer has "ask", find the fact or ask the person, and do not leave the file at a general level.', {'files': {'type': 'array', 'minItems': 1, 'maxItems': 100, 'items': {'type': 'object', 'required': ['name', 'subject', 'type'], 'properties': {
+        'name': {**TEXT, 'description': 'File name'}, 'subject': {**TEXT, 'description': 'The folder of the second level, for example "21 Health". Select it by what the file is about, not by the type of document.'},
+        'type': {**TEXT, 'description': 'The first name of a line in that subject, for example "Eyes"'}, 'names': {'type': 'array', 'items': TEXT, 'description': 'The values for the braces of the line, in the same order, without the year'},
+        'year': {**TEXT, 'description': 'The year in the file, for example "2025"'}, 'about': {**TEXT, 'description': 'The organization or the item that the file is about'}}}}, 'folder': {**TEXT, 'description': 'The full path of the home folder. It is necessary only if the bridge knows more than one.'}}, ('files',)),
     tool('edit_note', 'Change the note or colour of an existing highlight.', {'id': TEXT, 'note': TEXT, 'color': COLOR}, ('id',)),
 ]
 
@@ -109,6 +116,10 @@ def call(store, name, a):
         q = str(a.get('query') or '').lower()
         hits = [n for n in store.notes() if (not a.get('book') or n['book'] == a['book']) and q in f"{n.get('quote', '')} {n.get('note', '')}".lower()]
         return [show(n) for n in sorted(hits, key=lambda n: -n['updated'])[:max(1, min(200, int(a.get('limit') or 50)))]]
+    if name == 'place_files':
+        files = a.get('files')
+        if not isinstance(files, list) or not all(isinstance(f, dict) for f in files): raise ValueError('files must be a list of objects.')
+        return places.place(known_home(store, a.get('folder')), files[:100])
     color = a.get('color')
     if color and color not in COLORS: raise ValueError('color must be one of ' + ', '.join(COLORS))
     if name == 'add_highlight':
@@ -133,7 +144,7 @@ def mcp(store, m):
     if method == 'initialize':
         v = p.get('protocolVersion')
         return {**out, 'result': {'protocolVersion': v if v in VERSIONS else VERSIONS[0], 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'chez-moi', 'version': '1.0.0'},
-                'instructions': 'Chez Moi has a library with an EPUB and PDF reader. Use current_page to see what the reader is looking at. Quote sentences exactly when highlighting.'}}
+                'instructions': 'Chez Moi has a library with an EPUB and PDF reader. Use current_page to see what the reader is looking at. Quote sentences exactly when highlighting. Use place_files before you move files in the home folder.'}}
     if method == 'ping': return {**out, 'result': {}}
     if method == 'tools/list': return {**out, 'result': {'tools': TOOLS}}
     if method == 'tools/call':
@@ -357,6 +368,14 @@ def choose_home(store, name, id, run=subprocess.run):
     try: got = run(['/usr/bin/osascript', '-e', script, name], capture_output=True, text=True, timeout=180).stdout.strip()
     except (OSError, subprocess.SubprocessError): got = ''
     return keep_home(store, id, Path(got) if got and is_home(Path(got), id) else None)
+
+def known_home(store, folder=None):
+    """A home folder that the app opened before. A different folder is refused."""
+    with store.tx() as c: rows = c.execute("SELECT k, v FROM kv WHERE k LIKE 'home:%'").fetchall()
+    homes = list({p.resolve() for k, v in rows if is_home(p := Path(v), k[5:])})
+    if folder: homes = [p for p in homes if p == Path(folder).expanduser().resolve()]
+    if len(homes) != 1: raise ValueError('The bridge knows more than one home folder. Give "folder".' if homes else 'The bridge does not know this home folder. Open a file with Chez Moi one time, or use "Folder standard.md".')
+    return homes[0]
 
 def keep_home(store, id, path):
     if path: store.set(f'home:{id}', str(path))

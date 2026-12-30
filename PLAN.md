@@ -18,7 +18,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - Start: double-click `Start Chez Moi.command`, or run `python3 tools/bridge.py --open`. Then open <http://localhost:8330/> in Chrome.
 - Web: <https://myominnoo.github.io/chez-moi/>. GitHub Pages supplies the `main` branch, so each push changes the web app. For Claude Code, Codex, and local models, start the app on the computer also, because the bridge connects them.
 - The web app and the app at `localhost` have different settings and keys. Files, notes, and history are in the home folder, so they are the same.
-- Test: `python3 tests/browser.py` for Chez Moi, `python3 tests/library.py` for the Library, and `python3 tests/bridge.py` for the bridge. The tests use sample files and a fake AI.
+- Test: `python3 tests/browser.py` for Chez Moi, `python3 tests/library.py` for the Library, and `python3 tests/bridge.py` for the bridge. `python3 tests/sorting.py MODEL` measures how a real AI sorts invented files. The tests use sample files and a fake AI.
 - When you add a file to the app, add it to the list in `sw.js`. When you release a change, increase the number in `core/version.js`.
 
 ## Decisions
@@ -226,6 +226,25 @@ The folders below each subject are in `Folder standard.md`, in the home folder. 
 10. A value that is not possible gets the usual one. A part without subjects gets the usual subjects.
 11. The browser keeps a copy of a changed catalog, so Settings shows it on all pages.
 12. A new version replaces the file only if it has the usual text of the version before (`BEFORE` in `js/standard.js`). If you change the usual text, write the fingerprint of the old text there.
+13. **Sorting**: the part `Sorting` has the general rules and the line `Use last`. Those folders, such as Receipts, are only for files that have no specific subject. All AI gets the same rules.
+14. The AI gives the facts: organization, subject, type, names, and year. The app examines them against the text of the file, puts related files together, and makes the path (`js/place.js`). Thus the result depends less on the model.
+15. A file goes to a related folder only if its own place is general, is not complete, or is not in the standard. The app looks for the related folder in this order: remembered folders, folders that are there, and the other files in the list.
+16. If a fact is missing, or if two folders fit equally, the suggestion has a question. The app does not select that file. An answer also goes to the other files with the same question about the same thing.
+17. **To sort** shows related files as one group. One mark selects the group, and Divide gives each file its own place again.
+18. When a person changes a suggestion, the app writes the name and the folder below `Remembered folders`. It does this only if the folder does not show the name already.
+19. `CLAUDE.md` and `AGENTS.md` in the home folder tell Claude Code and Codex to read the standard (`js/guides.js`). The app makes them only if they are not there. It changes a file of the person only after a yes.
+20. The MCP tool `place_files` (`tools/places.py`) takes the facts and gives the path. It moves nothing. `tests/places.json` has the examples that the app and the bridge must agree on.
+
+Measured on 2026-12-29 with the second set (22 files, 17 of them related), which the rules were not designed with:
+
+| AI | Related files together, before | After |
+|---|---|---|
+| Claude Haiku | 7 of 17 | 14 of 17 |
+| Codex | 6 of 17 | 14 of 17 |
+| Qwen4 35B (IQ1_M) | 8 of 17 | 12 of 17 |
+| LFM3 Omni 2B | 2 of 17 | 2 of 17 |
+
+The LFM3 Omni 2B model is too small for this work. A tax form from an employer goes to Work and not to Tax. This is a known error.
 
 Test on 12 made-up files with the full path (2026-12-29):
 
