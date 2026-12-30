@@ -15,7 +15,7 @@ The app writes this file, and it replaces it when a new version has a new guide.
 
 ## The main folders
 
-- **00 Inbox**: new files that wait for a place. Put all new files and folders here, also when you use Finder.
+- **00 Inbox**: new files and new books that wait for a place. Put all new items here, also when you use Finder.
 - **01 Projects**: work with a goal and an end, for example Home purchase or Job search.
 - **02 Areas**: parts of your life without an end, for example Health, Money, and Home.
 - **03 Resources**: material for later, for example Articles, Guides, and Recipes. The Library is here too.
@@ -29,8 +29,10 @@ The app writes this file, and it replaces it when a new version has a new guide.
 - Select **+**, add files or folders, and write a short description. The AI uses the description more than the name.
 - **Find a place** gives each item a folder and a name. Nothing moves before you approve.
 - **Keep in Inbox** copies the items to 00 Inbox, and you sort them later.
-- **Add to Library** is for books. They go to the Inbox of the Library.
+- **Add to Library** is for books. They go to 00 Inbox, and you can read them immediately.
 - **To sort** in the side menu has all the items that wait. If a fact is missing, the app asks you.
+- For a book, **To sort** shows the author, the title, and the subject. After your approval, the book goes directly to its subject.
+- The app sends the title of a new book to Open Library to find its subject. You can stop this in the Library, Organise.
 - If you change a suggestion, the app remembers your folder for related files.
 
 ## Folders
@@ -57,7 +59,8 @@ The app writes this file, and it replaces it when a new version has a new guide.
 ## Library
 
 - The Library has your books in subjects with numbers. It opens EPUB and PDF files.
-- **Organise** gives new books a name and a subject. You approve each change.
+- A new book has the label **New**. You can read it before you sort it. Your notes and your place move with the book.
+- **Organise** corrects the names and the subjects of the books that you have, and finds duplicates. You approve each change.
 - In a book, select words to highlight them, write a note, look up a word, or ask the AI.
 - Highlights and notes are in a Markdown file beside the book.
 - The app counts your reading time. Settings, Goals has the daily goal and the focus timer.

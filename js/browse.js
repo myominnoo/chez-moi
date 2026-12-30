@@ -9,7 +9,7 @@ import { enter } from '../core/frame.js';
 import { canOpen, mac } from '../core/mac.js';
 import { button, trouble } from '../core/ui.js';
 import { dirTools, dress, hasTools } from './dirtools.js';
-import { fixed, hidden, history, inHidden, home, isBundle, shelfPath, isProject, loose, OWN, TOP } from './home.js';
+import { bookPath, fixed, hidden, history, inHidden, home, isBundle, shelfPath, isProject, loose, OWN, TOP } from './home.js';
 import { isStored } from '../library/js/root.js';
 import { isPicture, render } from '../library/js/markdown.js';
 import { options } from '../core/options.js';
@@ -226,9 +226,10 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
     view.dataset.kind = kind;
     const own = home.dirs.library ? shelfPath(path) : null, inLibrary = own !== null, archived = inLibrary && isStored(own), vaultLink = isNote(name) && !inHidden(path) && noteLink(path);
     if (archived) view.append(el('p', 'note', 'This item is in the archive of the Library. To use a book again, move it to a subject, or restore it in Organise.'));
-    else if (inLibrary && /\.(epub|pdf)$/i.test(name)) {
+    // A new book in the Inbox opens in the Library before it has a subject.
+    else if (/\.(epub|pdf)$/i.test(name) && home.dirs.library && bookPath(path)) {
       const b = button('Read in Library', 'library', 'solid');
-      b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ book: own }); visit('library/'); };
+      b.onclick = () => { sessionStorage.libraryGo = JSON.stringify({ book: bookPath(path) }); visit('library/'); };
       acts.append(b);
     }
     if (vaultLink) {

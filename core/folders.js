@@ -40,8 +40,6 @@ export async function createAll(handle) {
   for (const p of ALL) if (!have[p.id] || p.set) await dirAt(handle, have[p.id] = join(p.in ? have[p.in] : '', p.dir), true);
 }
 
-// The Library has an Inbox of its own. It gives each book a name and a subject, so other parts only put books there.
-export const LIBRARY_INBOX = 'Inbox';
 export const isBook = name => /\.(epub|pdf|mobi|azw3?|fb2|djvu|cbz|cbr)$/i.test(name);
 // The most files in one folder that the app copies or moves as one item.
 export const MOST = 5000;
@@ -51,6 +49,16 @@ export const isNote = name => /\.(md|canvas|base)$/i.test(name);
 const kv = values(database('chez-moi', 1, d => d.createObjectStore('kv')), 'kv');
 export const get = kv.get;
 export const set = kv.set;
+// A PDF in the Inbox can be a book or a document. This list has the paths of the items that the person added as books.
+const BOOKS = 'books', mine = fn => navigator.locks.request('chez-moi-books', fn);
+export const markedBooks = async () => new Set(await get(BOOKS).catch(() => null) || []);
+export const markBooks = paths => mine(async () => set(BOOKS, [...await markedBooks(), ...paths].filter((p, i, all) => all.indexOf(p) === i)));
+// gone(path) tells if the item is not in the Inbox now.
+export const forgetBooks = gone => mine(async () => {
+  const all = [...await markedBooks()], left = [];
+  for (const p of all) if (!await gone(p)) left.push(p);
+  if (left.length < all.length) await set(BOOKS, left);
+});
 
 const RW = { mode: 'readwrite' }, KEY = 'home', news = globalThis.BroadcastChannel && new BroadcastChannel('chez-moi');
 export const able = () => 'showDirectoryPicker' in window;

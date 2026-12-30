@@ -1,12 +1,13 @@
 // The home folder: the permission, the scan, the moves, and the history. The app writes the plan of a move before the first
 // file moves. Thus the history is correct also when the window closes during the work.
-import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, taken, write } from '../core/disk.js';
-import { able, ALL, allow as permit, allowed, createAll, homeFolder, INBOX, isBook, isNote, LIBRARY_INBOX, locate, MOST, PARTS, pickHome, plain } from '../core/folders.js';
+import { dirAt, dirOf, find, fold, free, join, move, nameOf, readJSON, stemOf, taken, write } from '../core/disk.js';
+import { able, ALL, allow as permit, allowed, createAll, forgetBooks, homeFolder, INBOX, isBook, isNote, locate, markBooks, markedBooks, MOST, PARTS, pickHome, plain } from '../core/folders.js';
 import { vaultState } from '../core/obsidian.js';
 import { opening, readable } from '../core/opening.js';
 import { clean, deep, rename, useNames } from './naming.js';
 import { useCatalog } from '../core/catalog.js';
-import { ARCHIVE, archiveAt, isStored, libraryRoot } from '../library/js/root.js';
+import { ARCHIVE, archiveAt, INBOX as ARRIVALS, isStored, libraryRoot } from '../library/js/root.js';
+import { GENERAL, isDewey } from '../library/js/dewey.js';
 import { BEFORE, FILE, MEMORY, PRESET, readStandard } from './standard.js';
 import { GUIDES, guideText } from './guides.js';
 import { GUIDE, GUIDE_FILE } from '../core/guide.js';
@@ -20,7 +21,7 @@ export const inHidden = path => path.split('/').some(hidden);
 export const isBundle = name => BUNDLE.test(name);
 const alone = fn => navigator.locks.request('chez-moi-files', fn);
 
-export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, tree: [], standard: {}, faces: {}, guides: [], repos: 0, inboxDirs: 0, full: false, vault: null };
+export const home = { handle: null, name: '', open: false, dirs: {}, others: [], files: [], waiting: [], subs: {}, tree: [], shelves: [], marked: new Set(), standard: {}, faces: {}, guides: [], repos: 0, inboxDirs: 0, full: false, vault: null };
 export { able };
 
 export async function restore() {
@@ -63,6 +64,15 @@ export async function linked() {
   }));
   return out;
 }
+// The files with the highlights of a book are beside the book, and they move with it. Thus they are not items to sort.
+async function bookNotes(dir, paths) {
+  const stems = new Set(paths.filter(isBook).map(p => fold(join(dirOf(p), stemOf(nameOf(p)))))), out = new Set();
+  for (const p of paths) if (/\.md$/i.test(p) && stems.has(fold(p.replace(/( \((Library|Quire) notes( \d)?\))?\.md$/i, '')))) {
+    const h = await find(dir, p);
+    if (h && /^\ufeff?<!-- (library|quire)-notes /.test(await (await h.getFile()).slice(0, 40).text())) out.add(p);
+  }
+  return out;
+}
 // A folder in the Inbox is one item, and it stays complete. Gives null for a folder that the app must not move.
 // With `empty`, a folder without files is also an item.
 async function whole(dir, path, empty = false) {
@@ -79,7 +89,7 @@ async function whole(dir, path, empty = false) {
     return true;
   }
   if (BUNDLE.test(dir.name) || !await walk(dir, '')) return null;
-  const real = files.filter(f => !SKIP.test(nameOf(f)));
+  const seen = files.filter(f => !SKIP.test(nameOf(f))), notes = await bookNotes(dir, seen), real = seen.filter(f => !notes.has(f));
   if (!real.length && !empty) return null;
   const { size, changed } = real.length ? await look(await find(dir, real[0]), path) : { size: 0, changed: 0 };
   return { path, name: dir.name, folder: true, size, changed, paths: files, bare, total: real.length, inside: real.slice(0, 15), books: !!real.length && real.every(isBook) };
@@ -164,8 +174,10 @@ const oldJournal = dirs => navigator.locks.request('chez-moi-note', async () => 
 // Reads the names in the home folder. It does not go into code repositories, apps, or hidden folders.
 export async function scan() {
   const top = await list(home.handle), names = top.filter(e => e.kind === 'directory' && !SKIP.test(e.name)).map(e => e.name);
-  const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), faces: await readJSON(home.handle, FACES).catch(() => null) || {}, repos: 0, inboxDirs: 0, full: false, vault: null };
+  const next = { dirs: await locate(home.handle), files: [], waiting: [], subs: {}, tree: [], standard: await standard(), shelves: [], marked: new Set(), faces: await readJSON(home.handle, FACES).catch(() => null) || {}, repos: 0, inboxDirs: 0, full: false, vault: null };
   await oldJournal(next.dirs).catch(e => console.warn('Journal', e));
+  // The Library had an Inbox of its own before version 0.34.0. The first call of the Library code moves its books to the Inbox.
+  if (next.dirs.library && await dirAt(home.handle, join(next.dirs.library, ARRIVALS)).catch(() => null)) await books().catch(e => console.warn('Library', e));
   next.guides = await guides(next.dirs.areas);
   await writeGuide(next.dirs.areas).catch(e => console.warn(GUIDE_FILE, e));
   next.vault = await vaultState(home.handle, next.dirs.inbox);
@@ -175,11 +187,15 @@ export async function scan() {
     try { next.waiting.push(await look(e, path)); } catch (x) { if (x.name !== 'NotFoundError') console.warn(path, x); }
   };
   for (const e of top) if (e.kind === 'file' && !OWN.includes(e.name) && !SKIP.test(e.name)) await wait(e, e.name);
-  if (next.dirs.inbox) for (const e of await list(await home.handle.getDirectoryHandle(next.dirs.inbox))) {
-    if (SKIP.test(e.name)) continue;
-    if (e.kind === 'file') await wait(e, join(next.dirs.inbox, e.name));
-    else {
-      const item = await whole(e, join(next.dirs.inbox, e.name));
+  if (next.dirs.inbox) {
+    await forgetBooks(async p => !await taken(home.handle, p)).catch(console.warn);
+    next.marked = await markedBooks();
+    const dir = await home.handle.getDirectoryHandle(next.dirs.inbox), all = await list(dir), notes = await bookNotes(dir, all.filter(e => e.kind === 'file').map(e => e.name));
+    for (const e of all) {
+      if (SKIP.test(e.name) || notes.has(e.name)) continue;
+      const path = join(next.dirs.inbox, e.name);
+      if (e.kind === 'file') { await wait(e, path); continue; }
+      const item = await whole(e, path);
       if (item) next.waiting.push(item);
       else next.inboxDirs++;
     }
@@ -194,6 +210,7 @@ export async function scan() {
       else if (!BUNDLE.test(e.name)) {
         const at = join(path, e.name), books = at === next.dirs.library || part === 'library';
         if (!books) next.tree.push(at);
+        else if (path === next.dirs.library && isDewey(e.name)) next.shelves.push(e.name);
         await walk(e, at, books ? 'library' : part);
       }
     }
@@ -209,9 +226,10 @@ export async function scan() {
 }
 // The text at the start of a file in the home folder, for the AI. The app reads it only when the person permits it.
 export async function startOf(f) {
-  const h = readable(f.name) && await find(home.handle, f.path);
-  return h ? opening(await h.getFile(), f.name) : '';
+  const file = readable(f.name) && await fileOf(f.path);
+  return file ? opening(file, f.name) : '';
 }
+export const fileOf = async path => { const h = await find(home.handle, path); return h && h.getFile(); };
 // One file or folder of the home folder, as an item that can move. Gives null when the app must not move it.
 export async function itemAt(path) {
   const h = await find(home.handle, path);
@@ -229,14 +247,14 @@ async function log(change) {
 const inLibrary = path => !!home.dirs.library && `${path}/`.startsWith(`${home.dirs.library}/`);
 // The place for one item in the home folder, or '' when its folder is not there. item: { name, folder, books }.
 export function target(item, r) {
-  // The person selected this place. The Library puts a new book in its Inbox.
-  if (r.to) return inLibrary(r.to) ? join(home.dirs.library, LIBRARY_INBOX, nameOf(r.to)) : r.to;
+  // The person selected this place.
+  if (r.to) return r.to;
   if (r.keep) return join(home.dirs.inbox, item.folder ? clean(item.name) || 'Folder' : rename(item.name, item.name));
   const dir = home.dirs[r.part];
   if (!dir || r.part === INBOX.id) return '';
-  const at = join(dir, deep(r.sub)), book = (item.folder ? item.books : isBook(item.name)) && (r.part === 'library' || fold(at) === fold(home.dirs.library || ''));
-  // Only the Library sorts books.
-  return join(book ? join(home.dirs.library, LIBRARY_INBOX) : at, item.folder ? clean(r.name) || clean(item.name) || 'Folder' : rename(item.name, r.name));
+  // A book without a subject goes to the general subject.
+  const at = join(dir, deep(r.sub)), bare = fold(at) === fold(home.dirs.library || '');
+  return join(bare ? join(at, GENERAL) : at, item.folder ? clean(r.name) || clean(item.name) || 'Folder' : rename(item.name, r.name));
 }
 // Tells if the home folder already has something with this path.
 export const used = path => taken(home.handle, path);
@@ -257,8 +275,8 @@ export const add = (rows, { keep = false, progress } = {}) => alone(async () => 
     added.push({ to, folder: item.folder, item });
     for (const f of item.files) jobs.push({ item, file: f.file, to: item.folder ? join(to, f.path) : to, from: item.folder ? join(from, f.path) : from });
   }
-  if (!jobs.length) return { added, failed, gone };
-  const id = keep ? '' : newId(), moves = list => list.map(({ from, to }) => ({ from, to })), done = [];
+  if (!jobs.length) return { added, places: new Map(), failed, gone };
+  const id = keep ? '' : newId(), places = new Map(added.map(a => [a.item.path, a.to])), moves = list => list.map(({ from, to }) => ({ from, to })), done = [];
   const made = keep ? [] : await fresh(added.map(a => a.to));
   if (!keep) await log(b => [...b, { id, ...made.length && { made }, time: Date.now(), added: true, about: abouts(rows), folders: added.filter(a => a.folder).map(a => a.to), moves: moves(jobs) }]);
   for (const j of jobs) {
@@ -276,7 +294,7 @@ export const add = (rows, { keep = false, progress } = {}) => alone(async () => 
   const has = a => done.some(j => j.item === a.item), all = a => jobs.every(j => j.item !== a.item || done.includes(j));
   // An item with a failed file stays in the list only if none of its files are there. Thus a second try does not make a second copy.
   for (const a of added) if (has(a) || all(a)) gone.add(a.item.path);
-  return { id, added: added.filter(has).map(({ to, folder }) => ({ to, folder })), failed, gone };
+  return { id, added: added.filter(has).map(({ to, folder }) => ({ to, folder })), places, failed, gone };
 });
 // The folders that a change will make. Undo removes them again when they are empty.
 async function fresh(paths) {
@@ -295,18 +313,19 @@ async function clear(path) {
 // rows: [{ item, about, part, sub, name }]. Gives { id, moved: the number of items, failed: [{ path, error }] }.
 export const apply = rows => alone(async () => {
   if (!await allow()) throw new Error('The app does not have permission to change this folder.');
-  const jobs = [], failed = [], folders = [], bare = [], promised = new Set();
+  const jobs = [], failed = [], folders = [], bare = [], promised = new Set(), places = new Map();
   for (const { item, ...r } of rows) {
     const wanted = target(item, r);
     if (!wanted) { failed.push({ path: item.path, error: 'It has no folder.' }); continue; }
     // Only the capital letters change, so the file must not get a number.
     const to = fold(wanted) === fold(item.path) ? wanted : await free(home.handle, wanted, promised, item.folder);
     promised.add(fold(to));
+    places.set(item.path, to);
     if (item.folder) folders.push(to);
     for (const p of item.folder ? item.paths : ['']) jobs.push({ item, from: join(item.path, p), to: join(to, p) });
     for (const p of item.bare || []) bare.push({ item, from: join(item.path, p), to: join(to, p) });
   }
-  if (!jobs.length && !bare.length) return { moved: 0, failed };
+  if (!jobs.length && !bare.length) return { moved: 0, places, failed };
   const id = newId(), moves = list => list.map(({ from, to }) => ({ from, to })), done = [];
   const made = await fresh([...jobs, ...bare].map(j => j.to).filter(p => !folders.some(f => p.startsWith(`${f}/`))).concat(folders));
   await log(b => [...b, { id, time: Date.now(), about: abouts(rows), folders, ...made.length && { made }, ...bare.length && { bare: moves(bare) }, moves: moves(jobs) }]);
@@ -322,14 +341,17 @@ export const apply = rows => alone(async () => {
   for (const b of bare) await dirAt(home.handle, b.to, true);
   const items = new Set([...done, ...bare].map(j => j.item));
   for (const item of items) if (item.folder) await clear(item.path);
-  return { id, moved: items.size, failed };
+  return { id, moved: items.size, places, failed };
 });
 // The path of an item as the Library sees it (library/js/root.js), or null when the item is not from the Library.
 export const shelfPath = path => {
   const archive = archiveAt(home.dirs);
   return inLibrary(path) ? path.slice(home.dirs.library.length + 1) : `${path}/`.startsWith(`${archive}/`) ? join(ARCHIVE, path.slice(archive.length + 1)) : null;
 };
-const seen = p => isStored(p) ? archiveAt(home.dirs) + p.slice(ARCHIVE.length) : join(home.dirs.library, p);
+// The same for a book in the Inbox, which the Library shows as a new book.
+const inInbox = path => !!home.dirs.inbox && path.startsWith(`${home.dirs.inbox}/`);
+export const bookPath = path => inInbox(path) ? isBook(path) && (!/\.pdf$/i.test(path) || home.marked.has(path)) ? join(ARRIVALS, path.slice(home.dirs.inbox.length + 1)) : null : shelfPath(path);
+const seen = p => isStored(p) ? archiveAt(home.dirs) + p.slice(ARCHIVE.length) : p.startsWith(`${ARRIVALS}/`) ? home.dirs.inbox + p.slice(ARRIVALS.length) : join(home.dirs.library, p);
 // Tells why an item must stay in its place, or gives ''.
 // The folders of the second level, such as "21 Health", are also the structure. The Inbox and the Archive have no such level.
 const LEVEL2 = ['projects', 'areas', 'resources'];
@@ -363,7 +385,7 @@ const APART = /^(Notes|\.[^/]*)(\/|$)/;
 // Moves a book to a different subject, to the archive, or back from it. The Library does the work, so the notes, the reading place,
 // and its history stay correct.
 async function shelve(path, dir, name) {
-  const from = shelfPath(path), archive = home.dirs.archive && `${dir}/`.startsWith(`${home.dirs.archive}/`), to = archive ? isStored(from) ? dirOf(from) : join(ARCHIVE, dirOf(from)) : shelfPath(dir);
+  const from = inInbox(path) ? join(ARRIVALS, path.slice(home.dirs.inbox.length + 1)) : shelfPath(path), archive = home.dirs.archive && `${dir}/`.startsWith(`${home.dirs.archive}/`), to = archive ? isStored(from) ? dirOf(from) : join(ARCHIVE, dirOf(from)) : shelfPath(dir);
   if (!to || APART.test(to)) throw new Error('A book stays in the Library. Select a subject in the Library folder, or the Archive.');
   const { root, run } = await books(), { batch, failed } = await run(root, archive ? 'archive' : isStored(from) ? 'restore' : 'file', [{ file: { path: from }, to: join(to, name) }]);
   if (failed.length) throw new Error(failed[0].error);
@@ -376,10 +398,51 @@ async function books() {
   await mover.gather(root);
   return { root, ...mover };
 }
-// Moves a book back to its old subject.
+// True when this approval puts a book in the Library.
+export const forLibrary = (item, r) => (item.folder ? item.books : isBook(item.name)) && inLibrary(target(item, r));
+// Puts approved books directly in their subjects. All of them go through the Inbox, so the Library moves each book with its notes, and
+// Undo puts it back in the Inbox. rows: [{ item, part, sub, name, set }], where set has the details of the book.
+// Gives { ids, moved, failed, gone: the new items that are in the home folder now }.
+export async function fileBooks(rows, progress) {
+  const at = new Map(rows.map(r => [r.item.path, r.item.path])), out = { ids: [], moved: 0, failed: [], gone: new Set() };
+  const fresh = rows.filter(r => r.item.fresh), loose = rows.filter(r => !r.item.fresh && !inInbox(r.item.path));
+  if (fresh.length) {
+    const r = await add(fresh.map(({ item, about }) => ({ item, about })), { keep: true, progress });
+    for (const { item } of fresh) at.set(item.path, r.gone.has(item.path) ? r.places.get(item.path) : '');
+    Object.assign(out, { gone: r.gone, failed: r.failed });
+  }
+  if (loose.length) {
+    const r = await apply(loose.map(({ item, about }) => ({ item, about, keep: true })));
+    for (const { item } of loose) at.set(item.path, r.failed.some(f => f.path.startsWith(item.path)) ? '' : r.places.get(item.path));
+    if (r.id) out.ids.push(r.id);
+    out.failed.push(...r.failed);
+  }
+  const jobs = [], ours = rows.filter(r => at.get(r.item.path));
+  await markBooks(ours.map(r => at.get(r.item.path)));
+  for (const r of ours) {
+    const { item, set } = r, view = p => join(ARRIVALS, at.get(item.path).slice(home.dirs.inbox.length + 1), p), to = target(item, r).slice(home.dirs.library.length + 1);
+    const number = to.slice(0, 3), ddc = !isDewey(to) || to.startsWith(GENERAL) ? '' : set?.ddc?.[0] === number[0] && set.ddc.slice(0, 2) === number.slice(0, 2) ? set.ddc : number;
+    for (const p of item.folder ? (item.paths || item.files.map(f => f.path)).filter(isBook) : ['']) jobs.push({ item, file: { path: view(p) }, to: join(to, p), set: item.folder ? { ddc } : { ...set, ddc } });
+  }
+  if (!jobs.length) return out;
+  const { root, run } = await books(), { batch, done, failed } = await run(root, 'file', jobs);
+  out.failed.push(...failed.map(m => ({ path: seen(m.from), error: m.error })));
+  out.moved = new Set(jobs.filter(j => done.some(m => m.from === j.file.path)).map(j => j.item)).size;
+  out.ids.push({ book: batch.id, moved: loose.length });
+  // A folder that is empty now goes too. A hidden file of the Mac does not keep it.
+  for (const r of ours) if (r.item.folder) {
+    for (const p of r.item.paths || []) if (nameOf(p) === '.DS_Store') await dirAt(home.handle, join(at.get(r.item.path), dirOf(p))).then(d => d.removeEntry('.DS_Store')).catch(() => {});
+    await clear(at.get(r.item.path));
+  }
+  return out;
+}
+// Moves books back to their old places. Gives the number of the books.
 export async function unshelve(id) {
-  const { root, undo } = await books(), { failed } = await undo(root, id);
+  const { root, undo } = await books(), { done, failed } = await undo(root, id);
+  // A PDF in the Inbox is a book only when it is in this list.
+  await markBooks(done.map(m => seen(m.from)).filter(inInbox).map(p => p.split('/').slice(0, 2).join('/')));
   if (failed.length) throw new Error(failed[0].error);
+  return done.length;
 }
 // The icons and the colors that the person selected for folders: { path: { icon, hue } }. null removes one.
 const saveFaces = change => alone(async () => {
@@ -406,7 +469,7 @@ export async function moveAll(list) {
     if (!ends && fixed(path)) throw new Error(fixed(path));
     if (!dir) throw new Error(TOP);
     if (`${dir}/`.startsWith(`${path}/`)) throw new Error('A folder cannot go into itself.');
-    if (home.dirs.library && shelfPath(path) !== null) {
+    if (home.dirs.library && (shelfPath(path) !== null || inInbox(path) && inLibrary(dir) && isBook(path) || bookPath(path) !== null && `${dir}/`.startsWith(`${home.dirs.archive}/`))) {
       const r = await shelve(path, dir, nameOf(to));
       out.books.push(r.id);
       out.moved.push({ path, at: r.to });
@@ -414,7 +477,7 @@ export async function moveAll(list) {
     }
     const item = await itemAt(path);
     if (!item) throw new Error('The app cannot move this item. It does not move apps, code repositories, and very large folders.');
-    if (inLibrary(dir) && !(item.folder ? item.books : isBook(item.name))) throw new Error('The Library is only for books.');
+    if (inLibrary(dir) && (!(item.folder ? item.books : isBook(item.name)) || APART.test(shelfPath(dir)))) throw new Error('The subjects of the Library are only for books.');
     if (!ends && fixed(path, item.folder)) throw new Error(fixed(path, item.folder));
     rows.push({ item, to });
   } catch (e) { out.failed.push({ path, error: e.message }); }

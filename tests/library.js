@@ -47,7 +47,7 @@ async function paths(dir = books, at = '') {
 }
 const read = async path => {
   // The data of the Library is in the data folder at the top of the home folder.
-  let at = path.startsWith('.chez-moi/') ? home : books;
+  let at = /^(\.chez-moi|00 Inbox)\//.test(path) ? home : books;
   path = path.replace(/^\.chez-moi\//, '.chez-moi/library/');
   for (const p of path.split('/').slice(0, -1)) at = await at.getDirectoryHandle(p);
   return (await (await at.getFileHandle(path.split('/').pop())).getFile()).text();
@@ -965,7 +965,30 @@ if (!sessionStorage.ready) {
         await until(() => $('#to-library'), 'the book');
         if ($('#about')) return 'a book asks for a description';
         $('#to-library').click();
-        return !!await until(() => read('Inbox/A new book.epub').catch(() => ''), 'the book in the Inbox', 8000);
+        return !!await until(() => read('00 Inbox/A new book.epub').catch(() => ''), 'the book in the Inbox', 8000);
+      });
+      await check('a new book has the label New, and Organise leaves it to the list To sort', async () => {
+        await until(() => $('.tag.fresh', tile('A new book') || tile('The Quiet Lamp')) || $('.tag.fresh'), 'the label');
+        if ($('#organise').open) return 'Organise opens by itself';
+        if (!$$('#folder-dirs button').some(b => b.textContent === 'New')) return 'the menu has no line for new books';
+        $('#open-organise').click();
+        await until(() => $('#org-body').childNodes.length, 'Organise');
+        $('[data-org=review]').click();
+        await until(() => $('#org-new'), 'the line in Organise');
+        const text = $('#org-new').textContent, rows = $$('#org-body .jobs li').some(li => li.textContent.includes('A new book'));
+        $('#organise').close();
+        return same([text.startsWith('1 new book in the Inbox'), rows], [true, false]);
+      });
+      await check('a PDF in the Inbox is a book only when a person adds it as a book', async () => {
+        const { markBooks } = await import('../core/folders.js'), box = await dirAt(home, '00 Inbox', true), names = () => $$('#shelf li .open').map(b => b.title).join();
+        for (const n of ['Letter to the bank.pdf', 'River walks.pdf']) { const w = await (await box.getFileHandle(n, { create: true })).createWritable(); await w.write(await (await fetch('/test/river.pdf')).blob()); await w.close(); }
+        await markBooks(['00 Inbox/River walks.pdf']);
+        go('all');
+        $('#rescan').click();
+        await until(() => $$('.tag.fresh').length === 2, 'two new books');
+        for (const n of ['Letter to the bank.pdf', 'River walks.pdf']) await box.removeEntry(n);
+        $('#rescan').click();
+        return !!await until(() => $$('.tag.fresh').length === 1, 'one new book');
       });
       // The same folder name in a different home folder. An unsaved reading place must not go there.
       await check('a different home folder gives a different library', async () => {

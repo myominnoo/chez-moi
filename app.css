@@ -66,6 +66,7 @@ small { font-size: 14px; color: var(--soft); }
 .file .old { overflow-wrap: anywhere; font-weight: 600; }
 .file .why { grid-column: 2; font-size: 14px; color: var(--soft); }
 .file .to { grid-column: 2; display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 10px; margin-top: 8px; }
+.file .to.book { grid-template-columns: 1fr 1fr 1fr 2fr; }
 .doubt { color: var(--accent); }
 .list { padding: 6px 0; }
 .list li { display: flex; gap: 12px; align-items: center; padding: 9px 16px; }
@@ -81,7 +82,7 @@ details.card ul { margin-top: 10px; font-size: 14px; display: grid; gap: 8px; ov
 @media (max-width: 640px) {
   .actions .say { flex-basis: 100%; padding-top: 4px; }
   .actions button { flex: 1; }
-  .file .to { grid-template-columns: 1fr; }
+  .file .to, .file .to.book { grid-template-columns: 1fr; }
 }
 #vault-steps li { margin: 8px 0; }
 .list li>a { margin-left: auto; }

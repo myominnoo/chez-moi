@@ -11,6 +11,7 @@ const typeOf = name => extOf(name).slice(1).toLowerCase();
 // fresh: a new item, so no note links to it, and its name can follow the rule.
 export function guess(name, subs, { folder = false, about = '', fresh = false } = {}) {
   const all = options(subs), type = folder ? '' : typeOf(name), code = EBOOK.test(type) ? '30' : Object.keys(TYPES).find(k => TYPES[k].split(' ').includes(type));
+  // An ebook has no other place. Its details and its subject come later.
   const word = code !== '30' && byWords(`${name} ${about}`, all), to = word || all.find(o => o.code === code);
   return to ? { part: to.part, sub: to.sub, name: fresh && to.part !== 'library' ? nameFor(name, '', { folder, about }) : name, why: word ? `The name${about ? ' or the description' : ''} has a word for ${to.name}.` : code === '30' ? 'This type of file is a book.' : `This type of file goes in ${to.name}.`, by: word ? 'File name' : 'File type', sure: false } : null;
 }
@@ -89,7 +90,7 @@ export function answer(text, files, subs, by, linked = new Set(), weak = []) {
   for (const r of rows) {
     const f = Number.isInteger(r?.n) && files[r.n - 1];
     if (!f || out.has(f.path)) continue;
-    const go = !f.folder && EBOOK.test(typeOf(f.name)) ? library : keys.get(String(r.folder ?? '').trim().toLowerCase()) || !f.folder && byWords(`${f.name} ${f.about || ''} ${(f.start || '').slice(0, 200)}`, [...keys.values()]);
+    const go = f.book || !f.folder && EBOOK.test(typeOf(f.name)) ? library : keys.get(String(r.folder ?? '').trim().toLowerCase()) || !f.folder && byWords(`${f.name} ${f.about || ''} ${(f.start || '').slice(0, 200)}`, [...keys.values()]);
     if (!go || go.part === 'library' && !(f.folder ? f.books : isBook(f.name)) || go.code === 'P0' && !f.folder) continue;
     const held = linked.has(f.name.normalize('NFC').toLowerCase()) && !isNote(f.name);
     // The projects and the folders that the person made are always possible. For the preset folders, a clear word in the name

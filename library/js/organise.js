@@ -7,6 +7,7 @@ import * as prefs from '../../core/prefs.js';
 import { mod } from '../../core/shortcuts.js';
 import { changeList, searchField } from '../../core/changes.js';
 import { closable } from '../../core/ui.js';
+import { visit } from '../../core/full.js';
 import { permit } from '../../core/consent.js';
 import { nameOf, dirOf, stemOf, join, fold } from '../../core/disk.js';
 import { GENERAL, isDewey, explain, folderFor } from './dewey.js';
@@ -33,7 +34,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     body = $('#org-body'),
     bar = $('#org-bar'),
     // Before version 2, two of the options were off, and each change saved all of them.
-    usual = { online: true, every: true, auto: true, version: 2 },
+    usual = { online: true, every: true, version: 2 },
     known = prefs.get('organise', {}),
     opt = { ...usual, ...known.version && known };
   let tab = 'review',
@@ -175,7 +176,8 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
   function suggest() {
     const dirs = folder.dirs(),
       all = folder.all().filter(f => !folder.stored(f.path)),
-      out = all.map(f => catalog.suggest(f, dirs.map(d => d.split('/')[0]), opt.every));
+      // New books are in the list To sort, so a book has one approval only.
+      out = all.filter(f => !folder.waiting(f.path)).map(f => catalog.suggest(f, dirs.map(d => d.split('/')[0]), opt.every));
     // Two books cannot have one name, so a clash is left for the reader: it is often a duplicate.
     const names = Map.groupBy([
       ...all.map(f => ({ to: fold(f.path), path: f.path })),
@@ -198,15 +200,8 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
         r.base = was?.base ?? join(r.dir, r.first);
         return r;
       }
-    ).sort((a, b) => b.inbox - a.inbox || !!a.doubt - !!b.doubt || a.path.localeCompare(b.path, undefined, { numeric: true }));
-    waiting();
+    ).sort((a, b) => !!a.doubt - !!b.doubt || a.path.localeCompare(b.path, undefined, { numeric: true }));
     return out;
-  }
-  function waiting() {
-    const n = folder.all().filter(f => folder.waiting(f.path)).length, c = $('#org-count');
-    c.textContent = n || '';
-    c.hidden = !n;
-    c.setAttribute('aria-label', `${count(n, 'book')} in the Inbox`);
   }
   const remember = (r, now) => {
     Object.assign(r, now);
@@ -332,26 +327,27 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     const opts = el('div', 'opts');
     opts.append(
       checkbox('online', 'Look up titles on Open Library (only the title is sent)'),
-      checkbox('every', 'Also check books that already have a Dewey folder'),
-      checkbox('auto', 'File new books automatically when Chez Moi is sure')
+      checkbox('every', 'Also check books that already have a Dewey folder')
     );
     left.append(opts);
+    const fresh = folder.all().filter(f => folder.waiting(f.path)).length;
+    if (fresh) {
+      const box = el('section', 'help'), a = el('div', 'acts');
+      box.id = 'org-new';
+      a.append(button('quiet', 'inbox', 'Open To sort', () => visit('../#sort')));
+      box.append(el('h3', '', `${count(fresh, 'new book')} in the Inbox`), el('p', '', 'To sort shows the author, the title, and the subject of each new book. Approve them there.'), a);
+      out.push(box);
+    }
     if (gaps.length) out.push(helper(gaps));
-    const inbox = rows.filter(r => r.inbox),
-      rest = rows.filter(r => !r.inbox),
-      list = (title, some) => {
-        if (!some.length) return;
-        const h = el('div', 'lines'), on = some.every(r => r.tick);
-        h.append(el('h3', '', `${title} (${some.length})`), button('link', '', on ? 'Untick all' : 'Tick all', () => {
-          some.forEach(r => remember(r, { tick: !on }));
-          draw();
-        }));
-        const ul = el('ul', 'jobs');
-        ul.append(...some.map(row));
-        out.push(h, ul);
-      };
-    list('New in the Inbox', inbox);
-    list('Books to rename or move', rest);
+    if (rows.length) {
+      const h = el('div', 'lines'), on = rows.every(r => r.tick), ul = el('ul', 'jobs');
+      h.append(el('h3', '', `Books to rename or move (${rows.length})`), button('link', '', on ? 'Untick all' : 'Tick all', () => {
+        rows.forEach(r => remember(r, { tick: !on }));
+        draw();
+      }));
+      ul.append(...rows.map(row));
+      out.push(h, ul);
+    }
     if (!rows.length) out.push(
       nothing(
         'circle-check',
@@ -685,7 +681,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
           el(
             'p',
             '',
-            `Move ${kept.length === 1 ? 'it' : 'them'} into the folder’s Inbox, with your reading place. Each copy is checked before the browser’s one is removed.`
+            `Move ${kept.length === 1 ? 'it' : 'them'} into the Inbox, with your reading place. Each copy is checked before the browser’s one is removed.`
           ),
           a
         );
@@ -722,33 +718,7 @@ export function initOrganise({ folder, chat, toast, picture, openPath }) {
     all[(all.findIndex(b => b.dataset.org === tab) + by + all.length) % all.length].click();
   });
   prefs.on('organise', v => Object.assign(opt, v));
-  // Books that have just come in. Sure ones are filed at once when the reader has asked for that.
-  async function arrive(paths) {
-    waiting();
-    if (job) return;
-    if (!catalog.loaded()) await catalog.load();
-    const fresh = () => suggest().filter(r => paths.includes(r.path));
-    let filed = 0;
-    await work('Preparing the new books…', async (signal, tell) => {
-      if (opt.online) await catalog.lookup(
-        fresh(),
-        signal,
-        (n, of) => tell(`Looking up ${n} of ${of} on Open Library…`)
-      ).catch(e => console.warn(e));
-      const sure = opt.auto ? fresh().filter(r => r.sure && r.change && !r.declined) : [];
-      if (sure.length && !signal.aborted) {
-        await move('auto', sure.map(r => ({ file: r.f, to: join(r.dir, r.name), set: r.set })), 'Filing');
-        filed = sure.length;
-      }
-    });
-    const left = paths.length - filed;
-    if (!shown() && left) toast(
-      `${count(left, 'new book')} in the Inbox. Check ${left === 1 ? 'it' : 'them'} in Organise.`
-    );
-  }
   return {
-    count: waiting,
-    arrive,
     archive,
     file,
     fill,

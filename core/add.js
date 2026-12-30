@@ -147,7 +147,7 @@ export function adder({ ready, books, place, keep, library = false }) {
         shelf.id = 'to-library';
         shelf.onclick = () => run('The app copies the books…', p => books(items, p));
       }
-      if (onlyBooks) out.push(el('p', 'note', 'Books need no description. They go to the Inbox of the Library.'));
+      if (onlyBooks) out.push(el('p', 'note', 'Books need no description. They go to the Inbox, and you can read them before you sort them.'));
       else {
         const field = el('label', 'field', allBooks ? 'What is this? (necessary for a place in your folders)' : 'What is this? (necessary)'), text = Object.assign(el('textarea'), { id: 'about', rows: 2, maxLength: 300, required: !allBooks, value: about, placeholder: 'For example: receipt for the new washing machine' });
         const go = button('Find a place', 'sparkles', bookFirst ? 'quiet' : 'solid'), later = button('Keep in Inbox', 'inbox'), hint = el('p', 'note');

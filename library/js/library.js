@@ -10,7 +10,8 @@ import { arrive, RISE } from '../../core/arrive.js';
 import { enter, tools } from '../../core/frame.js';
 import * as prefs from '../../core/prefs.js';
 import { entry, note } from './vault.js';
-import { subject, isDewey } from './dewey.js';
+import { subject } from './dewey.js';
+import { INBOX } from './root.js';
 import { pickFolder } from './picker.js';
 import * as time from './time.js';
 import { about } from '../../core/streak.js';
@@ -103,8 +104,9 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     if (view.place.startsWith('dir:') && !places().includes(view.place)) view.place = 'all';
     draw();
   }
+  // The new books in the Inbox are first.
   const tops = () =>
-    [...new Set(folder.files().filter(f => f.path.includes('/')).map(f => f.path.split('/')[0]))].sort(natural);
+    [...new Set(folder.files().filter(f => f.path.includes('/')).map(f => f.path.split('/')[0]))].sort((a, b) => (b === INBOX) - (a === INBOX) || natural(a, b));
   const places = () => folder.name() ? ['dir:', ...tops().map(t => `dir:${t}/`)] : [];
 
   // The address has the page, so a new load opens the same page. An open book has the address for itself.
@@ -130,10 +132,11 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
     $$('#side-nav [data-place]').forEach(b => b.setAttribute('aria-current', b.dataset.place === now));
     $('#folder-dirs').replaceChildren(...places().map(p => {
       const li = el('li'), b = el('button');
-      b.innerHTML = `<svg><use href="#i-folder${p === view.place ? '-open' : ''}"/></svg>`;
-      b.append(el('span', '', p.slice(4, -1) || folder.name()));
-      b.title = p.slice(4, -1) || folder.name();
-      if (p !== 'dir:') target(b, () => p.slice(4, -1));
+      const fresh = p === `dir:${INBOX}/`, name = fresh ? 'New' : p.slice(4, -1) || folder.name();
+      b.innerHTML = `<svg><use href="#i-${fresh ? 'inbox' : `folder${p === view.place ? '-open' : ''}`}"/></svg>`;
+      b.append(el('span', '', name));
+      b.title = fresh ? 'New books in the Inbox' : name;
+      if (p !== 'dir:' && !fresh) target(b, () => p.slice(4, -1));
       b.setAttribute('aria-current', p === view.place);
       if (p !== 'dir:') b.classList.add('sub');
       b.onclick = () => go({ place: p, status: 'all' });
@@ -426,11 +429,11 @@ export function initLibrary({ notepage, timepage, folder, savedNotes, openId, op
       change.setAttribute('aria-label', `Edit ${b.title}`);
       change.onclick = () => edit(b.file);
       li.append(change);
-      const home = b.path.includes('/') ? b.path.split('/')[0] : '', tag = el('button', 'tag');
-      tag.innerHTML = icon('tag');
-      tag.append(el('span', '', isDewey(home) ? home : home || 'No subject'));
-      tag.title = 'Change subject';
-      tag.setAttribute('aria-label', `Subject of ${b.title}: ${home || 'none'}. Change`);
+      const home = b.path.includes('/') ? b.path.split('/')[0] : '', fresh = home === INBOX, tag = el('button', `tag${fresh ? ' fresh' : ''}`);
+      tag.innerHTML = icon(fresh ? 'inbox' : 'tag');
+      tag.append(el('span', '', fresh ? 'New' : home || 'No subject'));
+      tag.title = fresh ? 'This book is in the Inbox. Select its subject' : 'Change subject';
+      tag.setAttribute('aria-label', `Subject of ${b.title}: ${fresh ? 'none, it is new' : home || 'none'}. Change`);
       tag.setAttribute('aria-haspopup', 'listbox');
       tag.onclick = () => choose(tag, b.file);
       li.append(tag);

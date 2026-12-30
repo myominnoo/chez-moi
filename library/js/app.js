@@ -1,4 +1,4 @@
-import { $, $$, el } from '../../core/dom.js';
+import { $, $$, count, el } from '../../core/dom.js';
 import { openBook as open, MIME } from './book.js';
 import { viewer } from './view.js';
 import { ZOOM } from './pages.js';
@@ -578,10 +578,9 @@ const folder = initFolder({
   renamed: list => notepage.book.books(list).catch(fail),
   addFiles,
   toast,
-  arrived: list => organise.arrive(list.map(f => f.path)),
+  arrived: list => arrived(list.length),
   openId: id => location.hash = id,
   listed: () => {
-    organise.count();
     setup.refresh();
     library.refresh().catch(fail);
   },
@@ -797,7 +796,9 @@ function pen() {
 }
 $('#pen').onclick = pen;
 /* Adding books */
-// With a folder, books are copied into its Inbox and wait in Organise. Without one, this browser keeps them.
+// With a folder, books are copied into the Inbox of the home folder. A person can read them at once, and approves their places in the list
+// To sort. Without a folder, this browser keeps them.
+const arrived = n => toast(`${count(n, 'new book is', 'new books are')} in the Inbox. You can read a book before you sort it.`, { label: 'Open To sort', run: () => visit('../#sort') });
 async function addFiles(files, { here, show } = {}) {
   // The Library folder is there, but the browser has not opened it yet.
   if (!here && await folder.access() === 'prompt' && !await folder.ready()) return;
@@ -807,8 +808,8 @@ async function addFiles(files, { here, show } = {}) {
       had = got.filter(g => g.had);
     if (show && got.length === 1) return folder.open(folder.info(got[0].path));
     if (fresh.length) {
-      if (!book) organise.open('review');
-      await organise.arrive(fresh);
+      if (!book) library.go({ place: 'all', status: 'all' });
+      arrived(fresh.length);
     }
     if (had.length) toast(
       had.length === 1

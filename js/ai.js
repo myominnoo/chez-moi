@@ -2,7 +2,8 @@
 import { complete, isLocal, label, owner } from '../core/ai.js';
 import { aiPage } from '../core/aipage.js';
 import { isBook } from '../core/folders.js';
-import { bookName } from './bookname.js';
+import { bookCard } from './bookname.js';
+import { folderFor } from '../library/js/dewey.js';
 import { unclear } from './naming.js';
 import { answer, question, schema, system } from './para.js';
 import { gather, lineFor, settle } from './place.js';
@@ -18,19 +19,26 @@ export function startAI(changed) {
 }
 // Sends the files in small groups. found(answers, done) gets the suggestions of each group as soon as they arrive. At the end, it gets
 // all of them again, because related files can come from different groups.
+// shelves: the subjects that the Library has now.
 // standard: the lines of the folder standard. inside(part, sub) gives the folders that are in one subject now.
-export async function suggest(model, files, subs, { signal, linked, found, standard = {}, inside = () => [] }) {
+export async function suggest(model, files, subs, { signal, linked, found, standard = {}, inside = () => [], shelves = [] }) {
   // The text of the first pages is long, so a local model gets fewer files at a time.
   const size = !isLocal(model) ? SIZE : files.some(f => f.start?.length > 400) ? 2 : SMALL, weak = [...new Set((standard.sorting?.last || []).map(t => /^\d+/.exec(t)?.[0]).filter(Boolean))], all = new Map(), made = [];
   for (let i = 0; i < files.length; i += size) {
     const group = files.slice(i, i + size), plain = group.map(f => f.about ? { ...f, about: withoutOwner(f.about) || f.about } : f);
     const text = await complete(model, [{ role: 'system', content: system(plain, standard) }, { role: 'user', content: question(plain, subs) }], { signal, schema: schema(plain, subs) });
     const got = answer(text, plain, subs, owner(model) ? label(model) : 'Local AI', linked, weak);
-    // A book gets the name that the Library gives. It needs a question of its own, because it has an author.
+    // A book gets the name and the subject that the Library gives. It needs a question of its own, because it has an author.
     for (const f of group) {
       const a = got.get(f.path);
-      if (a?.part !== 'library' || f.folder || !isBook(f.name) || linked?.has(f.name.normalize('NFC').toLowerCase())) continue;
-      try { a.name = await bookName(f, (messages, schema) => complete(model, messages, { signal, schema })); } catch (e) { if (signal.aborted) throw e; console.warn(f.name, e); }
+      if (a?.part !== 'library' || f.folder || !isBook(f.name)) continue;
+      a.held = !!linked?.has(f.name.normalize('NFC').toLowerCase());
+      try { a.card = await bookCard(f, (messages, schema) => complete(model, messages, { signal, schema })); } catch (e) { if (signal.aborted) throw e; console.warn(f.name, e); continue; }
+      signal.throwIfAborted();
+      if (!a.held) a.name = a.card.name;
+      Object.assign(a, { author: a.card.author, title: a.card.title, set: a.card.set, sub: a.card.set.ddc ? folderFor(a.card.set.ddc, shelves) || '' : '' });
+      a.fits = a.sure;
+      a.sure = a.sure && a.card.sure;
       if (a.name === f.name && unclear(f.name) && (f.start || f.about)) a.why += ' The AI did not find the title of the book, so write its name.';
     }
     await deeper(model, group, got, { signal, standard, inside, made });

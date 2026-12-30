@@ -1,8 +1,9 @@
-// The Library folder as the code of the Library sees it. The path "Archive/…" is not in the Library folder: it is
-// "99 Archive/Library/…" in the home folder. Thus the app has one archive, and the details, the history, and Undo use one kind of path.
+// The Library folder as the code of the Library sees it. Two paths are not in the Library folder: "Archive/…" is "99 Archive/Library/…"
+// in the home folder, and "Inbox/…" is "00 Inbox/…" there. Thus the app has one archive and one Inbox, and the details, the history, and
+// Undo use one kind of path.
 import { dirAt, join, move, taken } from '../../core/disk.js';
-import { locate } from '../../core/folders.js';
-export const ARCHIVE = 'Archive', SHELF = 'Library', ROOT = '99 Archive';
+import { INBOX as FIRST, locate } from '../../core/folders.js';
+export const ARCHIVE = 'Archive', INBOX = 'Inbox', SHELF = 'Library', ROOT = '99 Archive';
 export const isStored = path => path.startsWith(ARCHIVE + '/');
 // The archive of the Library in the home folder.
 export const archiveAt = dirs => join(dirs.archive || ROOT, SHELF);
@@ -32,25 +33,26 @@ export async function libraryRoot(home) {
   const dirs = await locate(home);
   if (!dirs.library) return null;
   await bring(home, dirs.library);
-  const real = await dirAt(home, dirs.library), archive = create => dirAt(home, archiveAt(dirs), create);
+  const real = await dirAt(home, dirs.library), archive = create => dirAt(home, archiveAt(dirs), create), inbox = dirs.inbox || FIRST.dir;
+  const quiet = e => { if (e.name === 'NotFoundError') return null; throw e; };
   return {
     kind: 'directory',
     name: real.name,
     // The folder itself, for functions of the browser that need a real one.
     real,
-    // An archive from an older version, in the Library folder. mover.js empties it.
-    old: () => real.getDirectoryHandle(ARCHIVE).catch(e => { if (e.name === 'NotFoundError') return null; throw e; }),
-    dropOld: () => real.removeEntry(ARCHIVE),
+    // An archive or an Inbox from an older version, in the Library folder. mover.js empties it.
+    old: name => real.getDirectoryHandle(name).catch(quiet),
+    dropOld: name => real.removeEntry(name),
     archive: archiveAt(dirs),
-    getDirectoryHandle: (name, o) => name === ARCHIVE ? archive(!!o?.create) : name === DATA ? dirAt(home, OURS, !!o?.create) : real.getDirectoryHandle(name, o),
+    inbox,
+    getDirectoryHandle: (name, o) => name === ARCHIVE ? archive(!!o?.create) : name === INBOX ? dirAt(home, inbox, !!o?.create) : name === DATA ? dirAt(home, OURS, !!o?.create) : real.getDirectoryHandle(name, o),
     getFileHandle: (name, o) => real.getFileHandle(name, o),
     removeEntry: (name, o) => real.removeEntry(name, o),
     isSameEntry: other => real.isSameEntry(other.real || other),
     async *keys() { for await (const h of this.values()) yield h.name; },
     async *values() {
-      for await (const h of real.values()) if (h.name !== ARCHIVE && h.name !== DATA) yield h;
-      const dir = await archive(false).catch(e => { if (e.name === 'NotFoundError') return null; throw e; });
-      if (dir) yield { kind: 'directory', name: ARCHIVE, values: () => dir.values() };
+      for await (const h of real.values()) if (![ARCHIVE, INBOX, DATA].includes(h.name)) yield h;
+      for (const [name, dir] of [[ARCHIVE, await archive(false).catch(quiet)], [INBOX, await dirAt(home, inbox).catch(quiet)]]) if (dir) yield { kind: 'directory', name, values: () => dir.values() };
     }
   };
 }

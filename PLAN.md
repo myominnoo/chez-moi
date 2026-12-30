@@ -27,7 +27,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - The Library is a one-time copy of Quire Reader (version 0.37, commit `61b925a`) with a new name. This repository is now its source. There is no link to `quire-reader`, and work on Chez Moi does not change it.
 - The Library always uses `03 Resources/30 Library` in the home folder. A person cannot select a different folder there.
 - There is one archive: `99 Archive`. Books go to `99 Archive/Library`, and notes to `99 Archive/Notes`. The code of the Library sees the first one as `Archive/…` (`library/js/root.js`). An old `Archive` folder in the Library moves there by itself, file by file, and the app removes only empty folders.
-- Only the Library sorts books. Other parts put books in `03 Resources/30 Library/Inbox`.
+- There is one Inbox: `00 Inbox`. New books wait there with all other new items. The code of the Library sees it as `Inbox/…` (`library/js/root.js`). An old `Inbox` folder in the Library moves there by itself, as the old archive does. An ebook in the Inbox is always a book. A PDF is a book only if the person added it as a book, or if “To sort” has it for the Library.
 - The home folder is also the Obsidian vault. Notes stay beside the files of the same subject. The user has Obsidian only on a Mac, so sync to a phone is not a problem.
 - The Library and Obsidian are not PARA parts. The Library is a folder in Resources. The Journal, `03 Resources/30 Library/Notes/Journal`, has one note for each day. Version 0.32.0 moves the day notes from the old folder in Areas.
 - A project in the standard can have its own folders, for example `01 Projects/Home purchase`. After the purchase, the documents to keep go to `02 Areas/23 Home`. `01 Projects/Job search` has one folder for each company. The CV and the career plan stay in `02 Areas/25 Work`, because they have no end, and the contract of the new job goes to Employment there.
@@ -45,7 +45,7 @@ Home uses the full width of the window. It shows the date and the time, the acti
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
 1. A short description is necessary for files and folders. The AI uses it more than the name. It is optional for items that are already in the home folder.
-2. Books need no description. They go to the Inbox of the Library, and Organise finds the name and the subject.
+2. Books need no description. They go to the Inbox. “To sort” shows the author, the title, and the subject (`js/bookname.js`), and the Library shows the book as New.
 3. "Find a place" puts the items at the top of the list "To sort". "Keep in Inbox" copies them to the Inbox, and the app keeps the description.
 4. The Library sends items that are not books to the list "To sort".
 
@@ -184,7 +184,7 @@ The function `common` in `core/shortcuts.js` does the shortcuts that are the sam
 
 ## The Library page
 
-The Library has one page. The current book and the time of today are above the books, and a filter hides them. The reading history and Organise are windows. All large windows have the class `window` in `core/frame.css`, so they have one size and one title bar.
+The Library has one page. The current book and the time of today are above the books, and a filter hides them. New books are first, with the label New. The reading history and Organise are windows. Organise corrects the books that have a subject. It has no new books, so each book has one approval only. All large windows have the class `window` in `core/frame.css`, so they have one size and one title bar.
 
 ## Reading time
 
@@ -212,7 +212,7 @@ The usual catalog is in `core/catalog.js`, and the usual rules for names are in 
    - A number of the old name that the title does not have goes to its end.
    - The old words stay if the title invents a number, or loses a word with a capital letter.
 5. Notes, and files that notes link to, keep their names.
-6. A book gets the name “Author - Title”, as in the Library (`js/bookname.js`). The AI reads the first pages, and the app uses only a title and an author that the text has. If there is none, the old name stays.
+6. A book gets the name “Author - Title” and a Dewey subject, as in the Library (`js/bookname.js`). The subject comes from the AI, or from Open Library, which gets only the title. The app does not send the title of a PDF that possibly is not a book. The Library moves the approved book (`fileBooks` in `js/home.js`), so its notes and its reading place move with it, and its history is in Organise. The AI reads the first pages, and the app uses only a title and an author that the text has. If there is none, the old name stays.
 6. When a clear word in the name does not agree with the AI, the app does not select the file.
 7. AI never puts a file in Archive. Only the user does that.
 

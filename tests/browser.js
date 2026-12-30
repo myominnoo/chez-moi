@@ -8,9 +8,10 @@
   let sent = '', placed = '', ate = null, wrote = '', worked = '', root, vault = true;
   // The answers of the AI for Ask AI in Folders. Each one gets the messages.
   const plans = [];
-  const opened = [];
+  const opened = [], looked = [];
   window.fetch = async (url, init) => {
     const u = String(url?.url || url);
+    if (u.startsWith('https://openlibrary.org/')) { looked.push(new URL(u).searchParams.get('q')); return json({ docs: [{ title: 'The Quiet Tide', author_name: ['Ann Writer'], ddc: ['823.92'] }] }); }
     if (/^http:\/\/localhost:\d+\/v1/.test(u)) throw new TypeError('No server');
     if (!/\/api\//.test(u)) return real(url, init);
     if (u.endsWith('/api/hello')) return json({ app: 'chez-moi-bridge', files: true });
@@ -176,7 +177,7 @@
     await until('the vault', () => $('#open-obsidian').getAttribute('href') === 'obsidian://open?vault=Sample');
     check('The guide is complete when Obsidian uses the Inbox', $('#vault-setup').hidden && document.querySelectorAll('#vault-steps .done').length === 3);
     {
-      const { bookName } = await import('/js/bookname.js'), start = 'OECD Style Guide Third Edition OECD Publishing Paris', ask = d => async () => JSON.stringify(d), name = (f, d) => bookName(f, ask(d));
+      const { bookCard } = await import('/js/bookname.js'), start = 'OECD Style Guide Third Edition OECD Publishing Paris', ask = d => async () => JSON.stringify(d), name = async (f, d) => (await bookCard(f, ask(d))).name;
       const got = [await name({ name: '2ca15c7e-en.pdf', start }, { title: 'OECD Style Guide, Third Edition', author: 'OECD' }), await name({ name: '2ca15c7e-en.pdf', start }, { title: 'The Secret of the Lamp', author: 'Jane Smith' }),
         await name({ name: '2ca15c7e-en.pdf' }, { title: 'OECD Style Guide', author: '' }), await name({ name: 'Daniel Kahneman - Thinking Fast and Slow.pdf', start }, { title: 'OECD Style Guide', author: '' }),
         await name({ name: '2ca15c7e-en.pdf', about: 'the style guide of the OECD' }, { title: 'Style guide', author: 'OECD' })];
@@ -188,7 +189,7 @@
       check('The suggestion for a book has its new name, but a file with a link keeps its name', names.join('|') === 'OECD - OECD Style Guide.pdf|2ca15c7e-en.pdf' || names);
     }
     check('Guess for a book', card('novel.epub').querySelector('select').value === 'library');
-    check('The Library gives books their subject', card('novel.epub').querySelectorAll('input')[1].disabled);
+    check('A book has an author, a title, and a subject', card('novel.epub').querySelector('.to').textContent.includes('Subject') && ['Author', 'Title'].every(n => card('novel.epub').querySelector('.to').textContent.includes(n)));
     check('Nothing is selected at the start', $('#approve').disabled);
     click('#select-all');
     const ticks = () => [...document.querySelectorAll('.file [type=checkbox]')];
@@ -224,14 +225,21 @@
     const part = card('novel.epub').querySelector('select');
     part.value = 'library';
     part.dispatchEvent(new Event('change'));
+    await until('the search for the details', () => card('novel.epub').querySelector('.why').textContent.includes('did not find the subject'));
+    for (const [n, text] of [[1, 'english language'], [2, 'Ann Writer'], [3, 'Tides']]) { const i = card('novel.epub').querySelectorAll('input')[n]; i.value = text; i.dispatchEvent(new Event('change')); }
+    check('The path has the subject, the author, and the title', card('novel.epub').querySelector('.where').textContent.startsWith('03 Resources › 30 Library › 420 English language › Ann Writer - Tides.epub') || card('novel.epub').querySelector('.where').textContent);
     click('#approve');
-    await until('the book', () => read('03 Resources/30 Library/Inbox/novel.epub'));
-    check('A book goes to the Inbox of the Library', await read('novel.epub') === null);
+    await until('the book', () => read('03 Resources/30 Library/420 English language/Ann Writer - Tides.epub'));
+    check('An approved book goes directly to its subject', await read('novel.epub') === null && await read('00 Inbox/novel.epub') === null);
+    { const b = JSON.parse(await read('.chez-moi/library/library.json')).books['420 English language/Ann Writer - Tides.epub']; check('The Library knows the details of the book', b?.title === 'Tides' && b.author === 'Ann Writer' && b.ddc === '420' || b); }
     // The app ignores a click while an action is in progress, so wait for its message.
     await until('the message for the book', () => $('.toast').textContent.includes('1 item is in place.'));
     click(await until('undo', () => labelled('Undo')));
-    await until('the book is back', () => $('.toast').textContent.includes('moved back.'));
+    await until('the book is back', () => /moved back\.|in the Inbox now/.test($('.toast').textContent));
+    check('Undo puts the book in its old place', await read('novel.epub') === 'book' && await read('00 Inbox/novel.epub') === null);
     const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+    // The data of an old version moves only when there is no new file.
+    await root.getDirectoryHandle('.chez-moi').then(d => d.removeEntry('library', { recursive: true }));
     await put('03 Resources/30 Library/.chez-moi/library.json', JSON.stringify({ books: { 'A/River.pdf': { id: 'abc', title: 'River', pct: .42, opened: 9 }, 'A/Done.pdf': { id: 'x', pct: 1, opened: 99 } } }));
     await put('03 Resources/30 Library/.chez-moi/reading/0a1b2c3d.json', JSON.stringify({ days: { [today]: { abc: { s: 1500 } } } }));
     click('#rescan');
@@ -805,8 +813,42 @@
     await until('the book', () => $('#to-library'));
     check('A book needs no description', !$('#about') && !$('#to-library').disabled);
     click('#to-library');
-    await until('the book in the Library', () => read('03 Resources/30 Library/Inbox/Poems.epub'));
+    await until('the book in the Inbox', () => read('00 Inbox/Poems.epub'));
     await until('the end of the copy', () => !$('#adder').open);
+    check('A new book waits in the list To sort', !!await until('the row', () => card('00 Inbox/Poems.epub')?.querySelector('select').value === 'library'));
+    // Open Library gives the subject, and the notes of a book are not an item. An old Inbox in the Library moves to the one Inbox.
+    {
+      const L = '03 Resources/30 Library', tide = '00 Inbox/The Quiet Tide.epub';
+      await put(tide, 'tide');
+      await put('00 Inbox/The Quiet Tide.md', '<!-- library-notes {"book":"q","title":"The Quiet Tide"} -->\nA note');
+      await put('00 Inbox/Private letter.pdf', 'letter');
+      await put(`${L}/Inbox/Old one.pdf`, 'old one');
+      await put(`${L}/Inbox/Poems.epub`, 'other poems');
+      const was = JSON.parse(await read('.chez-moi/library/library.json'));
+      was.books['Inbox/Poems.epub'] = { id: 'poems', pct: .3 }; was.books['Inbox/The Quiet Tide.epub'] = { id: 'q', pct: .1 };
+      await put('.chez-moi/library/library.json', JSON.stringify(was));
+      click('#rescan');
+      const row = await until('the subject', () => card(tide)?.querySelectorAll('.to input')[0]?.value === '820 English literature' && card(tide));
+      check('Open Library gives the author and the subject, and the app selects the book', row.querySelectorAll('.to input')[1].value === 'Ann Writer' && row.querySelector('[type=checkbox]').checked && looked.includes('The Quiet Tide') || looked);
+      check('The notes of a new book are not an item', !card('00 Inbox/The Quiet Tide.md'));
+      check('The title of a document does not go to Open Library', !!card('00 Inbox/Private letter.pdf') && !looked.some(t => /letter/i.test(t)));
+      check('The old Inbox of the Library moves to the one Inbox', await read('00 Inbox/Old one.pdf') === 'old one' && await read('00 Inbox/Poems.epub') === 'poems' && await read('00 Inbox/Poems (2).epub') === 'other poems' && !await root.getDirectoryHandle('03 Resources').then(d => d.getDirectoryHandle('30 Library')).then(d => d.getDirectoryHandle('Inbox')).catch(() => null));
+      check('The reading place follows the book', JSON.parse(await read('.chez-moi/library/library.json')).books['Inbox/Poems (2).epub']?.pct === .3);
+      check('A PDF from the old Inbox stays a book', card('00 Inbox/Old one.pdf').querySelector('select').value === 'library');
+      for (const b of document.querySelectorAll('.file [type=checkbox]')) if (b.checked !== (b.closest('.file').dataset.path === tide)) click(b);
+      click('#approve');
+      await until('the book in its subject', () => read(`${L}/820 English literature/Ann Writer - The Quiet Tide.epub`));
+      check('The notes go with the book', !!await until('the notes', () => read(`${L}/820 English literature/Ann Writer - The Quiet Tide.md`)) && await read('00 Inbox/The Quiet Tide.md') === null);
+      await until('the message', () => $('.toast').textContent.includes('1 item is in place.'));
+      click(labelled('Undo'));
+      await until('the message', () => $('.toast').textContent.includes('in the Inbox now'));
+      check('Undo puts the book and its notes in the Inbox', await read(tide) === 'tide' && await read('00 Inbox/The Quiet Tide.md') !== null);
+      const box = await root.getDirectoryHandle('00 Inbox');
+      for (const n of ['The Quiet Tide.epub', 'The Quiet Tide.md', 'Private letter.pdf', 'Old one.pdf', 'Poems.epub', 'Poems (2).epub']) await box.removeEntry(n);
+      await put('.chez-moi/library/library.json', JSON.stringify({ ...was, books: Object.fromEntries(Object.entries(was.books).filter(([p]) => !p.startsWith('Inbox/'))) }));
+      click('#rescan');
+      await until('the sample without the books', () => !card(tide) && !card('00 Inbox/Poems.epub'));
+    }
     // Items that the + dialog of the Library sent to this page.
     const { hand } = await import('/core/add.js');
     await hand({ keep: true, about: 'Notes of the meeting', items: [{ path: 'drop-1', fresh: true, name: 'sent.txt', folder: false, size: 4, changed: 1, books: false, files: [{ path: 'sent.txt', file: new File(['sent'], 'sent.txt') }] }] });
@@ -1066,32 +1108,41 @@
     {
       const folder = async path => { let d = root; for (const n of path.split('/')) d = await d.getDirectoryHandle(n); return d; };
       const L = '03 Resources/30 Library', data = '.chez-moi/library/library.json', was = await read(data), all = was ? JSON.parse(was) : { version: 1, id: 'drag', apart: [], books: {} };
-      all.books['Inbox/Ann - Tide.pdf'] = { id: 'tide', pct: .4 };
+      all.books['610 Medicine/Ann - Tide.pdf'] = { id: 'tide', pct: .4 };
       await put(data, JSON.stringify(all));
-      await put(`${L}/Inbox/Ann - Tide.pdf`, '%PDF-1.4 tide');
+      await put(`${L}/610 Medicine/Ann - Tide.pdf`, '%PDF-1.4 tide');
       await (await folder(L)).getDirectoryHandle('150 Psychology', { create: true });
       click('#rescan');
-      for (const p of ['03 Resources', L, `${L}/Inbox`]) { await until(p, () => entry(p)); click(entry(p)); }
-      const book = await until('the book', () => entry(`${L}/Inbox/Ann - Tide.pdf`));
+      for (const p of ['03 Resources', L, `${L}/610 Medicine`]) { await until(p, () => entry(p)); click(entry(p)); }
+      const book = await until('the book', () => entry(`${L}/610 Medicine/Ann - Tide.pdf`));
       drag(book, entry('02 Areas'));
       await until('the reason', () => $('.toast')?.textContent.includes('A book stays in the Library'));
-      check('A book does not leave the Library', await read(`${L}/Inbox/Ann - Tide.pdf`) !== null);
-      drag(entry(`${L}/Inbox/Ann - Tide.pdf`), entry('99 Archive'));
-      await until('the book in the root archive', () => read('99 Archive/Library/Inbox/Ann - Tide.pdf', 1));
+      check('A book does not leave the Library', await read(`${L}/610 Medicine/Ann - Tide.pdf`) !== null);
+      drag(entry(`${L}/610 Medicine/Ann - Tide.pdf`), entry('99 Archive'));
+      await until('the book in the root archive', () => read('99 Archive/Library/610 Medicine/Ann - Tide.pdf', 1));
       await until('the message', () => $('.toast')?.textContent.includes('99 Archive') && labelled('Undo'));
-      check('A book can go to the root archive, with its reading place', JSON.parse(await read(data)).books['Archive/Inbox/Ann - Tide.pdf']?.pct === .4);
+      check('A book can go to the root archive, with its reading place', JSON.parse(await read(data)).books['Archive/610 Medicine/Ann - Tide.pdf']?.pct === .4);
       click(labelled('Undo'));
-      await until('the book again', () => read(`${L}/Inbox/Ann - Tide.pdf`, 1));
-      await until('the message', () => $('.toast').textContent.includes('book is in its old place') && entry(`${L}/Inbox/Ann - Tide.pdf`));
-      drag(entry(`${L}/Inbox/Ann - Tide.pdf`), entry(`${L}/150 Psychology`));
+      await until('the book again', () => read(`${L}/610 Medicine/Ann - Tide.pdf`, 1));
+      await until('the message', () => $('.toast').textContent.includes('book is in its old place') && entry(`${L}/610 Medicine/Ann - Tide.pdf`));
+      drag(entry(`${L}/610 Medicine/Ann - Tide.pdf`), entry(`${L}/150 Psychology`));
       await until('the message', () => $('.toast')?.textContent.includes('150 Psychology') && labelled('Undo'));
       const books = async () => JSON.parse(await read(data)).books;
       check('A book moves to a subject with its reading place', await read(`${L}/150 Psychology/Ann - Tide.pdf`) !== null && (await books())['150 Psychology/Ann - Tide.pdf']?.pct === .4);
       click(labelled('Undo'));
       await until('the message', () => $('.toast').textContent.includes('book is in its old place'));
-      check('Undo moves the book back', await read(`${L}/Inbox/Ann - Tide.pdf`) !== null && (await books())['Inbox/Ann - Tide.pdf']?.pct === .4);
+      check('Undo moves the book back', await read(`${L}/610 Medicine/Ann - Tide.pdf`) !== null && (await books())['610 Medicine/Ann - Tide.pdf']?.pct === .4);
       // The sample goes back to its first state.
-      await (await folder(`${L}/Inbox`)).removeEntry('Ann - Tide.pdf');
+      // A new book in the Inbox goes to a subject in the same way.
+      await put('00 Inbox/Bo - Sand.epub', 'sand');
+      await put(data, JSON.stringify({ ...all, books: { 'Inbox/Bo - Sand.epub': { id: 'sand', pct: .2 } } }));
+      click('#rescan');
+      { const { relocate, unshelve } = await import('/js/home.js'), r = await until('the new book', () => relocate('00 Inbox/Bo - Sand.epub', `${L}/150 Psychology`).catch(() => null));
+        check('A new book moves from the Inbox to a subject with its reading place', r.book && r.to === `${L}/150 Psychology/Bo - Sand.epub` && (await books())['150 Psychology/Bo - Sand.epub']?.pct === .2 || r);
+        await unshelve(r.id);
+        check('The new book goes back to the Inbox', await read('00 Inbox/Bo - Sand.epub') === 'sand' && (await books())['Inbox/Bo - Sand.epub']?.pct === .2);
+        await (await folder('00 Inbox')).removeEntry('Bo - Sand.epub'); }
+      await (await folder(L)).removeEntry('610 Medicine', { recursive: true });
       await (await folder(L)).removeEntry('150 Psychology').catch(() => {});
       if (was) await put(data, was); else await (await folder('.chez-moi/library')).removeEntry('library.json');
       click('#rescan');

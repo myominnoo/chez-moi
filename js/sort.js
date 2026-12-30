@@ -5,7 +5,11 @@ import { $, count, el } from '../core/dom.js';
 import { label } from '../core/ai.js';
 import { permit as allow } from '../core/consent.js';
 import * as store from '../core/folders.js';
-import { isBook, PARTS } from '../core/folders.js';
+import { isBook, markBooks, PARTS } from '../core/folders.js';
+import * as prefs from '../core/prefs.js';
+import { nameOf } from '../core/disk.js';
+import { folderFor } from '../library/js/dewey.js';
+import { examine, nameOfBook, subjectOf, subjects } from './bookname.js';
 import { described } from '../core/add.js';
 import { opening, readable } from '../core/opening.js';
 import { enter } from '../core/frame.js';
@@ -16,13 +20,14 @@ import { home } from './home.js';
 import { clean, deep, rename } from './naming.js';
 import { guess } from './para.js';
 import { button, once, trouble } from '../core/ui.js';
+import { visit } from '../core/full.js';
 import { guideText } from './guides.js';
 import { bunch, lesson, reply } from './place.js';
 const FEW = 5, MANY = 200;
 
 // tools: { settings, rescan }
 export async function sorter({ settings, rescan }) {
-  // By path. A plan is { part, sub, name, why, by, sure, pick }.
+  // By path. A plan is { part, sub, name, why, by, sure, pick }. For a book it also has { author, title, set, note, looked }.
   let plans = new Map((await store.get('plans').catch(() => null) || []).filter(([, p]) => !p.part || PARTS.some(x => x.id === p.part)));
   // Why the AI gave no place, by path.
   const missed = new Map();
@@ -46,16 +51,40 @@ export async function sorter({ settings, rescan }) {
   };
   function simple(i) {
     const g = guess(i.name, home.subs, { folder: i.folder, about: abouts.get(i.path), fresh: i.fresh });
-    if (g) plans.set(i.path, { ...g, pick: false });
+    const mine = home.marked.has(i.path), book = i.folder ? i.books && (mine || !i.fresh && !i.inside.some(n => /\.pdf$/i.test(n))) : mine;
+    if (book) plans.set(i.path, { part: 'library', sub: '', name: i.name, why: mine ? 'You added this as a book.' : 'All the files in this folder are books.', by: 'File type', sure: false, pick: false });
+    else if (g) plans.set(i.path, { ...g, pick: false });
     else plans.delete(i.path);
   }
   // After a scan: forget the items that are gone, and give simple suggestions for new ones.
   function sync() {
     const paths = new Set(items().map(i => i.path));
     for (const map of [plans, abouts]) for (const p of map.keys()) if (!paths.has(p)) map.delete(p);
-    for (const i of home.waiting) if (!plans.has(i.path)) simple(i);
+    for (const i of home.waiting) { const p = plans.get(i.path); if (!p || home.marked.has(i.path) && p.part !== 'library' && p.by !== 'You' && !p.edited) simple(i); }
     keep();
+    look();
   }
+
+  /* Books */
+  const books = i => i.folder ? i.books : isBook(i.name), onShelf = i => plans.get(i.path)?.part === 'library' && books(i);
+  // Finds the author, the title, and the subject of each new book, one book at a time. During the work of the AI, it waits.
+  let looks = Promise.resolve();
+  const look = () => looks = looks.then(async () => {
+    for (let i; !working && home.dirs.library && (i = items().find(i => !i.folder && onShelf(i) && !plans.get(i.path).looked));) {
+      const was = plans.get(i.path), known = prefs.get('organise', {});
+      // Open Library gets the title only when the file is clearly a book, and the person did not stop this in Organise.
+      const online = !(known.version && known.online === false) && (was.by === 'You' || home.marked.has(i.path) || !/\.pdf$/i.test(i.name));
+      const got = await examine(i.name, await Promise.resolve(i.fresh ? i.files[0].file : disk.fileOf(i.path)).catch(() => null), { online, card: was.card }).catch(e => { console.warn(i.name, e); return null; });
+      // The person or the AI changed the plan during the search, so the app examines the book again.
+      if (plans.get(i.path) !== was) continue;
+      const sub = was.typed ? was.sub : got?.set.ddc ? folderFor(got.set.ddc, home.shelves) || '' : was.sub, sure = !was.typed && !!got?.sure && was.fits !== false;
+      plans.set(i.path, { ...was, looked: true, sub, ...got && !was.typed && { author: got.author, title: got.title, set: got.set, name: was.held ? was.name : got.name, sure, pick: was.pick || sure },
+        note: !sub ? 'The app did not find the subject. Write one, or the book goes to 000 General.' : got?.from && !was.typed ? `The subject is from ${got.from === 'AI' ? 'the AI' : got.from}.` : '' });
+      if (sure && !visible().includes(i)) all = true;
+      keep();
+      draw();
+    }
+  }).catch(console.warn);
 
   /* AI */
   // An online AI gets data only after a yes.
@@ -74,7 +103,7 @@ export async function sorter({ settings, rescan }) {
       for (const i of list) {
         if (settings.contents && !i.folder && readable(i.name)) said = `The app reads the first pages of ${i.name}…`;
         status();
-        rows.push({ ...i, about: abouts.get(i.path) || '', start: await startOf(i) });
+        rows.push({ ...i, about: abouts.get(i.path) || '', start: await startOf(i), book: home.marked.has(i.path) && books(i) });
         stop.signal.throwIfAborted();
       }
       said = `${label(m)} examines ${count(list.length, 'item')}…`;
@@ -82,7 +111,7 @@ export async function sorter({ settings, rescan }) {
       for (const r of rows) missed.set(r.path, noPlace(r));
       const linked = await disk.linked();
       const got = new Set(), start = Date.now();
-      await suggest(m, rows, home.subs, { signal: stop.signal, linked, standard: home.standard, inside: disk.inside, found(answers, done) {
+      await suggest(m, rows, home.subs, { signal: stop.signal, linked, shelves: home.shelves, standard: home.standard, inside: disk.inside, found(answers, done) {
         for (const path of answers.keys()) missed.delete(path);
         for (const [path, a] of answers) {
           got.add(path);
@@ -101,6 +130,7 @@ export async function sorter({ settings, rescan }) {
     } catch (e) { trouble(e); } finally {
       working = null;
       draw();
+      look();
     }
   }
   const startOf = i => settings.contents && !i.folder ? (i.fresh ? opening(i.files[0].file, i.name) : disk.startOf(i)).catch(e => { console.warn(i.name, e); return ''; }) : Promise.resolve('');
@@ -112,7 +142,7 @@ export async function sorter({ settings, rescan }) {
     const row = { ...item, about, start: await startOf(item) };
     let got;
     signal.throwIfAborted();
-    await suggest(m, [row], home.subs, { signal, linked: await disk.linked(), standard: home.standard, inside: disk.inside, found: a => { got = a.get(item.path); } });
+    await suggest(m, [row], home.subs, { signal, linked: await disk.linked(), shelves: home.shelves, standard: home.standard, inside: disk.inside, found: a => { got = a.get(item.path); } });
     return got ? { ...got, why: `${got.why}${got.ask ? ` ${got.ask.text}` : ''}` } : { part: '', why: noPlace(row) };
   }
   async function askAI() {
@@ -131,6 +161,7 @@ export async function sorter({ settings, rescan }) {
     draw();
     enter($('#sort'));
     run(list);
+    look();
     return true;
   }
   async function toInbox(list, about, progress) {
@@ -142,24 +173,34 @@ export async function sorter({ settings, rescan }) {
     toast(failed.length ? `${count(failed.length, 'file was', 'files were')} not copied. ${failed[0].error}` : `${count(added.length, 'item is', 'items are')} in the Inbox. The originals did not move.`);
     return !!added.length;
   }
-  // Books need no description and no AI. The Library gives them a name and a subject.
+  // Books need no description. Each book is an item of its own, also when it comes in a folder, because it has a subject of its own.
   async function toLibrary(list, progress) {
-    const { added, failed } = await disk.add(list.map(item => ({ item, part: 'library', sub: '', name: item.name })), { progress });
+    const each = list.flatMap(i => i.folder ? i.files.filter(f => isBook(f.path)).map((f, n) => ({ ...i, path: `${i.path}/${n}`, name: nameOf(f.path), folder: false, files: [{ path: nameOf(f.path), file: f.file }] })) : [i]);
+    const { added, failed } = await disk.add(each.map(item => ({ item })), { keep: true, progress });
+    await markBooks(added.map(a => a.to));
     await rescan();
-    toast(failed.length ? `${count(failed.length, 'file was', 'files were')} not copied. ${failed[0].error}` : `${count(added.length, 'book is', 'books are')} in the Inbox of the Library.`, added.length ? { label: 'Open Library', run: () => { sessionStorage.libraryGo = JSON.stringify({ place: 'organise' }); location.href = 'library/'; } } : undefined);
+    toast(failed.length ? `${count(failed.length, 'file was', 'files were')} not copied. ${failed[0].error}` : `${count(added.length, 'book is', 'books are')} in the Inbox. You can read a book before you sort it.`, added.length ? { label: 'Open Library', run: () => visit('library/') } : undefined);
     return !!added.length;
   }
 
   /* Approval */
   const approve = once(async () => {
-    const rows = chosen().map(item => ({ item, about: abouts.get(item.path) || '', ...plans.get(item.path) })), fresh = rows.filter(r => r.item.fresh), here = rows.filter(r => !r.item.fresh);
+    const rows = chosen().map(item => ({ item, about: abouts.get(item.path) || '', ...plans.get(item.path) })), shelf = rows.filter(r => disk.forLibrary(r.item, r)), rest = rows.filter(r => !shelf.includes(r)), fresh = rest.filter(r => r.item.fresh), here = rest.filter(r => !r.item.fresh);
     if (!rows.length || working) return;
     // A changed folder is a lesson for the next related file.
     const ids = [], failed = [], learned = rows.filter(r => r.edited && r.part !== 'library').map(lesson).filter(Boolean);
+    const progress = (n, of) => { const s = $('#actions .say'); if (s) s.textContent = `${n} of ${of} files copied`; };
     let done = 0;
     try {
+      if (shelf.length) {
+        const r = await disk.fileBooks(shelf.map(r => ({ ...r, set: Object.fromEntries(Object.entries({ ...r.set, title: r.title, author: r.author }).filter(([, v]) => v)) })), progress);
+        drops = drops.filter(i => !r.gone.has(i.path));
+        failed.push(...r.failed);
+        ids.push(...r.ids);
+        done += r.moved;
+      }
       if (fresh.length) {
-        const r = await disk.add(fresh, { progress: (n, of) => { const s = $('#actions .say'); if (s) s.textContent = `${n} of ${of} files copied`; } });
+        const r = await disk.add(fresh, { progress });
         drops = drops.filter(i => !r.gone.has(i.path));
         failed.push(...r.failed);
         if (r.id) ids.push(r.id);
@@ -179,7 +220,11 @@ export async function sorter({ settings, rescan }) {
   const undo = once(async ids => {
     let n = 0, left = 0, added = 0, bare = 0;
     try {
-      for (const id of [...ids].reverse()) { const r = await disk.undo(id); n += r.back; bare += r.bare || 0; left += r.left; if (r.added) added += r.back; }
+      for (const id of [...ids].reverse()) {
+        // The Library moves its books back to the Inbox. A book from a different place then goes back with the next change.
+        if (id.book) { const k = await disk.unshelve(id.book) - id.moved; n += k; added += k; continue; }
+        const r = await disk.undo(id); n += r.back; bare += r.bare || 0; left += r.left; if (r.added) added += r.back;
+      }
     } finally { await rescan(); }
     toast(left ? `${count(n, 'file')} moved back. ${count(left, 'file')} stayed, because it moved again or its old place is in use.`
       : !n && bare ? 'The folder is in its old place.'
@@ -241,7 +286,7 @@ export async function sorter({ settings, rescan }) {
 
   /* Drawing */
   function row(i) {
-    const books = i.folder ? i.books : isBook(i.name), plan = plans.get(i.path) || { part: '', sub: '', name: i.name, pick: false }, box = el('article', 'file');
+    const shelf = onShelf(i), plan = plans.get(i.path) || { part: '', sub: '', name: i.name, pick: false }, box = el('article', 'file');
     box.dataset.path = i.path;
     const tick = el('label', 'check'), pick = Object.assign(el('input'), { type: 'checkbox', checked: plan.pick, disabled: !plan.part });
     pick.setAttribute('aria-label', `Select ${i.name}`);
@@ -256,16 +301,16 @@ export async function sorter({ settings, rescan }) {
       x.onclick = () => { drops = drops.filter(d => d !== i); plans.delete(i.path); draw(); };
       head.append(x);
     }
-    const why = el('p', `why${plan.part && !plan.sure && plan.by !== 'You' ? ' doubt' : ''}`, plan.part ? plan.by === 'You' ? 'You selected this folder.' : `${plan.why} ${plan.sure ? '' : 'Examine this one.'} (${plan.by})` : missed.get(i.path) || 'There is no suggestion. Select a folder.');
+    const why = el('p', `why${plan.part && !plan.sure && plan.by !== 'You' ? ' doubt' : ''}`, plan.part ? `${plan.by === 'You' ? 'You selected this folder.' : `${plan.why} ${plan.sure ? '' : 'Examine this one.'} (${plan.by})`}${shelf && plan.note ? ` ${plan.note}` : ''}` : missed.get(i.path) || 'There is no suggestion. Select a folder.');
     const to = el('div', 'to'), field = (name, input, className = '') => { const l = el('label', `field ${className}`, name); l.append(input); return l; };
     const part = el('select'), sub = Object.assign(el('input'), { value: plan.sub, placeholder: 'None' }), name = Object.assign(el('input'), { value: plan.name });
     const about = Object.assign(el('input'), { value: abouts.get(i.path) || '', maxLength: 300, placeholder: 'It helps the AI. Write “owner: Name” to include the owner' });
-    part.append(Object.assign(el('option', '', 'Select'), { value: '' }), ...PARTS.filter(p => p.id !== 'library' || books).map(p => Object.assign(el('option', '', p.name), { value: p.id })));
+    part.append(Object.assign(el('option', '', 'Select'), { value: '' }), ...PARTS.filter(p => p.id !== 'library' || books(i)).map(p => Object.assign(el('option', '', p.name), { value: p.id })));
     part.value = plan.part;
-    // The Library gives books their subject folders.
-    if (plan.part === 'library' && books) Object.assign(sub, { value: '', placeholder: 'The Library selects it', disabled: true });
+    const author = Object.assign(el('input'), { value: plan.author || '', placeholder: 'Not known' }), title = Object.assign(el('input'), { value: plan.title || '', placeholder: i.name });
+    if (shelf) sub.placeholder = '000 General';
     sub.setAttribute('list', 'subs');
-    sub.onfocus = () => $('#subs').replaceChildren(...(part.value ? [...names(part.value, home.subs), ...disk.inside(part.value, '').filter(p => p.includes('/'))] : []).map(s => Object.assign(el('option'), { value: s })));
+    sub.onfocus = () => $('#subs').replaceChildren(...(shelf ? subjects(home.shelves) : part.value ? [...names(part.value, home.subs), ...disk.inside(part.value, '').filter(p => p.includes('/'))] : []).map(s => Object.assign(el('option'), { value: s })));
     // The full path, as it will be in the home folder.
     const where = el('p', 'where'), place = () => {
       const path = disk.target(i, plans.get(i.path) || plan);
@@ -284,8 +329,10 @@ export async function sorter({ settings, rescan }) {
     };
     place();
     pick.onchange = () => change({ pick: pick.checked });
-    part.onchange = () => change({ part: part.value, sub: '', by: 'You', sure: true, why: '', pick: !!part.value, edited: Date.now(), ask: null, group: '', facts: null }, true);
-    sub.onchange = () => { sub.value = deep(sub.value); const was = plans.get(i.path)?.ask; change({ sub: sub.value, edited: Date.now(), ask: null, group: '', facts: null }, !!was); };
+    part.onchange = () => { change({ part: part.value, sub: '', by: 'You', sure: true, why: '', pick: !!part.value, edited: Date.now(), ask: null, group: '', facts: null, looked: false, typed: false, card: null, fits: true, note: '' }, true), look(); };
+    sub.onchange = () => { sub.value = shelf ? subjectOf(deep(sub.value), home.shelves) : deep(sub.value); const was = plans.get(i.path)?.ask; change({ sub: sub.value, edited: Date.now(), ask: null, group: '', facts: null, ...shelf && { typed: true, note: '' } }, !!was || shelf); };
+    // The name of a book comes from its author and its title.
+    author.onchange = title.onchange = () => { const by = clean(author.value, 60), called = clean(title.value, 170); change({ author: by, title: called, name: nameOfBook(by, called, i.name), typed: true, edited: Date.now() }); };
     name.onchange = () => { name.value = i.folder ? clean(name.value) || i.name : rename(i.name, name.value); change({ name: name.value }); };
     about.onchange = () => {
       const text = about.value.trim();
@@ -294,12 +341,14 @@ export async function sorter({ settings, rescan }) {
       if (text) abouts.set(i.path, text);
       else abouts.delete(i.path);
       // The old answer was for the old description. A choice of the person stays.
-      if (plans.get(i.path)?.by !== 'You') simple(i);
+      if (plans.get(i.path)?.by !== 'You' && !plans.get(i.path)?.typed) simple(i);
       keep();
       box.replaceWith(row(i));
       status();
+      look();
     };
-    to.append(field('Folder', part), field('Subfolder', sub), field('Name', name), field(i.fresh ? 'Description' : 'Description (optional)', about, 'about'));
+    to.classList.toggle('book', shelf && !i.folder);
+    to.append(field('Folder', part), field(shelf ? 'Subject' : 'Subfolder', sub), ...shelf && !i.folder ? [field('Author', author), field('Title', title)] : [field('Name', name)], field(i.fresh ? 'Description' : 'Description (optional)', about, 'about'));
     box.append(tick, head, why, where, ...asks, to);
     return box;
   }

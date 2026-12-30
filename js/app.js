@@ -40,7 +40,10 @@ const box = adder({
     toast('Open your home folder and create the preset folders first.');
     return false;
   },
-  books: (items, progress) => sort.toLibrary(items, progress),
+  async books(items, progress) {
+    if (!await sort.toLibrary(items, progress)) return false;
+    to('sort');
+  },
   async place(items, about) {
     if (!await sort.add(items, about)) return false;
     to('sort');

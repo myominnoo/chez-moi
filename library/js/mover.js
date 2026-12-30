@@ -2,7 +2,8 @@
 // so a crash or a closed window half-way leaves nothing unexplained.
 import { vault, update, edit, read } from './vault.js';
 import { move, free, taken, find, fold, nameOf, dirOf, stemOf, join, readJSON, write, dirAt } from '../../core/disk.js';
-import { ARCHIVE } from './root.js';
+import { ARCHIVE, INBOX } from './root.js';
+import { markBooks } from '../../core/folders.js';
 import { owner } from './notefile.js';
 const LOG = 'history.json', MARKS = 'library-status.json', KEEP = 300;
 const DETAILS = ['title', 'author', 'year', 'lang', 'ddc', 'summary'];
@@ -157,11 +158,17 @@ export const undo = (root, id, one, step = () => {}) => alone(async () => {
   return { done: back, failed: todo.filter(m => m.state === 'done') };
 });
 
-// An older version kept the archive in the Library folder. This moves each file to the root archive and removes the empty folders.
-// It deletes no file. A file gets a number when its name is in use there, and the details and the history follow it.
+// An older version kept an archive and an Inbox in the Library folder. This moves each file to the root archive or to the Inbox of the
+// home folder, and removes the empty folders. It deletes no file of the person. A file gets a number when its name is in use there, and
+// the details and the history follow it. Gives { archive, inbox }: the number of the files.
 export const gather = root => alone(async () => {
-  if (!await root.old?.()) return 0;
-  const changed = new Map();
+  const out = { archive: 0, inbox: 0 };
+  if (await root.old(ARCHIVE)) out.archive = await gatherOne(root, ARCHIVE);
+  if (await root.old(INBOX)) out.inbox = await gatherOne(root, INBOX);
+  return out;
+});
+async function gatherOne(root, place) {
+  const changed = new Map(), items = new Set();
   let n = 0;
   async function empty(path) {
     const dir = await dirAt(root.real, path), all = [];
@@ -173,13 +180,17 @@ export const gather = root => alone(async () => {
         await dir.removeEntry(h.name).catch(() => {});
         continue;
       }
+      if (h.name === '.DS_Store') { await dir.removeEntry(h.name).catch(() => {}); continue; }
       const to = await free(root, from), target = await dirAt(root, dirOf(to), true);
       await h.move(target, nameOf(to));
       if (to !== from) changed.set(from, to);
+      items.add(join(root.inbox, to.split('/')[1]));
       n++;
     }
   }
-  try { await empty(ARCHIVE); await root.dropOld().catch(() => {}); } finally {
+  try { await empty(place); await root.dropOld(place).catch(() => {}); } finally {
+    // All the files in the old Inbox were books, also the PDFs.
+    if (place === INBOX) await markBooks(items);
     if (changed.size) {
       const now = p => changed.get(p) || p;
       await update(d => {
@@ -189,7 +200,7 @@ export const gather = root => alone(async () => {
     }
   }
   return n;
-});
+}
 
 // After a crash: works out from the folder itself which planned moves happened.
 export const recover = root => alone(async () => {
