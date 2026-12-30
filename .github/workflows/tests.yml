@@ -1,13 +1,10 @@
-# Runs all the tests after each push to main, and for each pull request. The runner is a Mac, as the app and the bridge expect.
+# Runs all the tests, only when a person asks: gh workflow run tests.yml, or Run workflow on the Actions page. The runner is a Mac, as the app and the bridge expect.
 name: Tests
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
-# A new push stops the run of the push before it.
+# A new run stops the run before it.
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true

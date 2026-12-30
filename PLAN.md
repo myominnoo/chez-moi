@@ -18,7 +18,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - Start: double-click `Start Chez Moi.command`, or run `python3 tools/bridge.py --open`. Then open <http://localhost:8330/> in Chrome.
 - Web: <https://myominnoo.github.io/chez-moi/>. GitHub Pages supplies the `main` branch, so each push changes the web app. For Claude Code, Codex, and local models, start the app on the computer also, because the bridge connects them.
 - The web app and the app at `localhost` have different settings and keys. Files, notes, and history are in the home folder, so they are the same.
-- Test: `python3 tests/browser.py` for Chez Moi, `python3 tests/library.py` for the Library, `python3 tests/bridge.py` for the bridge, and `python3 tests/code.py` for the code itself. `python3 tests/sorting.py MODEL` measures how a real AI sorts invented files. The tests use sample files and a fake AI. GitHub runs all the tests, but not `sorting.py`, after each push (`.github/workflows/tests.yml`). The web app is also updated if a test fails there, so run the tests on the Mac first.
+- Test: `python3 tests/browser.py` for Chez Moi, `python3 tests/library.py` for the Library, `python3 tests/bridge.py` for the bridge, and `python3 tests/code.py` for the code itself. `python3 tests/sorting.py MODEL` measures how a real AI sorts invented files. The tests use sample files and a fake AI. GitHub can also run all the tests, but not `sorting.py`. They start only when a person asks, with `gh workflow run tests.yml` (`.github/workflows/tests.yml`). The web app is also updated if a test fails there, so run the tests on the Mac first.
 - When you add a file to the app, add it to the list in `sw.js`. When you release a change, increase the number in `core/version.js`.
 
 ## Decisions
