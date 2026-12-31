@@ -1,15 +1,18 @@
-// Home for one day: the activities, the habit grid, and the stats. The review has the day manager. The grid selects the day.
+// Home for one day: the shortcuts and the panels. The review has the day manager. The grid selects the day.
 import { arrive, FROM_RIGHT, OPEN, RISE } from '../core/arrive.js';
 import { toast } from '../lib/shared-ui/js/index.js';
 import { $, $$, el } from '../core/dom.js';
 import { button, once, trouble } from '../core/ui.js';
 import { onGoals } from '../core/goals.js';
+import { onHomeSet } from '../core/homeset.js';
 import { day } from '../core/streak.js';
 import { followNotes } from './daynotes.js';
 import { accept, freshen, load, onDays, problems, repair, setReading } from './days.js';
 import { startDay } from './daylog.js';
 import { drawHabits, startHabits } from './habits.js';
+import { drawDoing } from './doing.js';
 import { eatRecipe } from './food.js';
+import { drawPanels, readRecent } from './panels.js';
 import { careerPage, startCareer } from './careerpage.js';
 import { store as career } from './career.js';
 import { recipePage, startRecipes } from './recipepage.js';
@@ -25,10 +28,11 @@ export function arriveHome(again = false) {
   one('hello', $('#top'), 0);
   one('setup', $('#setup'), 60);
   $$('#doing button').forEach((b, i) => one(`do ${i}`, b, 60 + i * 40));
-  one('bar', $('#trackers>.bar'), 60);
+  one('bar', $('#habit-bar'), 60);
   one('habits', $('#habits'), 120);
   one('cells', $('#cells'), 200, OPEN, 1100);
   one('stats', $('#stats'), 200, FROM_RIGHT);
+  $$('.few-panel').forEach((e, i) => one(`panel ${e.dataset.panel}`, e, 200 + i * 45));
   $$('#strip button').forEach((b, i) => one(`habit ${i}`, b, 260 + i * 45));
 }
 // The days that have a problem in their notes. The person selects what to do, and until then the app changes nothing.
@@ -44,6 +48,7 @@ function drawLost() {
 }
 function draw() {
   drawLost();
+  drawPanels();
   drawHabits(shown);
   drawTimer();
   drawReview();
@@ -69,6 +74,7 @@ export async function loadTrackers(ready) {
   // Home does not wait for the other pages.
   await recipePage.ready();
   await careerPage.ready();
+  readRecent().catch(console.warn);
   followNotes().catch(console.warn).then(freshen).catch(console.warn);
 }
 export function startTrackers(open, trouble, rescan) {
@@ -77,9 +83,10 @@ export function startTrackers(open, trouble, rescan) {
   startReview(go);
   onDays(draw, trouble);
   onGoals(draw);
+  onHomeSet(() => { drawDoing(); draw(); readRecent().catch(trouble); });
   startRecipes(eatRecipe);
   recipes.onChange(() => { drawReview(); recipePage.draw(); });
-  career.onChange(careerPage.draw);
+  career.onChange(() => { careerPage.draw(); drawPanels(); });
   startCareer(rescan);
   startDay(() => openReview(day(), 'day'));
   draw();

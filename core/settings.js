@@ -9,6 +9,7 @@ import { initLookup } from './lookup.js';
 import { checkVault, onSteps } from './obsidian.js';
 import { measure, options, saveOptions } from './options.js';
 import './goals.js';
+import './homeset.js';
 import './plain.js';
 import './prompts.js';
 import { reset } from './reset.js';

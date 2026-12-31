@@ -12,10 +12,12 @@ addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
 const complain = console.error;
 console.error = (...a) => { errors.push(a.join(' ')); complain(...a); };
 
-// If the test stops, tests/library.py tells the last check.
-setInterval(() => send('/at', answers.at(-1)?.[0] || '').catch(() => {}), 3000);
+// If the time ends, tests/library.py tells the first checks that failed, the last check, and the last step that waited for something.
+let step = '';
+setInterval(() => send('/at', `${answers.at(-1)?.[0] || ''}. The last step: ${step}.${answers.filter(a => a[1] !== true).slice(0, 3).map(a => ` Failed before: ${a.join(': ')}.`).join('')}`).catch(() => {}), 3000);
 const wait = ms => new Promise(done => setTimeout(done, ms));
 async function until(test, what = test, ms = 12000) {
+  step = String(what);
   for (const end = performance.now() + ms; performance.now() < end; await wait(30)) if (await test()) return true;
   throw new Error(`waited too long for ${what}`);
 }

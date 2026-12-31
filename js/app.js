@@ -24,7 +24,8 @@ import { drawBook, newNote, startDoing } from './doing.js';
 import { reading } from './reading.js';
 import { sorter } from './sort.js';
 import { forget } from './days.js';
-import { careerPage } from './careerpage.js';
+import { careerPage, jobPage } from './careerpage.js';
+import { drawPanels, setNext } from './panels.js';
 import { onFile } from './desk.js';
 import { recipePage } from './recipepage.js';
 import { watch } from '../core/watch.js';
@@ -101,20 +102,24 @@ $('#show-hidden').onclick = once(async () => {
 drawHidden();
 // The path is in the row of the title.
 $('#folders h1').after(browse.crumbs);
-startDoing();
+// The page must show before its window opens.
+const startAt = (where, fn) => () => { addEventListener('hashchange', () => fn(), { once: true }); to(where); };
+startDoing({ recipe: startAt('recipes', () => recipePage.create()), job: startAt('career', () => jobPage.create()), add: () => box.open(), organize: () => organize() });
+$('#open-home').onclick = () => panel.open('home');
 startTrackers(() => panel.open('goals'), trouble, () => rescan());
 addEventListener('keydown', e => common(e, { panel, add: box.open, organize, go: [() => to('home'), () => to('folders'), () => visit('library/'), () => visit('library/#notes'), () => to('recipes'), () => to('career')], more: place === 'home' && !$('#trackers').hidden && { r: () => $('#review-day').click(), n: newNote } || desks[place] && ready() && { n: desks[place].create } || place === 'folders' && ready() && { a: () => asking.turn(), '.': () => $('#show-hidden').click() } }));
 
 /* The Library */
 // The current book and the reading time, from the files of the Library.
 async function current() {
-  if (!home.open || !home.dirs.library) return drawBook(null);
+  if (!home.open || !home.dirs.library) { setNext([]); return drawBook(null); }
   const folder = await libraryRoot(home.handle);
   // The settings of the reader are with the data of the Library.
   prefs.load(folder).catch(console.warn);
   const { book, seconds, next } = await reading(folder);
   drawTrackers(seconds);
   drawBook(book, next);
+  setNext(next);
 }
 $('#sort-back').onclick = () => to('home');
 
@@ -274,6 +279,7 @@ function draw() {
   $('#setup').hidden = on;
   $('#trackers').hidden = $('#doing').hidden = !on;
   if (!on) $('#setup').replaceChildren(begin());
+  if (on) drawPanels();
   arriveHome();
   if (on) sort.draw();
   else $('#sort').replaceChildren(needsHome('The files that wait for a place show here.', () => to('home')));

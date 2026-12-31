@@ -2,7 +2,7 @@
 import { dirAt, nameOf, readJSON, stemOf } from '../core/disk.js';
 const HOME = '.chez-moi';
 
-// Gives { next: the titles in the Reading List, book: { id, title, percent } or null, seconds: { '2026-12-28': 1200 } }.
+// Gives { next: the books in the Reading List as { id, title }, book: { id, title, percent } or null, seconds: { '2026-12-28': 1200 } }.
 export async function reading(folder) {
   const data = await readJSON(folder, `${HOME}/library.json`).catch(() => null), seconds = {};
   const all = Object.entries(data?.books || {}).filter(([p]) => !p.startsWith('Archive/')), nameOfBook = ([p, b]) => b.title || stemOf(nameOf(p));
@@ -17,5 +17,5 @@ export async function reading(folder) {
   try {
     for (const [d, books] of Object.entries(JSON.parse(localStorage[`libraryTime-${data?.id}`] || 'null')?.days || {})) for (const b of Object.values(books)) seconds[d] = (seconds[d] || 0) + (b.s || 0);
   } catch (e) { console.warn(e); }
-  return { next: all.filter(([, b]) => b.mark === 'later').map(nameOfBook), book: last ? { id: last.id, title: last.title || stemOf(nameOf(path)), percent: Math.round((last.pct || 0) * 100) } : null, seconds };
+  return { next: all.filter(([, b]) => b.mark === 'later').map(([p, b]) => ({ id: b.id, title: nameOfBook([p, b]) })), book: last ? { id: last.id, title: last.title || stemOf(nameOf(path)), percent: Math.round((last.pct || 0) * 100) } : null, seconds };
 }

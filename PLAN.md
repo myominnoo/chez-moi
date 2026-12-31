@@ -40,7 +40,9 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 
 ## Home, Folders, and the + button
 
-Home uses the full width of the window. It shows the date and the time, the activities, and the trackers. The stats beside the habit grid have the same days, and each bar is the part of the goal. The activities (`js/doing.js`) are buttons that start something now: continue to read, a new note, the journal, exercise, food, and the time. The reading information is in the Library. The side menu has a line for the items to sort, only while there are items. The panel at the top has a button for Obsidian. The day manager is in the review window. While a timer is on, Home shows a small copy of it. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
+Home uses the full width of the window. It shows the date and the time, the shortcuts, and the panels. The stats beside the habit grid have the same days, and each bar is the part of the goal. The shortcuts (`js/doing.js`) are buttons that start something now: continue to read, a new note, the journal, exercise, food, and the time. The reading information is in the Library. The side menu has a line for the items to sort, only while there are items. The panel at the top has a button for Obsidian. The day manager is in the review window. While a timer is on, Home shows a small copy of it. A cell in the grid selects a different day. "Review the day" opens a large window for all entries.
+
+**Customize** opens Settings, Home (`core/homeset.js`). The person selects and sorts three groups: the shortcuts, the panels, and the habits. The panels of other pages (`js/panels.js`) are off at the start: the time blocks of today, the next career dates, the files to sort, the recent notes, and the Reading List. A panel shows a maximum of five items, and an empty panel takes no space. An item that is off keeps its data. The selection is in the settings of the home folder, so each browser shows the same Home.
 
 The **+** button is on all pages. It opens a dialog for files and folders. A drop on any page opens the same dialog.
 
@@ -303,7 +305,7 @@ Career is a page for the search for a job and for the CV. Its key is 6. The stru
 - **The CV** (`js/cv.js`) has the types Academic and General, and each application can have its own selection of sections. The window and the PDF use one sheet with one style. The PDF has the name of the person as its brand, and not the logo of the app.
 - **The import** (`js/cvread.js`) reads the positions of the text in a PDF, and finds the sections, the entries, and the lists. The person examines the text before the app saves it. The app does not read the referees.
 - **AI** compares a job with the CV and the career facts, and drafts a letter or a CV. The name, the contact details, and the parts “Referees” and “Open questions” never go to the AI. A small model can give a skill of the job to the person. Thus the app looks for names, skills, and numbers in the draft that the facts do not have, and shows them. Nothing goes into a note before the person saves the draft.
-- **The next dates** are at the top of the board, and not on Home: a deadline, an interview, or the end of a certificate in the next 14 days.
+- **The next dates** are at the top of the board. Home shows them only if the person selects that panel: a deadline, an interview, or the end of a certificate in the next 14 days.
 - **The change from an older version**: `arrange()` in `js/career.js` moves the old notes and their documents one time, and divides “Career facts” into the sections. The original goes to the Archive.
 
 ## The Organize window
@@ -426,6 +428,7 @@ One window has four tabs: To review, Duplicates, Archive, and History. It is the
 
 ## App structure
 
+- [x] Select and sort what Home shows
 - [x] Installable, with an offline copy
 - [x] Light, Sepia, and Night
 - [x] The same frame, and smooth transitions, on all pages

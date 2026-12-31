@@ -1181,12 +1181,50 @@
       check('The help has a search', words('typewriter').length > 0 && !$('#guide-part').hidden && $('#guide details[open]').textContent.includes('typewriter') && document.querySelectorAll('#guide details').length > 9 && words('full screen').length === 1 && words('zzz').length === 0 && !$('#keys-none').hidden && words('').length > 30 && $('#keys-none').hidden);
     }
     const dull = [...document.querySelectorAll('.settings-nav [data-part]')].filter(b => { click(b); const shown = [...document.querySelectorAll('.settings-body>section')].filter(s => !s.hidden); return shown.length !== 1 || !shown[0].offsetHeight || shown[0].scrollWidth > shown[0].clientWidth + 12; }).map(b => b.dataset.part);
-    check('Each part of the settings opens and fits', dull.length ? dull : document.querySelectorAll('.settings-nav [data-part]').length === 9);
+    check('Each part of the settings opens and fits', dull.length ? dull : document.querySelectorAll('.settings-nav [data-part]').length === 10);
     click('.settings-nav [data-part=folders]');
     await until('the names of the folders', () => $('#set-home').textContent === 'Sample' && $('#set-folder').textContent === '03 Resources/30 Library');
     click('[data-goal=free] [value=false]');
     check('A goal on this page goes to the Library folder', !!await until('the goal', async () => { const s = await read('.chez-moi/library/settings.json'); return s && JSON.parse(s).goals?.value.free === false; }));
     $('#settings').close();
+
+    /* What Home shows */
+    {
+      const { GROUPS } = await import('../core/homeset.js'), { TRACKERS } = await import('../js/days.js');
+      const row = (group, id) => $(`#home-${group} [data-item=${id}]`), turn = (group, id) => click(row(group, id).querySelector('input')), ids = (s, k) => [...document.querySelectorAll(s)].map(e => e.dataset[k]).join();
+      const panels = () => [...document.querySelectorAll('#trackers :is(#habits,#stats,.few-panel)')].filter(e => !e.hidden).map(e => e.dataset.panel || e.id).join();
+      check('The habits in Settings are the habits of the app', Object.entries(TRACKERS).every(([id, t]) => GROUPS.habits[id]?.[0] === t.sign && GROUPS.habits[id][1] === t.name) && Object.keys(TRACKERS).length === Object.keys(GROUPS.habits).length);
+      check('Home starts without the panels of other pages', panels() === 'habits,stats' && document.querySelectorAll('#doing [data-do]').length === 6 || panels());
+      location.hash = '';
+      await until('Home', () => !$('#home').hidden);
+      click('#open-home');
+      check('Customize opens the part Home of the settings', $('#settings').open && !$('[data-page=home]').hidden && document.querySelectorAll('.pick-list li').length === 24);
+      turn('habits', 'weight');
+      check('A habit that is off does not show in the grid, the day, or the stats', !$('[data-tracker=weight]') && !$('#strip [data-habit=weight]') && !$('[data-stat=weight]') && document.querySelectorAll('.habit').length === 6);
+      turn('shortcuts', 'day'); turn('shortcuts', 'job');
+      check('The shortcuts are the selected ones', ids('#doing [data-do]', 'do') === 'read,note,journal,exercise,diet,job' || ids('#doing [data-do]', 'do'));
+      turn('panels', 'notes');
+      check('The panel of the recent notes has no notes of the app', !!await until('the recent notes', () => $('[data-panel=notes] li')) && !/Recipes|Career/.test($('[data-panel=notes] ul').textContent) && document.querySelectorAll('[data-panel=notes] li').length <= 5);
+      // A handle gets the focus only in an open group.
+      $('#home-panels').closest('details').open = true;
+      const grip = row('panels', 'notes').querySelector('.pick-grip');
+      await until('the open group', () => { grip.focus(); return document.activeElement === grip; });
+      for (let i = 0; i < 7; i++) grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      check('The arrow keys change the sequence of the panels', panels() === 'notes,habits,stats' && $('#habit-bar').previousElementSibling?.className === 'few-row' && document.activeElement === grip || [panels(), $('#habit-bar').previousElementSibling?.className, document.activeElement.outerHTML.slice(0, 90), grip.offsetHeight, grip.isConnected]);
+      check('The selection for Home is in the home folder', !!await until('the selection', async () => { const s = await read('.chez-moi/library/settings.json'), v = s && JSON.parse(s).home?.value; return v?.on['habits.weight'] === false && v.order.panels[0] === 'notes'; }));
+      turn('panels', 'habits'); turn('panels', 'stats');
+      check('Without the habits, the button for the review stays', panels() === 'notes' && !$('#habit-bar').hidden && $('#trackers-title').textContent === 'Today' || panels());
+      click('#home-reset');
+      check('One button gives the usual Home', panels() === 'habits,stats' && ids('#doing [data-do]', 'do') === 'read,note,journal,exercise,diet,day' && document.querySelectorAll('.habit').length === 7 && document.querySelectorAll('.stat').length === 7 || panels());
+      turn('shortcuts', 'job');
+      $('#settings').close();
+      click('#doing [data-do=job]');
+      check('A shortcut opens a window on a different page', !!await until('the new application', () => $('#job-form')?.open && !$('#career').hidden));
+      $('#job-form').close();
+      click('#home-reset');
+      click('[data-place=folders]');
+      await until('Folders without motion', () => !$('#folders').hidden && !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations === 1));
+    }
 
     /* Columns */
     const entry = path => [...document.querySelectorAll('.entry')].find(b => b.dataset.path === path), cols = () => document.querySelectorAll('.column').length;

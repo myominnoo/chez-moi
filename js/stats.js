@@ -3,6 +3,7 @@
 import { tint } from '../core/palette.js';
 import { icon } from '../lib/shared-ui/js/index.js';
 import { $, count, el } from '../core/dom.js';
+import { shown as chosen } from '../core/homeset.js';
 import { day, span, step } from '../core/streak.js';
 import { burned, eaten, hours, kilos, meals, moved, of, partOf, reached, readingOf, slept, some, TRACKERS } from './days.js';
 import { setsOf } from './exercise.js';
@@ -23,9 +24,10 @@ const SAY = {
 const rows = new Map();
 let drawn = '';
 export function drawStats(list, shown) {
-  const box = $('#stats-rows'), today = day(), past = list.filter(k => k <= today), key = list.join();
+  const box = $('#stats-rows'), today = day(), past = list.filter(k => k <= today), ids = chosen('habits'), key = `${list} ${ids}`;
   if (drawn !== key) { box.replaceChildren(); rows.clear(); drawn = key; }
-  for (const [id, t] of Object.entries(TRACKERS)) {
+  for (const id of ids) {
+    const t = TRACKERS[id];
     if (!rows.has(id)) {
       const line = el('div', 'stat'), name = el('span', 'name'), big = el('b'), small = el('small'), bars = el('div', 'spark'), goal = el('small', 'goal');
       tint(line, id).dataset.stat = id;

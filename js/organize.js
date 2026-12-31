@@ -48,9 +48,11 @@ async function equal(a, b, signal) {
 // after(): runs after files moved.
 export function filePart({ win, toast, openFile, fresh = () => {}, before = () => {}, after }) {
   const edits = new Map();
-  let stale = true, seen = null, checked = null, answers = { left: [], apart: [] };
+  let stale = true, reading = null, seen = null, checked = null, answers = { left: [], apart: [] };
   async function ready() {
-    if (stale) { stale = false; checked = null; await fresh(); }
+    // A second drawing, for example after a click on a tab, waits for the same reading. Without this, it shows the old list.
+    if (stale) { stale = false; checked = null; reading = (async () => { try { await fresh(); } catch (e) { stale = true; throw e; } })(); }
+    await reading;
     if (seen !== home.files) { seen = home.files; checked = null; }
     answers = { left: [], apart: [], ...await readJSON(home.handle, FILE).catch(e => { console.warn(FILE, e); return null; }) };
   }

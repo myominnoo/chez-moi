@@ -10,6 +10,7 @@ export const GUIDE = [
 - The side menu has Home, Folders, Library, Notes, Recipes, Career, and To sort. The keys 1 to 6 open the first six.
 - The **+** button is on all pages. You can also drop files on any page.
 - Hold the Command key for 3 seconds (Ctrl on Windows) to see the shortcuts of the page.
+- **Customize** on Home selects the shortcuts, the panels, and the habits that show there. Panels of other pages are off at the start, for example the career dates and the recent notes.
 - Your files stay on your computer. The app never deletes a file and never replaces one. Removed items go to **99 Archive**.
 - The guide has a note with pictures for each part. The notes are in Notes, in the folder **Chez Moi guide**.`,
     pictures: [
@@ -18,11 +19,16 @@ export const GUIDE = [
         'The search finds files, books, notes, recipes, and applications.',
         'These buttons open Obsidian, the settings, and the light.',
         'The + button adds files and books on each page.',
-        'The activities start something now, for example a note or a meal.',
+        'The shortcuts start something now, for example a note or a meal.',
       ]],
       ['hints', 'The shortcuts on the page', [
         'Hold the Command key for 3 seconds. Each button shows its key.',
         'On Home, press R to review the day.',
+      ]],
+      ['customize', 'Customize Home', [
+        'Open Settings, Home, or select **Customize** on Home.',
+        'Drag a row to change the sequence. You can also select the handle and use the arrow keys.',
+        'A switch shows or hides an item. The app keeps its data.',
       ]],
       ['narrow', 'A narrow window', [
         'This button opens the side menu.',
@@ -139,7 +145,7 @@ export const GUIDE = [
     name: 'Home and the day',
     note: '04 Home and the day',
     text: `- The grid shows your habits for a week or a month: reading, sleep, exercise, weight, food, journal, and day.
-- The activities start something now, for example a new note or a time block.
+- The shortcuts start something now, for example a new note or a time block.
 - **Review the day** (key R) opens one day with four tabs.
 - **Day**: select a free time in the ring, a length, and an area, and write a description. Hold Shift to add lengths together. Sleep is in the same ring.
 - **Exercise**: kettlebell sets, or other types with minutes. Weight is here too.

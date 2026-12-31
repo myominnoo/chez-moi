@@ -119,6 +119,9 @@ Use the **+** button, or drop the files on the page. The original files always s
 - [ ] Open `Notes`, `Journal`, and yesterday. Change something in the review of yesterday. The note gets the new data, and “My own text in the journal” stays. The note has a lock in the list, a label, and one closed line for the exact data.
 - [ ] Open the same note in a text editor. In the line that starts with `<!-- chez-moi:data`, delete some signs, and save. Open **Home** again. A card asks what to do. Select **Put the data back**. The data is correct, and the damaged note is in `99 Archive`, `Notes`, `Journal`.
 - [ ] Delete the note of a different day in Finder. Home asks again. Select **Put the data back**. The note is there again.
+- [ ] Select **Customize**. Set **Next career dates**, **Files to sort**, and **Recent notes** to on. Close the window. Home shows the three panels, with a maximum of five items in each.
+- [ ] Select **Customize** again. Drag **Stats** above **Habits**, and set the habit **Weight** to off. Home has the new sequence, and no row for the weight.
+- [ ] Load the page again. Home is the same. Then select **Restore the usual Home**. The row of the weight is there again with its data.
 
 ## 7. Library
 
@@ -178,7 +181,7 @@ Use the **+** button, or drop the files on the page. The original files always s
 
 ## 10. Career
 
-- [ ] **Home** shows no dates of the career.
+- [ ] **Home** shows no dates of the career, if its panel is off.
 - [ ] Open **Career** with 6. A message tells that three notes are in the new places. The **Board** shows the five applications in their columns. The top shows the interview at Harbor Foods, the deadline of North Clinic, and a certificate that expires.
 - [ ] Drag `GT` from **Applied** to **Interview**, and undo this. Drag it to **Outcome**, and select **Withdrawn**. Undo this too.
 - [ ] Open **Applications**. The list has the year, and then the companies `GT`, `HF`, `LL`, and `NC`. `HF` has two roles.

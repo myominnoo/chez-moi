@@ -116,3 +116,17 @@
 #about-top .mark { font-size: 26px; }
 #about-top .mark b { font: inherit; }
 :is(#ai-connect,#bridge-off) { vertical-align: middle; }
+
+/* What Home shows: one row for each item, with a handle and a switch. */
+.pick-list { position: relative; list-style: none; margin: 0; padding: 0; }
+.pick-list li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-radius: 12px; cursor: grab; user-select: none; }
+.pick-list li.held { background: var(--fill); cursor: grabbing; }
+.pick-list li>svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
+.pick-grip { flex: none; width: 32px; min-height: 40px; padding: 0; background: none; cursor: inherit; touch-action: none; }
+.pick-grip svg { width: 18px; height: 18px; color: var(--soft); }
+.pick-name { flex: 1; min-width: 0; }
+.pick-name small { display: block; color: var(--soft); font-size: 13px; }
+.switch { appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0 4px 0 0; border-radius: 13px; background: color-mix(in oklab,var(--ink) 26%,var(--card)); cursor: pointer; transition: background-color .25s; }
+.switch::after { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: translate .3s var(--glide); }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { translate: 18px 0; }

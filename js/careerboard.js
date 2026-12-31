@@ -7,7 +7,9 @@ import { button, needsHome, once, queued, vacant } from '../core/ui.js';
 import { coming, days, ended, jobs, partsOf, reach, STATES, store } from './career.js';
 import { home } from './home.js';
 const short = wording({ month: 'short', day: 'numeric' }), COLUMNS = [...STATES.filter(s => !s[2]).map(([id, name]) => [`${id}`, `${name}`]), ['end', 'Outcome']], ENDS = STATES.filter(s => s[2]);
-const when = k => k === day() ? 'today' : k === step(day(), 1) ? 'tomorrow' : short(k);
+// The icon of a date from coming().
+export const signOf = x => x.what === 'Interview' ? 'users' : x.what === 'Deadline' ? 'clock' : 'graduation-cap';
+export const when = k => k === day() ? 'today' : k === step(day(), 1) ? 'tomorrow' : short(k);
 const columnOf = r => ended(r) ? 'end' : r.status;
 // What the person must know about an application now.
 export function newsOf(r, today = day()) {
@@ -91,7 +93,7 @@ export function board({ box, open, put }) {
     years.replaceChildren(...over.map(y => { const b = button(y, '', ''); b.setAttribute('aria-pressed', y === year); b.onclick = () => { year = y; draw(); }; return b; }));
     dates.hidden = !next.length || !!query;
     dates.replaceChildren(...next.map(x => {
-      const b = button('', x.what === 'Interview' ? 'users' : x.what === 'Deadline' ? 'clock' : 'graduation-cap', ''), t = el('span');
+      const b = button('', signOf(x), ''), t = el('span');
       t.append(el('b', '', `${x.what} ${when(x.day)}`), el('small', '', x.name));
       b.append(t);
       b.onclick = () => open(x.r);

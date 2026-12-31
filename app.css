@@ -37,7 +37,7 @@ h1 { font: 600 28px/1.2 var(--serif); }
 #doing b { font-weight: 600; }
 #doing small { font-size: 13px; }
 @container (min-width: 520px) { #doing>div { grid-template-columns: repeat(3,minmax(0,1fr)); } }
-@container (min-width: 960px) { #doing>div { grid-template-columns: repeat(6,minmax(0,1fr)); } }
+@container (min-width: 960px) { #doing>div { grid-template-columns: repeat(var(--most,6),minmax(0,1fr)); } }
 #trackers { margin-top: 28px; }
 #trackers h2 { font: 600 20px var(--serif); margin: 0 0 12px; }
 #trackers .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
@@ -215,14 +215,33 @@ small { font-size: 14px; color: var(--soft); }
 [data-tint] { --accent: oklch(var(--tone) .15 var(--h)); }
 [data-theme=dark] { --tone: .76; }
 #trackers>.bar h2 { margin: 0; }
-#habit-row+.bar { margin-top: 24px; }
-#habit-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-@media (min-width: 1360px) { #habit-row { grid-template-columns: minmax(0, 1fr) clamp(340px,26vw,460px); } }
+#habit-bar, #habit-bar .row { flex-wrap: wrap; }
+:is(.habit-row,.few-row)+.bar { margin-top: 24px; }
+:is(.habit-row,.few-row)+:is(.habit-row,.few-row) { margin-top: 12px; }
+.habit-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 1360px) {
+  .habit-row.both { grid-template-columns: minmax(0, 1fr) clamp(340px,26vw,460px); }
+  .habit-row.turned { grid-template-columns: clamp(340px,26vw,460px) minmax(0, 1fr); }
+}
+/* The small panels of the other pages (js/panels.js). A row without a panel to show takes no space. */
+.few-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.few-row:not(:has(>:not([hidden]))) { display: none; }
+.few-panel { min-width: 0; padding-bottom: 10px; }
+.few-panel ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 0 28px; margin: 4px 0 0; padding: 0; }
+.few-panel li { min-width: 0; border-top: 1px solid var(--line); }
+.few-panel button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: calc(100% + 16px); min-height: 48px; margin: 0 -8px; padding: 6px 8px; border-radius: 12px; text-align: left; font-weight: 400; }
+.few-panel button:hover { background: var(--fill); }
+.few-panel svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.few-panel span { min-width: 0; }
+.few-panel :is(b,span>small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.few-panel span>small { font-size: 13px; font-weight: 400; }
+#trackers .few-all { min-height: 40px; gap: 10px; font-weight: 600; }
+.few-all small { margin-left: auto; font-size: 13px; }
 /* The stats: the same days as the grid, with one row for each habit. */
 #stats { display: flex; flex-direction: column; min-width: 0; }
 #stats h3 { min-height: 40px; }
 #stats-rows { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 4px 28px; }
-@media (min-width: 1360px) { #stats-rows { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1360px) { :is(.both,.turned)>#stats>#stats-rows { grid-template-columns: minmax(0, 1fr); } }
 .stat { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 10fr); align-items: center; gap: 14px; min-height: 58px; border-top: 1px solid var(--line); }
 .stat .name { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--soft); }
 .stat .name svg { width: 15px; height: 15px; color: var(--accent); }

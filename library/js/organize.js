@@ -26,14 +26,16 @@ export function bookPart({ win, folder, toast, picture, openPath, moved = () => 
   const usual = { online: true, every: true, version: 2 }, known = prefs.get('organise', {}),
     // Before version 2, two of the options were off, and each change saved all of them.
     opt = { ...usual, ...known.version && known }, edits = new Map(), root = () => folder.root(), subjects = () => folder.dirs().map(top);
-  let looked = false, old = true, dirs = {};
+  let looked = false, old = true, reading = null, dirs = {};
   prefs.on('organise', v => Object.assign(opt, v));
   // The path in the home folder. The window compares it with the selected folder.
   const full = path => placeOf(path, dirs);
   async function ready() {
     dirs = await locate(await homeFolder());
     // The Library page follows its folder. A different page reads it when the window opens.
-    if (old) { old = false; await folder.fresh?.(); }
+    // A second drawing waits for the same reading, as in js/organize.js.
+    if (old) { old = false; reading = (async () => { try { await folder.fresh?.(); } catch (e) { old = true; throw e; } })(); }
+    await reading;
     if (!catalog.loaded()) await catalog.load();
   }
 

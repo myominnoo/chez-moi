@@ -8,7 +8,7 @@ const icon = new URL('../icons/icon-192.png', import.meta.url).href;
 document.body.insertAdjacentHTML('beforeend', `
 <dialog id="settings" class="dialog settings" aria-labelledby="set-title">
   <nav class="settings-nav" aria-labelledby="set-title"><h2 id="set-title">Settings</h2>
-    ${part('look', 'a-large-small', 'Appearance')}${part('folders', 'folder', 'Folders')}${part('reading', 'book-open', 'Reading')}${part('notes', 'notebook-pen', 'Notes')}${part('goals', 'target', 'Goals')}
+    ${part('look', 'a-large-small', 'Appearance')}${part('home', 'house', 'Home')}${part('folders', 'folder', 'Folders')}${part('reading', 'book-open', 'Reading')}${part('notes', 'notebook-pen', 'Notes')}${part('goals', 'target', 'Goals')}
     ${part('ai', 'sparkles', 'AI')}${part('apps', 'external-link', 'Apps')}${part('help', 'circle-question-mark', 'Help')}${part('about', 'info', 'About')}
   </nav>
   <div class="settings-main">
@@ -20,6 +20,15 @@ document.body.insertAdjacentHTML('beforeend', `
         <div id="auto-times"><label>Night starts <input type="time" data-time="from"></label><label>Night ends <input type="time" data-time="to"></label></div><p id="auto-say" class="soft"></p></div>
       <fieldset><legend>Animations</legend><div class="seg" data-set="motion"><button value="on">On</button><button value="off">Off</button></div></fieldset>
       <p class="soft">This is for all pages, and for the pages of a book. If Reduce Motion is on in your computer, the app has no animations.</p>
+    </section>
+    <section data-page="home">
+      <p>Select what the Home page shows. To change the sequence, drag a row, or select its handle and use the arrow keys. An item that is off keeps its data.</p>
+      <div class="folds">
+      ${fold('set-homes', 'Shortcuts', true)}<div id="home-shortcuts"></div></div></details>
+      ${fold('set-homes', 'Panels')}<p>A panel with nothing to show takes no space.</p><div id="home-panels"></div></div></details>
+      ${fold('set-homes', 'Habits')}<p>These are the rows of the grid and of the stats.</p><div id="home-habits"></div></div></details>
+      </div>
+      <button id="home-reset" type="button" class="quiet">${u('undo-2')}Restore the usual Home</button>
     </section>
     <section data-page="folders">
       <h3>Home folder</h3>

@@ -2,13 +2,15 @@
 import { glide, icon } from '../lib/shared-ui/js/index.js';
 import { $, $$, count, el } from '../core/dom.js';
 import { goals } from '../core/goals.js';
+import { shown as chosen } from '../core/homeset.js';
 import { visit } from '../core/full.js';
 import { tint } from '../core/palette.js';
 import { date, day, monday, step, wording } from '../core/streak.js';
 import { level, of, row, TRACKERS } from './days.js';
 import { openReview } from './review.js';
 import { drawStats, markDay, startStats } from './stats.js';
-const ALL = Object.entries(TRACKERS), narrow = matchMedia('(max-width: 699px)');
+// The rows that the person selected for Home, in their sequence.
+const all = () => chosen('habits').map(id => [id, TRACKERS[id]]), narrow = matchMedia('(max-width: 699px)');
 let shown = day(), mark = 'exercise', pick = () => {}, size = localStorage.chezMoiGrid || (narrow.matches ? 'week' : 'month');
 
 const long = wording({ weekday: 'long', month: 'long', day: 'numeric' }), weekdays = { short: wording({ weekday: 'short' }), narrow: wording({ weekday: 'narrow' }) };
@@ -34,7 +36,7 @@ function strip(k, id) {
   // The soft column goes to this day, so it follows the pointer.
   $$('[data-head]', $('#cells')).forEach(s => s.setAttribute('aria-current', s.dataset.head === k));
   $('#strip-day').textContent = k === day() ? `Today, ${long(k)}` : long(k);
-  for (const [t, { name, sign, say }] of ALL) {
+  for (const [t, { name, sign, say }] of all()) {
     if (!parts.has(t)) {
       const b = el('button'), text = el('span', 'say'), head = el('span'), small = el('small');
       tint(b, t).dataset.habit = t;
@@ -62,7 +64,7 @@ function build(list) {
     s.append(el('b', '', String(+k.slice(8))));
     return s;
   }), el('small', 'run', 'Streak'));
-  const rows = ALL.map(([id, t]) => {
+  const rows = all().map(([id, t]) => {
     const line = el('div', 'habit'), name = el('span', 'name');
     tint(line, id).dataset.tracker = id;
     name.append(icon(t.sign), t.name);
@@ -79,7 +81,7 @@ function build(list) {
 }
 // focus: the selected cell gets the keyboard focus.
 function grid(focus = false) {
-  const list = days(), today = day(), box = $('#cells'), key = `${size} ${list[0]} ${today}`;
+  const list = days(), today = day(), box = $('#cells'), key = `${size} ${list[0]} ${today} ${chosen('habits')}`;
   if (key !== drawn) { build(list); drawn = key; }
   for (const line of box.querySelectorAll('.habit')) {
     const id = line.dataset.tracker, t = TRACKERS[id], n = row(id), run = line.querySelector('.run');
@@ -98,6 +100,10 @@ function grid(focus = false) {
   if (focus) box.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
 }
 function draw(focus) {
+  const ids = chosen('habits');
+  // The keyboard needs one selected row that shows.
+  if (!ids.includes(mark)) mark = ids.includes('exercise') ? 'exercise' : ids[0];
+  if ([...parts.keys()].join() !== ids.join()) { for (const { b } of parts.values()) b.remove(); parts.clear(); }
   const first = date(shown);
   $('#grid-name').textContent = size === 'week' ? `Week of ${date(monday(shown)).toLocaleDateString([], { month: 'long', day: 'numeric' })}` : first.toLocaleDateString([], { month: 'long', year: 'numeric' });
   $('#grid-next').disabled = (size === 'week' ? step(monday(shown), 7) : days().at(-1)) >= day();
@@ -146,7 +152,7 @@ export function startHabits(go) {
     if (!by || !b) return;
     e.preventDefault();
     e.stopPropagation();
-    const k = step(shown, by[0]), ids = ALL.map(([i]) => i);
+    const k = step(shown, by[0]), ids = chosen('habits');
     mark = ids[Math.max(0, Math.min(ids.length - 1, ids.indexOf(mark) + by[1]))];
     pick(k);
   };
