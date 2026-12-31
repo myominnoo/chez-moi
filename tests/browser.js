@@ -538,40 +538,91 @@
     await until('the recipe again', () => row('Lentil soup'));
     check('Undo gives the recipe back', (await file('Lentil soup')).includes('400 g'));
     {
-      // Career: the facts, one application, its documents with versions, the dates on Home, and a draft from the AI.
-      const C = await import('/js/career.js'), P = await import('/js/careerpage.js'), K = await import('/core/streak.js'), today = K.day(), soon = K.step(today, 1);
+      // Career: the move of the old notes, the board, one application with its documents and history, the CV, and a draft from the AI.
+      const C = await import('/js/career.js'), P = await import('/js/careerpage.js'), V = await import('/js/cv.js'), K = await import('/core/streak.js'), D = await import('/core/disk.js'), today = K.day(), soon = K.step(today, 1), month = today.slice(0, 7), year = today.slice(0, 4);
+      const view = id => click(`#career-tabs [data-view=${id}]`), area = $('#job-text'), type = (box, v) => { box.value = v; box.dispatchEvent(new Event('input', { bubbles: true })); }, write = v => type(area, v), jobRow = name => [...document.querySelectorAll('#job-list [data-job]')].find(b => b.dataset.job.endsWith(`/${name}.md`)), card = org => [...document.querySelectorAll('.job-card')].find(b => b.textContent.startsWith(org));
       location.hash = '#career';
-      await until('the page Career', () => !$('#career').hidden && $('#job-none .vacant'));
-      check('An empty page of the career offers the facts first', !!labelled('Write your career facts') && $('#find').placeholder === 'Search applications');
-      click(labelled('Write your career facts'));
-      await until('the facts', () => !$('#job').hidden && $('#job-name').value === 'Career facts');
-      const area = $('#job-text'), write = v => { area.value = v; area.dispatchEvent(new Event('input', { bubbles: true })); }, facts = () => read('04 Notes/Career/Career facts.md', 1), jobRow = name => [...document.querySelectorAll('#job-list button')].find(b => b.title === name);
-      check('The career facts are a usual note without lines of the app, and they have no status', !(await facts()).startsWith('---') && $('#job-status').hidden && !$('#job-files').hidden && area.value.includes('## Referees'));
-      write(`## Profile\n\n- SQL for 6 years\n\n## Certificates\n\n- First aid. Expires ${K.step(today, 3)}\n\n## Referees\n\n### Friends\n\n- Ann Secret\n\n## Approved wording\n\n- Analyst\n\n## Open questions\n\n- [ ] Hidden doubt\n`);
-      await until('the saved facts', async () => (await facts()).includes('SQL for 6 years'));
-      click('#job-new');
-      await until('the new application', () => jobRow('Company - Role') && document.activeElement === $('#job-name'));
-      fill('#job-name', 'Harbor Foods - Data analyst', 'change');
-      await until('the name', () => jobRow('Harbor Foods - Data analyst'));
-      const note = () => read('04 Notes/Career/Harbor Foods - Data analyst.md', 1);
+      await until('the page Career', () => !$('#career').hidden);
+      view('board');
+      check('An empty board tells what to do', $('#career-board .vacant h2')?.textContent === 'You have no applications yet' && $('#find').placeholder === 'Search applications');
+      check('Home has no career dates', !$('#coming') && !$('#home').textContent.includes('Interview'));
+      {
+        // The notes of an older version
+        const put = (p, text) => D.write(root, p, text), old = (name, head) => put(`04 Notes/Career/${name}.md`, `---\nmine: 1\njob_id: a1\n${head}---\n\nText of ${name}\n`);
+        await old('Harbor Foods Canada - Clerk', 'status: interview\napplied: 2025-03-02\ninterview: 2025-03-20\ndocuments: "01 Projects/Job search/Applications/Harbor Foods Canada/Clerk"\n');
+        await put('01 Projects/Job search/Applications/Harbor Foods Canada/Clerk/Letter.txt', 'new');
+        await put('99 Archive/Job search/Applications/Harbor Foods Canada/Clerk/Letter v01.txt', 'old');
+        await put('04 Notes/Friend.md', 'See [[Career/Harbor Foods Canada - Clerk]].\n');
+        await put('04 Notes/Career/Career facts.md', `## Profile\n\n- SQL for 6 years\n\n## Certificates\n\n- First aid. Expires ${K.step(today, 3)}\n\n## Referees\n\n### Friends\n\n- Ann Secret\n\n## Approved wording\n\n- Analyst\n\n## Open questions\n\n- [ ] Hidden doubt\n`);
+        click('#rescan');
+        await until('the new places', async () => await read('01 Projects/Job search/Applications/2025/HFC/2025-03 Clerk/Letter.txt', 1) === 'new' && (await read('04 Notes/Career/Career facts.md', 1))?.startsWith('## Referees'));
+        const moved = await until('the application in its year', () => read('04 Notes/Career/Applications/2025/HFC/2025-03 Clerk.md', 1));
+        check('An old application goes to its year and its company, with its history', moved.startsWith('---\nmine: 1\njob_id: a1\ncompany: "Harbor Foods Canada"\nshort: "HFC"\nstatus: interview\nhistory:\n  - 2025-03-02 applied\n  - 2025-03-20 interview\ndocuments: "01 Projects/Job search/Applications/2025/HFC/2025-03 Clerk"\n---') && moved.includes('Text of Harbor') && !moved.includes('applied: ') || moved);
+        check('The old versions of its documents and the links follow it', await read('99 Archive/Job search/Applications/2025/HFC/2025-03 Clerk/Letter v01.txt', 1) === 'old' && (await read('04 Notes/Friend.md')).includes('2025-03 Clerk') || await read('04 Notes/Friend.md'));
+        const facts = await read('04 Notes/Career/Career facts.md'), profile = await read('04 Notes/Career/CV/01 Profile.md', 1);
+        check('The career facts go to the sections of the CV, and the private parts stay', !facts.includes('SQL') && facts.includes('Ann Secret') && facts.includes('Hidden doubt') && profile?.includes('SQL for 6 years') && profile.includes('cv: "academic, general"') && (await read('04 Notes/Career/CV/13 Training and certificates.md')).includes('First aid') && (await read('99 Archive/Notes/Career/Career facts (before the CV sections).md')).includes('SQL for 6 years') || [facts, profile]);
+        await until('the end of the scan', () => card('HFC'));
+      }
+      check('The board has one column for each status, and one for all the ends', [...document.querySelectorAll('#job-columns h2')].map(h => h.firstChild.data).join() === 'To apply,Applied,Interview,Offer,Outcome' && card('HFC').closest('section').dataset.column === 'interview');
+      check('A short name comes from the first letters, and each company has its own', C.shortOf('The Green Bank of Oslo') === 'GBO' && C.shortOf('Lake Library (LakeLib)') === 'LakeLib' && C.shortOf('harbor foods canada') === 'HFC' && C.shortOf('Hill Farm Club') === 'Hill Farm Club' && C.shortOf('Bakery') === 'Bakery');
+      // A new application
+      click('#career-new');
+      await until('the window', () => $('#job-form').open);
+      click('#job-form .solid');
+      check('An application needs a company', $('#job-form [role=alert]').textContent === 'Write the name of the company.' && $('#job-form').open);
+      type($('#job-company'), 'Harbor Foods');
+      check('The window suggests a short name', $('#job-short').value === 'HF');
+      type($('#job-role'), 'Data analyst');
+      click('#job-form .solid');
+      await until('the new application', () => jobRow(`${month} Data analyst`) && !$('#career-jobs').hidden);
+      const base = `04 Notes/Career/Applications/${year}/HF`, note = () => read(`${base}/${month} Data analyst.md`, 1);
+      check('The list has the year, then the company, then the role', [...document.querySelectorAll('#job-list .dir>button b')].map(b => b.textContent).join() === `${year},HF,2025,HFC` && jobRow(`${month} Data analyst`).textContent.startsWith('Data analyst') && $('#job-name').value === 'Data analyst');
       write('## Job description\n\nYou know SQL, Python, and Rust. You have 3 years of work.');
       click('#job-status [data-status=applied]');
-      check('The status Applied gets the date of today', $('#job-dates label:nth-child(2) input').value === today && $('#job-status [data-status=applied]').getAttribute('aria-pressed') === 'true');
+      check('The status Applied gets the date of today', [...document.querySelectorAll('#job-history li')].map(l => `${l.querySelector('b').textContent} ${l.querySelector('input').value}`).join() === `To apply ${today},Applied ${today}` && $('#job-status [data-status=applied]').getAttribute('aria-pressed') === 'true');
       click('#job-status [data-status=interview]');
-      const day = $('#job-dates label:nth-child(3) input');
+      const day = $('#job-history li:last-child input');
       day.value = soon; day.dispatchEvent(new Event('change'));
-      const saved = await until('the saved application', async () => { const t = await note(); return t?.includes(`interview: ${soon}`) && t; });
-      check('An application is a note with its status and dates at the top', saved.includes('status: interview') && saved.includes(`applied: ${today}`) && saved.includes('You have 3 years') && [...document.querySelectorAll('#job-list h2')].map(h => h.textContent).join() === 'About you,Interview' || saved);
-      const text = C.store.compose('tags: [x]\nstatus: old\nmine: 1', { ...C.store.parse(saved), body: 'B' });
-      check('An application keeps the lines of the person', text.startsWith('---\ntags: [x]\nmine: 1\njob_id: ') && !text.includes('status: old') || text);
+      click(labelled('Add an interview'));
+      check('An application can have more than one interview, in the sequence of the dates', [...document.querySelectorAll('#job-history b')].map(b => b.textContent).join() === 'To apply,Applied,Interview 1,Interview 2' && $('#job-history li:last-child').matches('.coming') && $('#job-history li:last-child small').textContent === '1 day later');
+      click('[aria-label="Remove Interview 1"]');
+      const saved = await until('the saved application', async () => { const t = await note(); return t?.includes(`- ${soon} interview`) && !t.includes(`- ${today} interview`) && t; });
+      check('An application is a note with its status and its history at the top', saved.includes('company: "Harbor Foods"') && saved.includes('status: interview') && saved.includes(`history:\n  - ${today} to apply\n  - ${today} applied\n  - ${soon} interview\n`) && saved.includes('You have 3 years') || saved);
+      const text = C.store.compose('tags: [x]\nstatus: old\nhistory:\n  - 2020-01-01 applied\nmine: 1', { ...C.store.parse(saved), body: 'B' });
+      check('An application keeps the lines of the person', text.startsWith('---\ntags: [x]\nmine: 1\njob_id: ') && !text.includes('old') && !text.includes('2020') || text);
+      check('A status before the present one removes the steps after it', C.reach([{ day: '1', state: 'to apply' }, { day: '2', state: 'applied' }, { day: '3', state: 'offer' }], 'applied').map(s => s.state + s.day).join() === 'to apply1,applied2' && C.reach([{ day: '2', state: 'accepted' }], 'withdrawn', '4').map(s => s.state + s.day).join() === 'withdrawn4');
+      // A second application to the same company in the same month, with the same role
+      const twin = await C.newJob({ company: 'Harbor Foods', short: 'HF', role: 'Data analyst', month });
+      check('Two equal applications in one month are two notes', twin.path === `${base}/${month} Data analyst (2).md` && (await note()).includes('You have 3 years') || twin.path);
+      await C.store.drop(twin.path);
+      // The board
+      await P.careerPage.flush();
+      view('board');
+      const lane = id => $(`[data-column="${id}"]`), drag = (from, to) => { const dataTransfer = new DataTransfer(); from.dispatchEvent(new DragEvent('dragstart', { dataTransfer, bubbles: true })); to.dispatchEvent(new DragEvent('dragover', { dataTransfer, bubbles: true, cancelable: true })); to.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true })); from.dispatchEvent(new DragEvent('dragend', { dataTransfer, bubbles: true })); };
+      const mine = () => [...document.querySelectorAll('.job-card')].find(b => b.dataset.card?.includes('/HF/'));
+      check('The board shows the next dates', $('#job-dates').textContent.startsWith('Interview tomorrowHF - Data analyst') && $('#job-dates button:last-child').textContent.endsWith('First aid') || $('#job-dates').textContent);
+      drag(mine(), lane('offer'));
+      await until('the offer', () => mine()?.closest('section') === lane('offer'));
+      check('A drag to a different column changes the status and the history', (await note()).includes(`- ${today} offer`) && (await note()).includes('status: offer'));
+      click(labelled('Undo'));
+      await until('the status before', () => mine()?.closest('section') === lane('interview'));
+      check('Undo gives the history back', !(await note()).includes('offer') && (await note()).includes(`- ${soon} interview`));
+      drag(mine(), lane('end'));
+      click([...lane('end').querySelectorAll('button')].find(b => b.textContent === 'Withdrawn'));
+      await until('the end', () => mine()?.closest('section') === lane('end'));
+      check('The column Outcome asks which end it is', (await note()).includes('status: withdrawn') && mine().textContent.endsWith('Withdrawn') && !C.coming(today).some(x => x.what === 'Interview'));
+      click(labelled('Undo'));
+      await until('the interview again', () => mine()?.closest('section') === lane('interview'));
+      mine().click();
+      await until('the application', () => !$('#career-jobs').hidden && $('#job-name').value === 'Data analyst');
 
       // The documents
-      const dir = '01 Projects/Job search/Applications/Harbor Foods/Data analyst', old = '99 Archive/Job search/Applications/Harbor Foods/Data analyst', listed = () => $('#job-files ul').textContent;
+      const dir = `01 Projects/Job search/Applications/${year}/HF/${month} Data analyst`, old = dir.replace('01 Projects', '99 Archive'), listed = () => $('#job-files ul').textContent, now = () => ({ ...P.jobPage.now.r, name: P.jobPage.now.name, path: P.jobPage.now.path });
       await P.putDocuments([new File(['one'], 'Letter.txt')]);
       await until('the document', () => listed().includes('Letter.txt'));
       await P.putDocuments([new File(['two'], 'Letter.txt')]);
       await until('the version', () => listed().includes('1 earlier version'));
-      await P.putDocuments([new File(['three'], 'new.txt')], C.documents(P.careerPage.now.r.documents ? { ...P.careerPage.now.r, name: P.careerPage.now.name } : {})[0]);
+      await P.putDocuments([new File(['three'], 'new.txt')], C.documents(now())[0]);
       await until('two versions', () => listed().includes('2 earlier versions'));
       check('A new version takes the place of the old one, which goes to the Archive with a number', await read(`${dir}/Letter.txt`) === 'three' && await read(`${old}/Letter v01.txt`) === 'one' && await read(`${old}/Letter v02.txt`) === 'two' && await read(`${dir}/new.txt`, 1) === null && (await note()).includes(`documents: "${dir}"`));
       click(labelled('Undo'));
@@ -579,11 +630,55 @@
       check('Undo puts the version before in its place', await read(`${old}/Letter v02.txt`, 1) === null && await read(`${old}/Letter v01.txt`) === 'one');
       await until('the end of Undo', () => $('.toast').textContent.includes('is undone'));
       // A file that the browser cannot read: the new version does not come, so the old one must stay.
-      const was = await read(`${dir}/Letter.txt`), told = await C.addDocuments({ ...P.careerPage.now.r, name: P.careerPage.now.name }, [{ name: 'Letter.txt', size: 9 }]).then(() => 'no error', e => e.message);
+      const was = await read(`${dir}/Letter.txt`), told = await C.addDocuments(now(), [{ name: 'Letter.txt', size: 9 }]).then(() => 'no error', e => e.message);
       check('After an error, the old version is in its place again', told !== 'no error' && was !== null && await read(`${dir}/Letter.txt`) === was || [told, was]);
-      fill('#job-name', 'Harbor Foods - Lead analyst', 'change');
-      await until('the new name', () => jobRow('Harbor Foods - Lead analyst'));
-      check('A new name of the application keeps its documents', listed().includes('Letter.txt'));
+      // A new company, a new role, and a different month: the note and its documents go to the new folder.
+      click('#job-where');
+      await until('the window again', () => $('#job-form').open);
+      type($('#job-role'), 'Lead analyst'); type($('#job-short'), 'HarborF'); $('#job-month').value = '2025-11';
+      click('#job-form .solid');
+      const place = '2025/HarborF/2025-11 Lead analyst', lead = () => read(`04 Notes/Career/Applications/${place}.md`, 1);
+      await until('the new place', async () => (await lead())?.includes(`documents: "01 Projects/Job search/Applications/${place}"`));
+      check('After a change of the data, the note and its documents are in the new folder', await read(`01 Projects/Job search/Applications/${place}/Letter.txt`, 1) === 'two' && await read(`99 Archive/Job search/Applications/${place}/Letter v01.txt`, 1) === 'one' && await note() === null && $('#job-name').value === 'Lead analyst');
+      await until('its documents', () => listed().includes('Letter.txt'));
+
+      // The text of a PDF: the pieces have positions, and the bullets come after the other lines.
+      {
+        const R = await import('/js/cvread.js'), piece = (str, x, y, width, size = 10) => ({ str, width, height: size, transform: [size, 0, 0, size, x, y], hasEOL: false }), items = [piece('Sam Sample', 40, 760, 120, 24), piece('Oslo', 40, 740, 20), piece('01', 44, 700, 10), piece('EXPERIENCE', 70, 700, 90), piece('Ana', 40, 680, 17), piece('lyst', 57.2, 680, 20), piece('MAY', 460, 680, 20), piece('2024', 483, 680, 25), piece('–', 511, 680, 5), piece('PRESENT', 519, 680, 45), piece('Old Mill Bakery', 40, 668, 80), piece('Referees', 40, 560, 50), piece('Ann Secret', 40, 540, 60), piece('Skills', 40, 520, 30), piece('SQL', 40, 500, 20), piece('• Made the report that all the managers of the', 50, 650, 505), piece('company read', 58, 637, 70), piece('• Trained 4 persons', 50, 620, 100), piece('1 / 2', 300, 20, 20)];
+        const parts = R.sectionsFrom([R.linesOf(items)]), text = JSON.stringify(parts.map(p => [p.title, p.body]));
+        check('The import finds the sections, the entries, and the lists of a CV, and it does not take the referees', text === JSON.stringify([['', '# Sam Sample\n\nOslo'], ['Work experience', '### Analyst (May 2024 – Present)\nOld Mill Bakery\n\n- Made the report that all the managers of the company read\n- Trained 4 persons'], ['Skills', 'SQL']]) || text);
+      }
+
+      // The CV
+      {
+        view('cv');
+        await until('the sections', () => document.querySelectorAll('#cv-list [data-cv]').length === 17);
+        const part = name => [...document.querySelectorAll('#cv-list [data-cv]')].find(b => b.textContent.endsWith(name)), box = $('#cv-text'), into = async (name, words) => { part(name).click(); await until(name, () => $('#cv-name').value === name); type(box, words); };
+        await into('Name and contact', '# Sam Sample\n\nOslo, Norway\n[sam.example](https://sam.example)');
+        await into('Work experience', '### Analyst (May 2024 – Present)\nOld Mill Bakery, Oslo\n\n- Made the **weekly** report');
+        click('#cv-types button:last-child');
+        await P.careerPage.flush();
+        const sheet = V.sheet(V.chosen('academic'));
+        check('The CV has the name, the contact line, and the sections with a text', sheet.querySelector('h1').textContent === 'Sam Sample' && sheet.querySelector('header p').textContent === 'Oslo, Norway/sam.example' && [...sheet.querySelectorAll('h2')].map(h => h.textContent).join() === '01Profile,02Work experience,03Training and certificates' || sheet.textContent);
+        check('An entry has its role, its dates, and its place', sheet.querySelector('.cv-entry').innerHTML.replace(/ class=""/g, '') === '<span>Analyst</span><time>May 2024 – Present</time>' && sheet.querySelector('.cv-place').textContent === 'Old Mill Bakery, Oslo');
+        check('A section shows only in the types that the person selects', !V.chosen('general').includes('Work experience') && V.chosen('general').includes('Profile') && V.chosen('Skills | Profile').join() === 'Skills,Profile');
+        part('Work experience').click();
+        click('[aria-label="Move this section up"]');
+        await until('the new sequence', async () => await read('04 Notes/Career/CV/02 Work experience.md', 1) && await read('04 Notes/Career/CV/03 Research interests.md', 1) !== null && part('Work experience').textContent.startsWith('02'));
+        check('A section moves with its text', (await read('04 Notes/Career/CV/02 Work experience.md')).includes('Old Mill Bakery') && await read('04 Notes/Career/CV/03 Work experience.md', 1) === null);
+        // The PDF
+        const real = window.print, title = document.title;
+        let got;
+        window.print = () => { got = [document.title, $('#print h1').textContent, $('#print').className, !!$('#print img')]; dispatchEvent(new Event('afterprint')); };
+        view('jobs');
+        click(await until('the button of the CV', () => labelled('Select and save as PDF')));
+        await until('the window of the CV', () => $('#cv-window').open);
+        (await until('the section in the window', () => [...document.querySelectorAll('.cv-list label')].find(l => l.textContent.startsWith('Work experience')))).querySelector('input').click();
+        try { click('#cv-print'); await until('the print', () => got); } finally { window.print = real; }
+        check('The PDF has the name of the person, and not the logo of the app', JSON.stringify(got) === '["Sam Sample - HarborF","Sam Sample","cv-sheet print-cv",false]' && document.title === title || got);
+        click('#cv-window [data-shut]');
+        await until('the selection in the note', async () => /cv: "[^"]*Work experience/.test(await lead()));
+      }
 
       // The AI
       click('[data-task=compare]');
@@ -597,28 +692,20 @@
       check('An online AI gets the career data only after a yes', $('dialog.ask').textContent.includes('Referees') && !hired);
       click('dialog.ask .solid');
       await until('the draft', () => $('#job-draft .md'));
-      check('The AI gets the job and the facts, but not the referees and the open questions', hired.includes('3 years of work') && hired.includes('SQL for 6 years') && hired.includes('Approved wording') && !/Secret|Friends|Hidden doubt/.test(hired) || hired);
+      check('The AI gets the job, the CV, and the facts, but not the name, the referees, and the open questions', hired.includes('3 years of work') && hired.includes('SQL for 6 years') && hired.includes('Approved wording') && hired.includes('Old Mill Bakery') && !/Secret|Friends|Hidden doubt|Sam Sample|sam\.example/.test(hired) || hired);
       check('The app shows the skill and the number that the facts do not have', $('#job-draft .job-check').textContent.endsWith('have them: Python, 1987.') || $('#job-draft .job-check').textContent);
-      check('A draft does not change the note', !(await read('04 Notes/Career/Harbor Foods - Lead analyst.md')).includes('What fits'));
+      check('A draft does not change the note', !(await lead()).includes('What fits'));
       click(labelled('Save as a note'));
-      await until('the note of the draft', () => jobRow('Comparison for Harbor Foods - Lead analyst'));
-      check('A draft is a usual note after a click', (await read('04 Notes/Career/Comparison for Harbor Foods - Lead analyst.md')).startsWith('## What fits') && !$('#job-draft').textContent);
-      check('The search finds an application by its text', (fill('#find', '3 years', 'input'), !!jobRow('Harbor Foods - Lead analyst') && !jobRow('Career facts')));
+      await until('the note of the draft', () => jobRow('2025-11 Lead analyst - Comparison'));
+      check('A draft is a usual note after a click', (await read(`04 Notes/Career/Applications/${place} - Comparison.md`)).startsWith('## What fits') && !$('#job-draft').textContent);
+      check('The search finds an application by its text', (fill('#find', '3 years', 'input'), !!jobRow('2025-11 Lead analyst') && !jobRow('2025-03 Clerk')));
       fill('#find', '', 'input');
 
-      // Home
-      location.hash = '';
-      await until('the next dates', () => $('#coming').checkVisibility());
-      check('Home shows the interview and the certificate', $('#coming').textContent === `Interview tomorrowHarbor Foods - Lead analyst${$('#coming button:last-child').textContent}` && $('#coming button:last-child').textContent.endsWith('First aid') || $('#coming').textContent);
-      click('#coming button');
-      await until('the application', () => !$('#career').hidden && $('#job-name').value === 'Harbor Foods - Lead analyst');
-      click('#job-status [data-status="not selected"]');
-      await until('the saved end', async () => (await read('04 Notes/Career/Harbor Foods - Lead analyst.md')).includes('status: not selected'));
-      check('An application that has ended gives no date on Home', !C.coming(today).some(x => x.what === 'Interview'));
       await P.careerPage.flush();
-      for (const p of ['01 Projects/Job search', '99 Archive/Job search', '04 Notes/Career', '00 Inbox/Letter.txt', '00 Inbox/new.txt']) { const parts = p.split('/'); await root.getDirectoryHandle(parts[0]).then(d => d.removeEntry(parts[1], { recursive: true })).catch(() => {}); }
+      for (const p of ['01 Projects/Job search', '99 Archive/Job search', '04 Notes/Career', '04 Notes/Friend.md', '00 Inbox/Letter.txt', '00 Inbox/new.txt']) { const parts = p.split('/'); await root.getDirectoryHandle(parts[0]).then(d => d.removeEntry(parts[1], { recursive: true })).catch(() => {}); }
       click('#rescan');
-      await until('the empty page of the career', () => $('#job-none .vacant'));
+      view('board');
+      await until('the empty page of the career', () => $('#career-board .vacant'));
     }
     location.hash = '';
     await until('Home', () => !$('#home').hidden);

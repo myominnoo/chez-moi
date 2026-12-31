@@ -136,7 +136,7 @@ def folders():
     put(HOME, f'{kitchen}/Plan/{ago(20)} Kitchen plan.md', '# Kitchen plan\n\n- [x] Measure the room\n- [ ] Select the tiles\n- [ ] Get two offers\n')
     put(HOME, f'{kitchen}/Letters/Sample Tiles/{ago(12)} Offer for tiles.pdf', pdf(['Sample Tiles', 'Offer for 14 square meters of tiles: 420.00']))
     put(HOME, '01 Projects/Garden shed/Final/Shed is complete.txt', 'This project is complete. Move it to the Archive.\n')
-    put(HOME, '01 Projects/Job search/Applications/Harbor Foods/Data analyst/Job description.txt', 'Data analyst at Harbor Foods, a fictional company.\n')
+    put(HOME, f'01 Projects/Job search/Applications/{ago(12)[:4]}/HF/{ago(12)[:7]} Data analyst/Job description.txt', 'Data analyst at Harbor Foods, a fictional company.\n')
     put(HOME, '01 Projects/Home purchase/Listings/4 Maple Street/Listing.txt', 'Three rooms and a garden. A fictional address.\n')
     put(HOME, f'02 Areas/21 Health/Dental/Birch Dental/{LAST}/{LAST}-03-11 Dental check.pdf', health()['visit a.pdf'])
     put(HOME, f'02 Areas/21 Health/Test results/{LAST}/{LAST}-06-02 Blood test.txt', 'All values are in the usual range. Sample data.\n')
@@ -179,22 +179,33 @@ def recipes():
 
 
 def career():
-    # As the other notes, these start in the old place, and the app moves them to “04 Notes”.
-    at, docs = f'{LIB}/Notes/Career', '01 Projects/Job search/Applications/Harbor Foods/Data analyst'
-    facts = ['## Profile', '- Data analyst with 6 years of work in food companies', '## Experience', '### Data analyst, Old Mill Bakery, Oslo (2021 to 2026)', '- Made the weekly sales report in SQL\n- Trained 4 colleagues', '## Education', '- BSc in Statistics, Sample University, 2020',
-             '## Certificates', f'- First aid, Red School. Expires {ago(-9)}', '## Approved wording', '- “Data analyst”, not “data scientist”', '## Referees', '- Ann Sample, manager at Old Mill Bakery. The AI does not get this line.', '## Open questions', '- [ ] Find the exact end date at Old Mill Bakery']
-    put(HOME, f'{at}/Career facts.md', '\n\n'.join(facts) + '\n')
-    def job(name, status, text, **more):
+    # The form of the present version: a folder for each year and company, one note for each role, and one note for each section of the CV.
+    at, work = '04 Notes/Career', 'Job search/Applications'
+    def job(name, company, short, n, status, steps, text, **more):
+        month = ago(n)[:7]
+        place = f'{month[:4]}/{short}/{month} {name}'
+        docs = f'documents: "01 Projects/{work}/{place}"\n' if more.pop('docs', 0) else ''
+        history = ''.join(f'  - {ago(d)} {s}\n' for d, s in steps)
+        lines = ''.join(f'{k}: {v}\n' for k, v in more.items())
+        put(HOME, f'{at}/Applications/{place}.md', f'---\njob_id: {short.lower()}{n:02}\ncompany: "{company}"\nshort: "{short}"\nstatus: {status}\nhistory:\n{history}{lines}{docs}---\n\n## Job description\n\n{text}\n\n## Notes\n\n- Sample data\n')
+        return place
+    place = job('Data analyst', 'Harbor Foods', 'HF', 12, 'interview', [(12, 'applied'), (4, 'interview'), (-2, 'interview')], 'Harbor Foods looks for a data analyst. You know SQL and Python, and you have 5 years of work in the food industry.', docs=1)
+    job('Team manager', 'Harbor Foods', 'HF', 12, 'applied', [(11, 'applied')], 'Harbor Foods looks for a manager of its data team.')
+    job('Data manager', 'Lake Library', 'LL', 60, 'not selected', [(60, 'applied'), (31, 'interview'), (20, 'not selected')], 'Lake Library looks for a data manager.')
+    # These notes have the form before version 0.45.0. The app moves them to the new folders one time.
+    def old(name, status, text, **more):
         lines = ''.join(f'{k}: {v}\n' for k, v in more.items())
         put(HOME, f'{at}/{name}.md', f'---\njob_id: {name[:3].lower()}01\nstatus: {status}\n{lines}---\n\n## Job description\n\n{text}\n\n## Notes\n\n- Sample data\n')
-    job('Harbor Foods - Data analyst', 'interview', 'Harbor Foods looks for a data analyst. You know SQL and Python, and you have 5 years of work in the food industry.', applied=ago(12), interview=ago(-2), documents=f'"{docs}"')
-    job('North Clinic - Statistician', 'to apply', 'North Clinic looks for a statistician with R and 3 years of work in health.', deadline=ago(-5))
-    job('Green Transport - Analyst', 'applied', 'Green Transport looks for an analyst for its bus lines.', applied=ago(20))
-    job('Lake Library - Data manager', 'not selected', 'Lake Library looks for a data manager.', applied=ago(60))
-    put(HOME, f'{docs}/Cover letter.pdf', pdf(['Cover letter for Harbor Foods', 'Version two. Sample data.']))
-    put(HOME, f'{docs}/Resume.pdf', pdf(['Resume of a sample person']))
-    put(HOME, '99 Archive/Job search/Applications/Harbor Foods/Data analyst/Cover letter v01.pdf', pdf(['Cover letter for Harbor Foods', 'Version one. Sample data.']))
-    put(HOME, f'02 Areas/25 Work/CV and letters/{YEAR}/CV full.pdf', pdf(['CV of a sample person']))
+    old('North Clinic - Statistician', 'to apply', 'North Clinic looks for a statistician with R and 3 years of work in health.', deadline=ago(-5))
+    old('Green Transport - Analyst', 'applied', 'Green Transport looks for an analyst for its bus lines.', applied=ago(20), documents='"01 Projects/Job search/Applications/Green Transport/Analyst"')
+    put(HOME, f'01 Projects/{work}/Green Transport/Analyst/Letter.pdf', pdf(['Letter for Green Transport', 'Sample data.']))
+    facts = ['## Profile', 'Data analyst with 6 years of work in food companies.', '## Experience', '### Data analyst (2021 – 2026)\nOld Mill Bakery, Oslo', '- Made the weekly sales report in SQL\n- Trained 4 colleagues', '## Education', '### BSc in Statistics (2017 – 2020)\nSample University, Oslo',
+             '## Certificates', f'- First aid, Red School. Expires {ago(-9)}', '## Skills', '- SQL, spreadsheets, and reports', '## Approved wording', '- “Data analyst”, not “data scientist”', '## Referees', '- Ann Sample, manager at Old Mill Bakery. The AI does not get this line.', '## Open questions', '- [ ] Find the exact end date at Old Mill Bakery']
+    put(HOME, f'{at}/Career facts.md', '\n\n'.join(facts) + '\n')
+    put(HOME, f'01 Projects/{work}/{place}/Cover letter.pdf', pdf(['Cover letter for Harbor Foods', 'Version two. Sample data.']))
+    put(HOME, f'01 Projects/{work}/{place}/Resume.pdf', pdf(['Resume of a sample person']))
+    put(HOME, f'99 Archive/{work}/{place}/Cover letter v01.pdf', pdf(['Cover letter for Harbor Foods', 'Version one. Sample data.']))
+    put(HOME, f'02 Areas/25 Work/CV and letters/{YEAR}/CV to import.pdf', pdf(['Sam Sample', 'Oslo, Norway', '', 'Profile', 'Analyst with a sample life.', '', 'Languages', 'English, Norwegian'], title='CV'))
 
 
 def library():

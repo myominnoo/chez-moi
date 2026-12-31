@@ -330,20 +330,35 @@ export const GUIDE = [
   {
     name: 'Career',
     note: '10 Career',
-    text: `- Write your facts one time in **Career facts**: experience, education, certificates, and approved wording. The AI uses only these facts.
-- Select **New application** (key N) for each job. Write its name as “Company - Role”, and put the text of the job in “Job description”.
-- Select the status, and add the dates. The AI never changes the status.
+    text: `- Career has three views: **Board**, **Applications**, and **CV**.
+- **Board** has one column for each status, and the column Outcome for the applications that have ended. Drag a card to a different column, or press Shift and an arrow key. The app adds the date of today to the history.
+- Select **New application** (key N) for each job. Write the company, the role, and the month. The app suggests a short name for the company, for example HF for Harbor Foods, and you can change it.
+- **Applications** has the years and the companies at the left. Each role has its own note, also when two roles are at the same company in the same month. Put the text of the job in “Job description”.
+- **History** shows each step with its date, and the days between the steps. You can change a date, remove a step, and add more interviews.
 - **Documents** shows the files of the application. **New version** puts a new file in place of the old one, and the old one goes to the Archive with a number.
-- The AI can compare a job with your facts, and draft a letter or a CV. It does not get the parts “Referees” and “Open questions”. The app shows the skills and the numbers of a draft that your facts do not have. Read all of a draft before you use it.
-- Home shows a deadline, an interview, or the end of a certificate in the next 14 days. For a certificate, write “expires 2027-06-30” in its line.
-- Each application is a note in **04 Notes / Career**, so you see it in Notes and in Obsidian too.`,
+- **CV** has one note for each section. Write “### Role (May 2024 – Present)” for an entry, and write its place in the next line. Select if a section shows in the **Academic** CV, in the **General** CV, or in both.
+- **Preview and PDF** shows the CV, and saves it as a PDF with your name. An application can have its own selection of sections. **Import a PDF** reads the sections of a CV that you have. Read the text before you save it.
+- The AI can compare a job with your CV, and draft a letter or a CV. It does not get your name and contact details, or the parts “Referees” and “Open questions” of **Career facts**. The app shows the skills and the numbers of a draft that your facts do not have. Read all of a draft before you use it.
+- The top of the board shows a deadline, an interview, or the end of a certificate in the next 14 days. For a certificate, write “expires 2027-06-30” in its line.
+- All is in **04 Notes / Career**, so you see it in Notes and in Obsidian too.`,
     pictures: [
+      ['board', 'The board', [
+        'The three views.',
+        'The next dates.',
+        'Drag a card to a different column to change its status.',
+        'The applications that have ended.',
+      ]],
       ['career', 'An application', [
-        'The applications by their status. The search box at the top finds them.',
+        'The years, the companies, and the roles.',
+        'Change the company, the role, the month, or the deadline.',
         'Select the status.',
-        'Add the dates. Home shows the next ones.',
         'The documents, with their earlier versions.',
-        'Compare the job with your facts, or draft a letter or a CV.',
+        'The history. You can change each date.',
+      ]],
+      ['cv', 'The CV', [
+        'Select a type, or select the sections yourself.',
+        'The page as it is in the PDF.',
+        'Save the PDF.',
       ]],
     ],
   },

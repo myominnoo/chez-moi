@@ -1,7 +1,7 @@
 // The design of a page with notes from one store: the list of the names at the left, and one open note at the right.
 // Recipes and Career use it. The app saves each change itself.
 import { icon, toast } from '../lib/shared-ui/js/index.js';
-import { fileAt, fold, join, nameOf, stemOf } from '../core/disk.js';
+import { dirOf, fileAt, fold, join, nameOf, stemOf } from '../core/disk.js';
 import { $, $$, el, icon as sign } from '../core/dom.js';
 import { visit } from '../core/full.js';
 import { grip } from '../core/grip.js';
@@ -28,11 +28,15 @@ export const openNotes = path => { sessionStorage.libraryGo = JSON.stringify({ o
 // empty: { head, text, buttons } for a page without notes.
 // fill(c, r): puts the data of a note in c.r. now(c): the data to save. draw(c): shows the data. close(c): ends the work for the note.
 // groups(hits): [[name, notes]] for the list. row(r): the content of a row. words(r): the text for the search.
-export function desk({ id, page, one, many, title, hint, text: about, start, store, acts = [], parts = [], facts: first = [], empty, fill: take, now: data, draw: show, close: end = () => {}, groups = hits => [['', hits]], row = r => [r.name], words: said = r => `${r.name} ${r.body}` }) {
-  const up = one[0].toUpperCase() + one.slice(1), key = `chezMoi${id[0].toUpperCase()}${id.slice(1)}`, LAST = key, WIDTH = `${key}List`, DRAFT = `${key}Draft`, box = $(`#${page}`), p = name => $(`#${id}-${name}`);
+// folders(r): the names of the folders of a note in the list, with the first level first. Then two folders can have notes with equal names.
+// titled(r): the name that shows. stem(c, name): the name of the file for a name that the person writes. side: elements at the right of the note.
+// part: { shown() tells if the part of the page shows, reveal() shows it }. Then the page has its own title and its own button for a new note.
+// make(): makes a new note in its own way, and gives it.
+export function desk({ id, page, one, many, title, hint, text: about, start, store, acts = [], parts = [], facts: first = [], empty, fill: take, now: data, draw: show, close: end = () => {}, groups = hits => [['', hits]], row = r => [r.name], words: said = r => `${r.name} ${r.body}`, folders, titled = r => r.name, stem = (_, text) => clean(text), side = [], part, make = () => store.add(start) }) {
+  const up = one[0].toUpperCase() + one.slice(1), key = `chezMoi${id[0].toUpperCase()}${id.slice(1)}`, LAST = key, WIDTH = `${key}List`, DRAFT = `${key}Draft`, SHUT = `${key}Shut`, box = $(`#${page}`), p = name => $(`#${id}-${name}`);
   const small = (name, picture, label) => `<button id="${id}-${name}" aria-label="${label}" title="${label}">${sign(picture)}</button>`, quiet = (name, picture, label) => `<button id="${id}-${name}" class="quiet">${sign(picture)}${label}</button>`;
-  box.classList.add('desk');
-  box.innerHTML = `<div class="top"><h1>${title}</h1><button class="solid" id="${id}-new" data-keys="N" aria-label="New ${one}" title="New ${one} (N)">${sign('plus')}<span>New ${one}</span></button></div>
+  box.classList.add(part ? 'desk-view' : 'desk');
+  box.innerHTML = `${part ? '' : `<div class="top"><h1>${title}</h1><button class="solid" id="${id}-new" data-keys="N" aria-label="New ${one}" title="New ${one} (N)">${sign('plus')}<span>New ${one}</span></button></div>`}
     <div id="${id}-none" class="soft" role="status"></div>
     <div id="${page}-in" class="desk-in" hidden>
       <div id="${id}-side" class="desk-side"><div id="${id}-list" class="desk-list"></div><p id="${id}-miss" class="soft" role="status" hidden>No ${one} has these words.</p></div>
@@ -46,12 +50,15 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
           <div id="${id}-text" class="desk-text" role="textbox" aria-multiline="true" tabindex="0" aria-label="${about}" data-placeholder="${hint}" spellcheck="true"></div>
         </article>
       </div>
+      <aside id="${id}-aside" class="desk-aside" hidden></aside>
     </div>`;
   p('acts').prepend(...acts);
   p('facts').prepend(...first);
   p('facts').after(...parts);
+  p('aside').append(...side);
   const text = p('text'), name = p('name'), inner = $(`#${page}-in`), list = p('list');
   let cur = null, timer, saving = Promise.resolve(), pics = [], query = '', shown = false, drawn = '', begun = false;
+  const shut = new Set(JSON.parse(localStorage[SHUT] || '[]')), keepShut = () => { localStorage[SHUT] = JSON.stringify([...shut]); };
 
   /* Saving */
   // The text that shows, and the data, as one note.
@@ -113,9 +120,10 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
     free();
     cur = { path: r.path, name: r.name, base: r.text, r: { id: r.id, links: [...r.links] }, dirty: false, clash: null };
     take(cur, r);
-    name.value = r.name;
+    name.value = titled(r);
     text.value = r.body.trimEnd();
     $(`#${id}`).hidden = false;
+    p('aside').hidden = !side.length;
     p('blank').hidden = true;
     localStorage[LAST] = r.path;
     say('');
@@ -132,13 +140,13 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
       p('main').scrollTop = 0;
     }
     inner.classList.add('open');
-    mark();
+    if (unfold(r)) draw(); else mark();
     if (fresh) { name.focus(); name.select(); }
   }
   function close() {
     inner.classList.remove('open');
     if (cur) return;
-    $(`#${id}`).hidden = true;
+    $(`#${id}`).hidden = p('aside').hidden = true;
     p('blank').hidden = false;
     free();
     delete localStorage[LAST];
@@ -207,16 +215,16 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
   text.addEventListener('input', () => { facts(); touch(); });
   name.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); text.focus(); } };
   name.onchange = queued(async () => {
-    const c = cur, next = clean(name.value);
-    if (!c || next === c.name) return void (name.value = c?.name || '');
-    if (!next || store.list().some(r => r.path !== c.path && fold(r.name) === fold(next))) { name.value = c.name; return toast(next ? `The name “${next}” is already in use.` : `Write the name of the ${one}.`); }
+    const c = cur, next = clean(name.value) && stem(c || {}, name.value), old = () => c ? titled(c) : '';
+    if (!c || next === c.name) return void (name.value = old());
+    if (!next || store.list().some(r => r.path !== c.path && fold(r.name) === fold(next) && (!folders || dirOf(r.path) === dirOf(c.path)))) { name.value = old(); return toast(next ? `The name “${next}” is already in use.` : `Write the name of the ${one}.`); }
     try {
       if (!await flush()) throw new Error(`The ${one} is not saved, so its name did not change.`);
       const r = await store.rename(c.path, next);
       Object.assign(c, { path: r.path, name: r.name });
-      if (cur === c) { name.value = r.name; localStorage[LAST] = r.path; facts(); }
+      if (cur === c) { name.value = titled(r); localStorage[LAST] = r.path; facts(); }
       draw();
-    } catch (e) { if (cur === c) name.value = c.name; trouble(e); }
+    } catch (e) { if (cur === c) name.value = old(); trouble(e); }
   });
 
   /* The buttons */
@@ -242,8 +250,8 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
   });
   p('notes').onclick = () => flush().then(() => openNotes(cur.path)).catch(trouble);
   p('obsidian').onclick = async () => { await flush(); location.href = noteLink(cur.path); };
-  const create = once(async () => { await flush(); await open(await store.add(start), true); });
-  p('new').onclick = create;
+  const create = once(async () => { await flush(); const r = await make(); if (r) await open(r, !folders); });
+  if (!part) p('new').onclick = create;
 
   /* The list */
   p('side').after(grip({
@@ -251,6 +259,9 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
     put(w, keep) { p('side').style.setProperty('--wide', `${w}px`); if (keep) localStorage[WIDTH] = w; },
     names: () => $$('button', list),
   }));
+  // Opens the folders above a note in the list.
+  const under = r => folders ? folders(r).map((_, n, all) => all.slice(0, n + 1).join('/')) : [];
+  function unfold(r) { const hit = under(r).filter(d => shut.delete(d)).length > 0; if (hit) keepShut(); return hit; }
   const mark = () => $$('button', list).forEach(b => b.setAttribute('aria-current', b.dataset[id] === cur?.path));
   list.onkeydown = e => {
     const all = $$('button', list), to = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -258,6 +269,26 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
     e.preventDefault();
     all[all.indexOf(document.activeElement) + to]?.focus();
   };
+  list.addEventListener('keydown', e => {
+    const b = e.target.closest('[aria-expanded]'), want = { ArrowRight: 'false', ArrowLeft: 'true' }[e.key];
+    if (b && want && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (b.getAttribute('aria-expanded') === want) b.click(); }
+  });
+  // The folders in one level, and then the notes without a folder there.
+  function branch(notes, depth = 0, at = '') {
+    const ul = el('ul'), by = Map.groupBy(notes, r => folders(r)[depth] || '');
+    for (const [dir, l] of by) if (dir) {
+      const li = el('li', 'dir'), b = el('button'), path = join(at, dir), on = !!query || !shut.has(path);
+      b.append(icon('chevron-right'), el('b', '', dir), el('small', '', l.length));
+      b.setAttribute('aria-expanded', on);
+      b.dataset.dir = path;
+      b.onclick = () => { if (!shut.delete(path)) shut.add(path); keepShut(); draw(); $(`[data-dir="${CSS.escape(path)}"]`, list)?.focus(); };
+      li.append(b);
+      if (on) li.append(branch(l, depth + 1, path));
+      ul.append(li);
+    }
+    ul.append(...(by.get('') || []).map(line));
+    return ul;
+  }
   // A row without a file has make(), which makes the note.
   function line(r) {
     const li = el('li'), b = el('button');
@@ -269,17 +300,17 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
     return li;
   }
   function draw() {
-    const on = !box.hidden;
+    const on = part ? part.shown() : !box.hidden;
     if (shown && !on) flush();
     shown = on;
     if (!on) return;
-    const have = store.has(), all = store.list(), hits = all.filter(r => query.split(/\s+/).every(w => fold(said(r)).includes(w))), shelves = groups(hits, !query).filter(([, l]) => l.length), face = JSON.stringify([have, shelves.map(([n, l]) => [n, l.map(r => [r.path, ...row(r).map(x => x.textContent ?? x)])])]);
-    p('new').hidden = !have;
+    const have = store.has(), all = store.list(), hits = all.filter(r => query.split(/\s+/).every(w => fold(said(r)).includes(w))), shelves = groups(hits, !query).filter(([, l]) => l.length), face = JSON.stringify([have, shelves.map(([n, l]) => [n, l.map(r => [r.path, ...row(r).map(x => x.textContent ?? x)])]), folders && [...shut], !!query]);
+    if (!part) p('new').hidden = !have;
     inner.hidden = !have || !all.length;
     p('none').replaceChildren(...!have ? [needsHome(`Your ${many} show here.`, () => { location.hash = ''; })] : all.length ? [] : [vacant(empty.head, empty.text, ...empty.buttons || [])]);
     if (face !== drawn) {
       drawn = face;
-      list.replaceChildren(...shelves.flatMap(([head, l]) => { const ul = el('ul'); ul.append(...l.map(line)); if (head) ul.setAttribute('aria-label', head); return [...head ? [el('h2', '', head)] : [], ul]; }));
+      list.replaceChildren(...shelves.flatMap(([head, l]) => { const ul = folders ? branch(l) : el('ul'); if (!folders) ul.append(...l.map(line)); if (head) ul.setAttribute('aria-label', head); return [...head ? [el('h2', '', head)] : [], ul]; }));
       p('miss').hidden = hits.length > 0;
     }
     // A change from a different app shows when the person has no text that is not saved, and no text that the app saves now.
@@ -301,12 +332,13 @@ export function desk({ id, page, one, many, title, hint, text: about, start, sto
     text: () => text.value.trim(),
     // The search box at the top of the page.
     find(words) { query = fold(words.trim()); draw(); },
-    rows: () => $$('button', list),
+    rows: () => $$(`[data-${id}]`, list),
     // Goes to the page and opens one note.
     go(r) {
       $$('dialog[open]').forEach(d => d.close());
+      part?.reveal();
       open(r).catch(trouble);
-      location.hash = `#${page}`;
+      if (!part) location.hash = `#${page}`;
     },
     // Runs after each scan of the home folder. A note that a different page asks for opens.
     async ready() {

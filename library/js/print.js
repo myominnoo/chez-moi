@@ -2,15 +2,13 @@
 // The browser makes the PDF: in its print window, a person selects "Save as PDF". The page is always light, so it needs less ink.
 import { el } from '../../core/dom.js';
 const MOST = 2500;
-let sheet, name = '';
+let sheet = null, name = '';
 const clear = () => { sheet?.remove(); sheet = null; document.documentElement.classList.remove('prints'); if (name) document.title = name; name = ''; };
 addEventListener('afterprint', clear);
 
 // parts: the elements of the note. place: the folder of the note. changed: a date.
 export async function printNote({ title, place, changed, parts }) {
-  clear();
-  sheet = el('article');
-  sheet.id = 'print';
+  const sheet = el('article');
   const head = el('header'), brand = el('div', 'print-brand'), logo = el('img'), word = el('span', 'mark', 'Chez '), facts = el('p'), body = el('div', 'print-body');
   logo.src = new URL('../../icons/icon.svg', import.meta.url);
   logo.alt = '';
@@ -24,6 +22,14 @@ export async function printNote({ title, place, changed, parts }) {
   const first = body.querySelector(':scope>:is(h1,h2,[data-level])');
   if (first && first === body.firstElementChild && first.textContent.trim().toLowerCase() === title.trim().toLowerCase()) first.remove();
   sheet.append(head, el('h1', 'print-title', title), body);
+  await paper(sheet, title, 'note');
+}
+// Prints one element. title: the name of the PDF. kind: the class for the style.
+export async function paper(page, title, kind) {
+  clear();
+  sheet = page;
+  sheet.id = 'print';
+  sheet.classList.add(`print-${kind}`);
   document.body.append(sheet);
   // A link to a web page shows its address, because nobody can click on paper. A PDF keeps the link.
   for (const a of sheet.querySelectorAll('a[href^=http]')) if (a.textContent.trim() !== a.href) a.dataset.url = a.href.replace(/^https?:\/\/(www\.)?|\/$/g, '');

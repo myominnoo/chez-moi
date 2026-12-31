@@ -510,10 +510,7 @@ small { font-size: 14px; color: var(--soft); }
 .choices { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 .choices button { min-height: 38px; padding: 0 14px; border-radius: 19px; background: var(--fill); font-size: 14px; font-weight: 400; }
 .choices [aria-pressed=true] { background: color-mix(in srgb,var(--accent) 18%,transparent); color: var(--accent); font-weight: 600; }
-.job-dates { display: flex; flex-wrap: wrap; gap: 10px 16px; }
-.job-dates label { display: grid; gap: 4px; font-size: 13px; color: var(--soft); }
-.job-dates input { min-height: 40px; }
-:is(.choices,.job-dates,.desk-part)[hidden] { display: none; }
+:is(.choices,.desk-part)[hidden] { display: none; }
 #job-files ul { list-style: none; margin: 0; padding: 0; }
 #job-files>ul>li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 #job-files li>button:first-child { flex: 1; min-width: 0; justify-content: flex-start; min-height: 40px; padding: 0; overflow: hidden; text-align: left; font-weight: 400; }
@@ -522,13 +519,6 @@ small { font-size: 14px; color: var(--soft); }
 #job-draft { display: grid; gap: 12px; }
 #job-draft .md { padding: 4px 18px 14px; border-radius: 14px; background: var(--card); }
 #job-draft .job-check { color: var(--accent); font-weight: 600; }
-/* The next dates on Home */
-#coming { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-#coming[hidden] { display: none; }
-#coming button { gap: 10px; min-height: 48px; padding: 6px 16px 6px 14px; border-radius: 24px; background: color-mix(in oklab,var(--accent) 12%,var(--card)); text-align: left; font-weight: 400; }
-#coming svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
-#coming :is(b,small) { display: block; }
-#coming small { font-size: 13px; }
 @media (max-width: 899px) {
   .desk-side { flex: 1; }
   .desk-in.open>.desk-side, .desk-in:not(.open)>.desk-main, .desk-in>.grip { display: none; }

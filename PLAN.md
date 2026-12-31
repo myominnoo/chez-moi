@@ -30,7 +30,7 @@ Status: `[x]` complete, `[~]` in progress, `[ ]` not started.
 - There is one Inbox: `00 Inbox`. New books wait there with all other new items. The code of the Library sees it as `Inbox/…` (`library/js/root.js`). An old `Inbox` folder in the Library moves there by itself, as the old archive does. An ebook in the Inbox is always a book. A PDF is a book only if the person added it as a book, or if “To sort” has it for the Library.
 - The home folder is also the Obsidian vault. Notes stay beside the files of the same subject. The user has Obsidian only on a Mac, so sync to a phone is not a problem.
 - The Library, Notes, and Obsidian are not PARA parts. The Library is a folder in Resources. Notes is a main folder, `04 Notes`, with the folders `Journal`, `Recipes`, `Career`, and `Chez Moi guide`. Before version 0.40.0, Notes was in the Library. `core/notes.js` moves the files one time, and corrects the links with a full path and the icons.
-- A project in the standard can have its own folders, for example `01 Projects/Home purchase`. After the purchase, the documents to keep go to `02 Areas/23 Home`. `01 Projects/Job search` has one folder for each company, and in it one for each role. The CV and the career plan stay in `02 Areas/25 Work`, because they have no end, and the contract of the new job goes to Employment there.
+- A project in the standard can have its own folders, for example `01 Projects/Home purchase`. After the purchase, the documents to keep go to `02 Areas/23 Home`. `01 Projects/Job search` has one folder for each year, in it one for each company, and in it one for each month and role. The CV and the career plan stay in `02 Areas/25 Work`, because they have no end, and the contract of the new job goes to Employment there.
 - An online AI model is used only after the person selects it. The model and the keys are the same in all parts.
 - The app does not use the PARA folders in Google Drive. The user selects one home folder.
 - AI is a local model, Claude Code or Codex through the bridge (`localhost:8330`), or Claude or ChatGPT with an API key.
@@ -285,22 +285,26 @@ In this test, the 2B model was better with names than with numbers in the catalo
 
 ## The page Career
 
-Career is a page for the search for a job, the career facts, and the CV. Its key is 6. The structure comes from a private repository of the user. The app has no data from that repository.
+Career is a page for the search for a job and for the CV. Its key is 6. The structure comes from a private repository of the user. The app has no data from that repository.
 
-| In the repository | In the app |
+| Data | Place |
 |---|---|
-| One file with all facts, their sources, and open questions | The note `04 Notes/Career/Career facts.md` |
-| The register of the applications, with a status and dates | One note for each application in `04 Notes/Career`, with the status and the dates in the lines at the top |
-| `applications/YYYY/MM/NN_organization/final` | `01 Projects/Job search/Applications/{Company}/{Role}` |
-| `archive` in each application, with `_v01` in the names | `99 Archive/Job search/Applications/{Company}/{Role}`, because the app has only one archive |
-| `cv/` | `02 Areas/25 Work/CV and letters` |
-| `certificates/`, with dates | The part Certificates in the career facts. A line with “expires 2027-06-30” gives a reminder |
+| One note for each application | `04 Notes/Career/Applications/{Year}/{Company}/{Month and role}.md`, for example `2026/HF/2026-12 Data analyst.md` |
+| The documents of an application | `01 Projects/Job search/Applications/`, with the same folders |
+| The old versions, with `v01` in the names | `99 Archive/Job search/Applications/`, with the same folders |
+| One note for each section of the CV | `04 Notes/Career/CV`, for example `03 Work experience.md`. The number gives the sequence |
+| Approved wording, referees, and open questions | `04 Notes/Career/Career facts.md` |
 
+- **Three views** (`js/careerpage.js`): the board (`js/careerboard.js`), the applications, and the CV (`js/cvpage.js`).
 - **One design for two pages** (`js/desk.js`, `js/notestore.js`): Recipes and Career have the same list, the same editor, and the same rules to save, rename, and archive a note. Each page adds only its own parts.
-- **An application** has the name “Company - Role”, a status, a deadline, the date of the application, an interview date, links, and documents. The person sets the status. The AI never changes it.
-- **Documents**: the app shows the files of the folder. “New version” moves the old file to the Archive with a number, and puts the new file in its place. The history has both changes, with Undo.
-- **AI** compares a job with the career facts, and drafts a letter or a CV. It uses only the facts in the note, and it lists what the facts do not have. The parts “Referees” and “Open questions” never go to the AI. A small model can give a skill of the job to the person. Thus the app looks for names, skills, and numbers in the draft that the facts do not have, and shows them. Nothing goes into a note before the person saves the draft.
-- **Home** shows a deadline, an interview, or the end of a certificate in the next 14 days.
+- **The folders** have a year and a short name of the company. The month is in the name of the note, and not a level, because one month has only a small number of applications. Two roles at one company are two notes. An equal role in the same month gets a number. The year is the year of the start, and it stays.
+- **The history** has one line for each step, for example `- 2026-12-18 applied`. The last step is the status. A status before the present one removes the steps after it, with Undo. The person sets the status. The AI never changes it.
+- **Documents**: the app shows the files of the folder. “New version” moves the old file to the Archive with a number, and puts the new file in its place. The history of Folders has both changes, with Undo.
+- **The CV** (`js/cv.js`) has the types Academic and General, and each application can have its own selection of sections. The window and the PDF use one sheet with one style. The PDF has the name of the person as its brand, and not the logo of the app.
+- **The import** (`js/cvread.js`) reads the positions of the text in a PDF, and finds the sections, the entries, and the lists. The person examines the text before the app saves it. The app does not read the referees.
+- **AI** compares a job with the CV and the career facts, and drafts a letter or a CV. The name, the contact details, and the parts “Referees” and “Open questions” never go to the AI. A small model can give a skill of the job to the person. Thus the app looks for names, skills, and numbers in the draft that the facts do not have, and shows them. Nothing goes into a note before the person saves the draft.
+- **The next dates** are at the top of the board, and not on Home: a deadline, an interview, or the end of a certificate in the next 14 days.
+- **The change from an older version**: `arrange()` in `js/career.js` moves the old notes and their documents one time, and divides “Career facts” into the sections. The original goes to the Archive.
 
 ## The Organize window
 
@@ -411,11 +415,14 @@ One window has four tabs: To review, Duplicates, Archive, and History. It is the
 ## Part 5: Career
 
 - [x] One design and one store for the pages Recipes and Career
-- [x] Applications with a status, dates, links, and documents
-- [x] Career facts and CV files
+- [x] Applications in folders for the year and the company, with documents and links
+- [x] A history with dates, and a timeline
+- [x] A board, with drag and drop
+- [x] One note for each section of the CV, two types, and a PDF
+- [x] Import of a CV from a PDF
 - [x] Versions of documents, with the old ones in the Archive
 - [x] Compare a job with the facts, and draft a letter or a CV, with AI
-- [x] Deadlines, interviews, and certificates on Home
+- [x] Deadlines, interviews, and certificates at the top of the board
 
 ## App structure
 

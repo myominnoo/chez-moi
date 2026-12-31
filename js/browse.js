@@ -183,8 +183,8 @@ export function browser({ noteLink, move, edit, undo, inbox, placed = () => {} }
   async function about(path, text) {
     const kind = path === FILE ? 'standard' : written(path, text);
     if (!kind) return null;
-    const stem = path.replace(/( \((Library|Quire) notes( \d)?\))?\.md$/i, ''), recipe = kind === 'recipe' && recipes().find(r => r.path === path), job = ['job', 'career'].includes(kind) && career.list().find(r => r.path === path), there = kind === 'marks' ? await Promise.all(['epub', 'pdf'].map(async x => await find(home.handle, `${stem}.${x}`) && `${stem}.${x}`)) : [], book = there.find(Boolean);
-    const box = label(kind, { day: () => openReview(nameOf(path).replace(/\.md$/i, '')), recipe: recipe && (() => openRecipe(recipe)), job: job && (() => openJob(job)), career: job && (() => openJob(job)), marks: book && (() => { sessionStorage.libraryGo = JSON.stringify({ book: bookPath(book) }); visit('library/'); }) }[kind]);
+    const stem = path.replace(/( \((Library|Quire) notes( \d)?\))?\.md$/i, ''), recipe = kind === 'recipe' && recipes().find(r => r.path === path), job = ['job', 'career', 'cv'].includes(kind) && career.list().find(r => r.path === path), there = kind === 'marks' ? await Promise.all(['epub', 'pdf'].map(async x => await find(home.handle, `${stem}.${x}`) && `${stem}.${x}`)) : [], book = there.find(Boolean);
+    const box = label(kind, { day: () => openReview(nameOf(path).replace(/\.md$/i, '')), recipe: recipe && (() => openRecipe(recipe)), job: job && (() => openJob(job)), career: job && (() => openJob(job)), cv: job && (() => openJob(job)), marks: book && (() => { sessionStorage.libraryGo = JSON.stringify({ book: bookPath(book) }); visit('library/'); }) }[kind]);
     const wrong = kind === 'standard' ? faults(text) : [];
     if (wrong.length) {
       const list = el('ul');

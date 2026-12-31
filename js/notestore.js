@@ -1,6 +1,6 @@
 // A folder of notes with their own lines at the top, for example the recipes and the applications for a job. Obsidian and the page Notes
 // show the same files. The app reads and writes only its own lines at the top. All other text is from the person.
-import { dirAt, dirOf, free, join, move, nameOf, stemOf, textAt, write } from '../core/disk.js';
+import { dirAt, dirOf, fold, free, join, move, nameOf, stemOf, textAt, write } from '../core/disk.js';
 import { correctLinks } from '../core/links.js';
 import { noteLock as lock } from '../core/notes.js';
 import { home } from './home.js';
@@ -45,6 +45,10 @@ export function noteStore({ dir, usual, keys, fields, lines }) {
     return `${top.length ? `---\n${top.join('\n')}\n---\n\n` : ''}${r.body.trim()}\n`;
   }
   const entry = (path, text) => ({ ...parse(text), text, name: stemOf(nameOf(path)), path });
+  // The folders below the folder of the store go away when they are empty. The browser refuses to remove one that has something in it.
+  async function sweep(dir) {
+    for (; dir.startsWith(`${folder()}/`); dir = dirOf(dir)) try { await (await dirAt(home.handle, dirOf(dir))).removeEntry(nameOf(dir)); } catch { return; }
+  }
   const put = (was, now) => { list = [...list.filter(r => r.path !== was), ...now ? [now] : []].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); changed(); return now; };
   return {
     dir, folder, parse, compose,
@@ -52,21 +56,28 @@ export function noteStore({ dir, usual, keys, fields, lines }) {
     has,
     onChange(fn) { changed = fn; },
     async load() {
-      const next = [];
+      let next, start, gone, tries = 0;
+      const missing = e => { if (e.name !== 'NotFoundError') throw e; gone = true; };
       async function walk(at, path) {
         for await (const h of at.values()) {
           if (h.name.startsWith('.') || next.length >= MOST) continue;
-          if (h.kind === 'directory') await walk(h, join(path, h.name));
-          else if (MD.test(h.name)) next.push(entry(join(path, h.name), await (await h.getFile()).text()));
+          if (h.kind === 'directory') await walk(h, join(path, h.name)).catch(missing);
+          else if (MD.test(h.name)) try { next.push(entry(join(path, h.name), await (await h.getFile()).text())); } catch (e) { missing(e); }
         }
       }
-      if (has()) try { await walk(await dirAt(home.handle, folder()), folder()); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+      // If a note changed or moved during the reading, the list is possibly not correct. Thus the app reads the notes again.
+      do {
+        start = list;
+        next = [];
+        gone = false;
+        if (has()) try { await walk(await dirAt(home.handle, folder()), folder()); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+      } while ((start !== list || gone) && ++tries < 5);
       list = next;
       put('');
     },
-    // Makes a new note and gives it.
+    // Makes a new note and gives it. r.dir: the folders below the folder of the store.
     add: r => lock(async () => {
-      const path = await free(home.handle, join(folder(), `${clean(r.name || '') || usual}.md`)), text = compose('', { links: [], ...r, id: crypto.randomUUID().slice(0, 8) });
+      const path = await free(home.handle, join(folder(), r.dir, `${clean(r.name || '') || usual}.md`)), text = compose('', { links: [], ...r, id: crypto.randomUUID().slice(0, 8) });
       await write(home.handle, path, text);
       return put(path, entry(path, text));
     }),
@@ -87,12 +98,22 @@ export function noteStore({ dir, usual, keys, fields, lines }) {
       await fix(path, to);
       return put(path, entry(to, await read(to)));
     }),
+    // Moves a note to a different folder of the store. If its name is in use there, it gets a number.
+    move: (path, to) => lock(async () => {
+      const at = fold(path) === fold(to) ? to : await free(home.handle, to);
+      if (at === path) return list.find(r => r.path === path);
+      await move(home.handle, path, at);
+      await sweep(dirOf(path));
+      await fix(path, at);
+      return put(path, entry(at, await read(at)));
+    }),
     // A removed note goes to the root archive, as all other notes. Gives a function that moves it back.
     drop: path => lock(async () => {
-      const to = await free(home.handle, join(archive(), nameOf(path)));
+      const to = await free(home.handle, join(archive(), path.slice(folder().length + 1)));
       await move(home.handle, path, to);
-      put(path);
+      await sweep(dirOf(path));
       await fix(path, to);
+      put(path);
       return () => lock(async () => { const back = await free(home.handle, path); await move(home.handle, to, back); await fix(to, back); return put(back, entry(back, await read(back))); });
     }),
     // Keeps a text that the person did not select, as a copy in the Archive.

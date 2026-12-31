@@ -178,13 +178,18 @@ Use the **+** button, or drop the files on the page. The original files always s
 
 ## 10. Career
 
-- [ ] **Home** shows the interview at Harbor Foods, the deadline of North Clinic, and a certificate that expires. Select one of them.
-- [ ] Open **Career** with 6. The four applications are in groups by their status.
-- [ ] Open `Harbor Foods`. Change its status, and change it back. Then change the interview date to a date after three weeks. Home does not show it now.
+- [ ] **Home** shows no dates of the career.
+- [ ] Open **Career** with 6. A message tells that three notes are in the new places. The **Board** shows the five applications in their columns. The top shows the interview at Harbor Foods, the deadline of North Clinic, and a certificate that expires.
+- [ ] Drag `GT` from **Applied** to **Interview**, and undo this. Drag it to **Outcome**, and select **Withdrawn**. Undo this too.
+- [ ] Open **Applications**. The list has the year, and then the companies `GT`, `HF`, `LL`, and `NC`. `HF` has two roles.
+- [ ] Open `Data analyst` of `HF`. **History** shows the steps and the days between them. Change the date of the last interview to a date after three weeks. The board does not show it at the top now.
 - [ ] In **Documents**, `Cover letter.pdf` has one earlier version. Select **New version**, and select a different file. The old file goes to the Archive as `Cover letter v02.pdf`. Undo this.
-- [ ] Make a new application with N, and give it the name `Sun Farm - Clerk`. Add a file. The file goes to `01 Projects`, `Job search`, `Applications`, `Sun Farm`, `Clerk`.
-- [ ] Open **Career facts**. It shows the file `CV full.pdf`.
-- [ ] **(AI)** Open `Harbor Foods`, and select **Compare with my facts**. The answer tells that the facts do not have Python. Then select **Draft a letter**. If the draft tells that you know Python, the app shows this word.
+- [ ] Select the line with the company. Change the role and the month. The note and its documents go to the new folder.
+- [ ] Make a new application with N. Write the company `Sun Farm` and the role `Clerk`. The app suggests the short name `SF`. Add a file. It goes to `01 Projects`, `Job search`, `Applications`, the year, `SF`, and the month with `Clerk`.
+- [ ] Open **CV**. The sections have the text of the old **Career facts**. **Career facts** now has only the approved wording, the referees, and the open questions. The old text is in `99 Archive`, `Notes`, `Career`.
+- [ ] Open **Name and contact**, and write a name. Then select **Preview and PDF**. Select **General**, clear one section, and select **Save as PDF**. The PDF has the name, and not the logo of the app.
+- [ ] Select **Import a PDF**, and select `CV to import.pdf` from `02 Areas`, `25 Work`, `CV and letters`. The window shows the sections. Nothing changes before you select **Save the sections**.
+- [ ] **(AI)** Open `Data analyst` of `HF`, and select **Compare with my facts**. The answer tells that the facts do not have Python. Then select **Draft a letter**. If the draft tells that you know Python, the app shows this word.
 - [ ] **(AI)** With an online AI, the app asks first. The AI does not get the name `Ann Sample`.
 - [ ] Open the same application in **Notes**. A label tells what the app reads, and its button opens Career.
 

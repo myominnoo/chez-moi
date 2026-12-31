@@ -231,7 +231,7 @@ export function initNotePage({ folder, toast, openBook, steps, show: reveal, ref
     if (kind === cur.kind) return;
     cur.kind = kind;
     box.hidden = !kind;
-    box.replaceChildren(...kind ? [label(kind, { day: () => review(k), recipe, job, career: job }[kind])] : []);
+    box.replaceChildren(...kind ? [label(kind, { day: () => review(k), recipe, job, career: job, cv: job }[kind])] : []);
   }
   // The app writes its part of the Journal again, so it tells the person one time what occurs with a change there.
   function warn() {
